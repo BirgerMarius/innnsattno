@@ -69,6 +69,11 @@
 .learning-sheet-list a:hover, .learning-sheet-list a:focus { color: #0056b3; text-decoration: underline; }
 .learning-back { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
 .learning-back a { color: #173f72; font-weight: 600; }
+.theory-question--wrong { border: 2px solid #a12622; border-radius: 5px; padding: 10px 12px; }
+.theory-question--unanswered { border: 2px solid #8a6200; border-radius: 5px; padding: 10px 12px; }
+.theory-error-label, .theory-unanswered { color: #8a1c1c; font-weight: 700; }
+.theory-unanswered { color: #725100; margin: 8px 0 0; }
+#theory-errors:not(:empty) { margin-bottom: 1rem; }
 
 /* Spillforslag */
 .activity-shell { margin: 0 auto; max-width: 880px; }
