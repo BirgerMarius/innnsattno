@@ -146,6 +146,15 @@ deduplisert feilvarsel og én friskmelding etter en vellykket kontroll. Levering
 lagres varig og feilet sending prøves igjen uten å markeres som levert. En
 vellykket kontroll uten oppdateringer sender ingen e-post.
 
+Sjekkliste for drift:
+
+- Kontroller neste og siste kjøring av timeren med
+  `systemctl list-timers --all innsatt-server-maintenance.timer`.
+- Se etter feil i journalen med
+  `journalctl -u innsatt-server-maintenance.service` og kontroller Laravel-loggen.
+- Sammenhold tidspunktet for siste vellykkede kontroll i `/adm` med
+  leveringshistorikken i `server_maintenance_mail_deliveries` og mottatt e-post.
+
 Kontroller `/adm`, Laravel-logg og tabellene `server_maintenance_statuses` og
 `server_maintenance_mail_deliveries`. For å deaktivere root-jobben, kjør
 `systemctl disable --now innsatt-server-maintenance.timer`; behold statusfil og

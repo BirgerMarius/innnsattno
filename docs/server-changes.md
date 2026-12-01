@@ -114,6 +114,8 @@ egne sidekopier.
 - Swoole 6.3.0 ble bekreftet fra PHP CLI.
 - `needrestart` meldte at kjernen var oppdatert og listet utsatt omstart for
   `dbus`, `systemd-logind` og `unattended-upgrades`.
+- Det ordinære oppdateringsvarselet ble mottatt på `innsatt@innsatt.no`. Se
+  [varsling, kontroll og deaktivering](server-maintenance.md#varsling-kontroll-og-deaktivering).
 
 ## 2026-11-20 – NGINX- og PHP-vedlikehold
 
