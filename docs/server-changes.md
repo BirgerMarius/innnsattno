@@ -89,6 +89,32 @@ egne sidekopier.
 
 ## Historikk – manuelle produksjonsendringer
 
+## 2026-12-01 – PHP-utvidelser og servervedlikehold
+
+### Utførte endringer
+
+- Fem PHP 8.3-utvidelser ble oppgradert og versjonene verifisert med
+  `dpkg-query`:
+  - `php8.3-igbinary`: `3.2.16-8+debsuryorg24.04.1+1`
+  - `php8.3-imagick`: `3.8.1-5+debsuryorg24.04.1+1`
+  - `php8.3-memcached`: `3.4.0-3+debsuryorg24.04.1+1`
+  - `php8.3-msgpack`: `1:3.0.1-4+debsuryorg24.04.1+1`
+  - `php8.3-redis`: `6.3.0-5+debsuryorg24.04.1+1`
+- `php8.3-swoole` ble oppgradert separat fra 6.2.3 til 6.3.0. Før
+  oppgraderingen var utvidelsen lastet i både PHP-FPM og CLI. Sjekken fant
+  ingen referanser i de undersøkte prosjektfilene og ingen kjørende Octane-
+  eller Swoole-prosesser startet via Artisan.
+- `rsyslog` var allerede på `8.2312.0-3ubuntu9.5`, og `libgd3` ble beholdt
+  på hold.
+
+### Kontroller og oppfølging
+
+- Etter begge installasjonsrundene besto `php-fpm8.3 -t`, PHP-FPM var aktiv
+  etter reload, og `https://innsatt.no/tv` svarte HTTP 200.
+- Swoole 6.3.0 ble bekreftet fra PHP CLI.
+- `needrestart` meldte at kjernen var oppdatert og listet utsatt omstart for
+  `dbus`, `systemd-logind` og `unattended-upgrades`.
+
 ## 2026-11-20 – NGINX- og PHP-vedlikehold
 
 ### Utførte endringer
