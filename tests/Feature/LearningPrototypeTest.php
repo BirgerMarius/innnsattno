@@ -10,88 +10,43 @@ class LearningPrototypeTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_learning_index_shows_categories_and_example_sheets(): void
+    public function test_learning_index_shows_driving_materials_in_order(): void
     {
         $this->get(route('learning.index'))
             ->assertOk()
             ->assertSee('Lær noe nytt')
-            ->assertSee('Hverdagsliv og samfunn')
-            ->assertSee('Kropp og helse')
-            ->assertSee('Kunnskap og teknologi')
-            ->assertSee('Et enkelt budsjett')
-            ->assertSee('Søvn: kroppens vedlikeholdstid');
-    }
-
-    public function test_learning_sheet_has_readable_content_and_print_link(): void
-    {
-        $this->get(route('learning.show', ['hverdagsliv', 'budsjett']))
-            ->assertOk()
-            ->assertSee('Dette lærer du')
-            ->assertSee('Kort forklart')
-            ->assertSee('Visste du at')
-            ->assertSee('Test deg selv')
-            ->assertSee('Vil du lære mer?')
-            ->assertSee('learning-figure--budget', false)
-            ->assertSee(route('learning.print', ['hverdagsliv', 'budsjett']), false);
-    }
-
-    public function test_driving_theory_materials_are_linked(): void
-    {
-        $pdf = 'pdf/teoriprovehefte-klasse-b.pdf';
-        $revisionPdf = 'pdf/repetisjonshefte-klasse-b.pdf';
-
-        $this->get(route('learning.index'))
-            ->assertOk()
+            ->assertSee('Førerkort klasse B')
+            ->assertDontSee('Prototype')
+            ->assertDontSee('Hverdagsliv og samfunn')
             ->assertSeeInOrder([
-                'href="'.asset($revisionPdf).'">Les før teoriprøven – klasse B (PDF)',
+                'href="'.asset('pdf/repetisjonshefte-klasse-b.pdf').'">Les før teoriprøven – klasse B (PDF)',
                 'href="'.route('learning.driving-theory').'">Ta øvingsprøven – klasse B',
-                'href="'.asset($pdf).'">Skriv ut øvingsprøven (PDF)',
+                'href="'.asset('pdf/teoriprovehefte-klasse-b.pdf').'">Skriv ut øvingsprøven (PDF)',
             ], false);
+    }
 
+    public function test_driving_theory_and_pdfs_are_available(): void
+    {
         $response = $this->get(route('learning.driving-theory'))
             ->assertOk()
             ->assertSee('Vis fasit og forklaringer')
-            ->assertSee('href="'.asset($revisionPdf).'">Les før teoriprøven – klasse B (PDF)', false)
-            ->assertSee(asset($pdf), false);
+            ->assertSee('href="'.route('learning.index').'"', false)
+            ->assertDontSee('Hverdagsliv og samfunn');
 
         $this->assertSame(45, substr_count($response->getContent(), '<fieldset data-answer='));
-        $this->assertFileExists(public_path($pdf));
-        $this->assertFileExists(public_path($revisionPdf));
-    }
-
-    public function test_each_prototype_sheet_has_an_illustration_and_at_least_five_questions(): void
-    {
-        $sheets = [
-            ['hverdagsliv', 'budsjett', 'learning-figure--budget'],
-            ['hverdagsliv', 'nettsvindel', 'learning-figure--scam'],
-            ['kropp-og-helse', 'sovn', 'learning-figure--sleep'],
-            ['kunnskap-og-teknologi', 'gps', 'learning-figure--gps'],
-        ];
-
-        foreach ($sheets as [$category, $sheet, $figureClass]) {
-            $response = $this->get(route('learning.show', [$category, $sheet]))
-                ->assertOk()
-                ->assertSee($figureClass, false)
-                ->assertSee('Test deg selv');
-
-            $this->assertGreaterThanOrEqual(5, substr_count($response->getContent(), '<li>'));
+        foreach (['repetisjonshefte-klasse-b.pdf', 'teoriprovehefte-klasse-b.pdf'] as $pdf) {
+            $path = public_path('pdf/'.$pdf);
+            $this->assertFileExists($path);
+            $this->assertStringStartsWith('%PDF-', file_get_contents($path));
         }
     }
 
-    public function test_print_view_excludes_site_navigation_and_has_print_action(): void
+    public function test_old_learning_pages_and_print_routes_return_not_found(): void
     {
-        $this->get(route('learning.print', ['kunnskap-og-teknologi', 'gps']))
-            ->assertOk()
-            ->assertSee('GPS: slik finner telefonen veien')
-            ->assertSee('learning-figure--gps', false)
-            ->assertSee('Skriv ut')
-            ->assertSee("window.addEventListener('afterprint'", false)
-            ->assertSee('if (!printStarted || returned) return;', false)
-            ->assertSee('const returnUrl = "/laer-noe-nytt/kunnskap-og-teknologi/gps";', false)
-            ->assertSee('window.location.replace(returnUrl)', false)
-            ->assertSee('window.print()', false)
-            ->assertSee('{ once: true }', false)
-            ->assertDontSee('INNSATT.NO');
+        foreach (['hverdagsliv/budsjett', 'hverdagsliv/nettsvindel', 'kropp-og-helse/sovn', 'kunnskap-og-teknologi/gps'] as $path) {
+            $this->get('/laer-noe-nytt/'.$path)->assertNotFound();
+            $this->get('/laer-noe-nytt/'.$path.'/utskrift')->assertNotFound();
+        }
     }
 
     public function test_homepage_marks_learning_prototype_as_under_development(): void
@@ -103,10 +58,5 @@ class LearningPrototypeTest extends TestCase
             ->assertSee('Lær noe nytt')
             ->assertSee('aria-label="Under utvikling"', false)
             ->assertSeeInOrder(['Lær noe nytt', 'Under utvikling']);
-    }
-
-    public function test_unknown_learning_sheet_returns_not_found(): void
-    {
-        $this->get('/laer-noe-nytt/ukjent/ark')->assertNotFound();
     }
 }

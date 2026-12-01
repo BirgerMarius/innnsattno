@@ -9,7 +9,6 @@
     <main class="learning-shell learning-sheet-screen">
         <nav class="learning-back" aria-label="Brødsmulesti">
             <a href="{{ route('learning.index') }}">← Lær noe nytt</a>
-            <span>Hverdagsliv og samfunn</span>
         </nav>
         <header class="learning-intro">
             <h1>Teoriprøve for klasse B</h1>
