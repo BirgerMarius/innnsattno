@@ -26,8 +26,9 @@
                             <li><a href="{{ route('learning.show', [$categorySlug, $sheetSlug]) }}">{{ $learningSheet['title'] }} <span aria-hidden="true">→</span></a></li>
                         @endforeach
                         @if ($categorySlug === 'hverdagsliv')
-                            <li><a href="{{ route('learning.driving-theory') }}">Teoriprøve for klasse B <span aria-hidden="true">→</span></a></li>
-                            <li><a href="{{ asset('pdf/teoriprovehefte-klasse-b.pdf') }}">Teoriprøvehefte for klasse B (PDF)</a></li>
+                            <li><a href="{{ asset('pdf/repetisjonshefte-klasse-b.pdf') }}">Les før teoriprøven – klasse B (PDF)</a></li>
+                            <li><a href="{{ route('learning.driving-theory') }}">Ta øvingsprøven – klasse B <span aria-hidden="true">→</span></a></li>
+                            <li><a href="{{ asset('pdf/teoriprovehefte-klasse-b.pdf') }}">Skriv ut øvingsprøven (PDF)</a></li>
                         @endif
                     </ul>
                 </section>

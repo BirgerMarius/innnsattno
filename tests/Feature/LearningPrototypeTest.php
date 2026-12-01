@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class LearningPrototypeTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_learning_index_shows_categories_and_example_sheets(): void
     {
         $this->get(route('learning.index'))
@@ -32,22 +35,28 @@ class LearningPrototypeTest extends TestCase
             ->assertSee(route('learning.print', ['hverdagsliv', 'budsjett']), false);
     }
 
-    public function test_driving_theory_exercise_and_print_booklet_are_linked(): void
+    public function test_driving_theory_materials_are_linked(): void
     {
         $pdf = 'pdf/teoriprovehefte-klasse-b.pdf';
+        $revisionPdf = 'pdf/repetisjonshefte-klasse-b.pdf';
 
         $this->get(route('learning.index'))
             ->assertOk()
-            ->assertSee(route('learning.driving-theory'), false)
-            ->assertSee(asset($pdf), false);
+            ->assertSeeInOrder([
+                'href="'.asset($revisionPdf).'">Les før teoriprøven – klasse B (PDF)',
+                'href="'.route('learning.driving-theory').'">Ta øvingsprøven – klasse B',
+                'href="'.asset($pdf).'">Skriv ut øvingsprøven (PDF)',
+            ], false);
 
         $response = $this->get(route('learning.driving-theory'))
             ->assertOk()
             ->assertSee('Vis fasit og forklaringer')
+            ->assertSee('href="'.asset($revisionPdf).'">Les før teoriprøven – klasse B (PDF)', false)
             ->assertSee(asset($pdf), false);
 
         $this->assertSame(45, substr_count($response->getContent(), '<fieldset data-answer='));
         $this->assertFileExists(public_path($pdf));
+        $this->assertFileExists(public_path($revisionPdf));
     }
 
     public function test_each_prototype_sheet_has_an_illustration_and_at_least_five_questions(): void

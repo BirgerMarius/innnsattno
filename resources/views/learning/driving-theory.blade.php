@@ -15,6 +15,7 @@
             <h1>Teoriprøve for klasse B</h1>
             <p>Øv etter at du har lest «Veien til førerkortet». Velg ett svar per oppgave, og bruk fasiten til å se hva du bør lese mer om.</p>
             <p>Hos Statens vegvesen har du {{ $theory['facts']['minutes'] }} minutter på {{ $theory['facts']['questions'] }} oppgaver. Du trenger {{ $theory['facts']['pass'] }} riktige for å bestå. Oppgavene her er laget for øving.</p>
+            <a class="btn btn-primary" href="{{ asset('pdf/repetisjonshefte-klasse-b.pdf') }}">Les før teoriprøven – klasse B (PDF)</a>
             <a class="btn btn-primary" href="{{ asset('pdf/teoriprovehefte-klasse-b.pdf') }}">Åpne utskriftsheftet (PDF)</a>
         </header>
 
