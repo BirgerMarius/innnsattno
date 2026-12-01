@@ -2401,3 +2401,15 @@
 .calendar-tool-form { display: grid; gap: .7rem; }
 .calendar-tool-form button { justify-self: start; }
 .calendar-result { margin: 1rem 0 0; }
+
+/* Utskrift av førerkortheftene */
+.learning-booklet-print { margin: 0 auto; max-width: 210mm; }
+.learning-booklet-actions { padding: 12px; }
+.learning-booklet-actions button, .learning-booklet-actions a { display: inline-block; margin-right: 8px; padding: 8px 12px; }
+.learning-booklet-page { display: block; height: auto; width: 100%; }
+@media print {
+    .learning-booklet-print { max-width: none; }
+    .learning-booklet-actions { display: none; }
+    .learning-booklet-page { break-after: page; height: 297mm; width: 210mm; }
+    .learning-booklet-page:last-child { break-after: auto; }
+}

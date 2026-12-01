@@ -13,9 +13,7 @@
         <section aria-labelledby="driving-title">
             <h2 id="driving-title">Førerkort klasse B</h2>
             <ul class="learning-sheet-list">
-                <li><a href="{{ asset('pdf/repetisjonshefte-klasse-b.pdf') }}">Les før teoriprøven – klasse B (PDF)</a></li>
-                <li><a href="{{ route('learning.driving-theory') }}">Ta øvingsprøven – klasse B</a></li>
-                <li><a href="{{ asset('pdf/teoriprovehefte-klasse-b.pdf') }}">Skriv ut øvingsprøven (PDF)</a></li>
+                <li><a href="{{ $prisonUrl(route('learning.driving-theory', [], false)) }}"><span><i class="fas fa-car" aria-hidden="true"></i> Teoriprøve klasse B – øving og utskrift</span></a></li>
             </ul>
         </section>
     </main>

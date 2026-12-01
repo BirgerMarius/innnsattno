@@ -1,4 +1,4 @@
-@php($printReturnTarget = $printReturnUrl ?? $fallbackUrl)
+@php($printReturnTarget = $fixedPrintReturnUrl ?? $printReturnUrl ?? $fallbackUrl)
 <script>
     (() => {
         const returnUrl = @json($printReturnTarget, JSON_UNESCAPED_SLASHES);

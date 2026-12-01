@@ -123,6 +123,8 @@ Route::get('/fagstoff', [ProfessionalResourceController::class, 'index'])
     ->name('professional-resources.index');
 Route::get('/laer-noe-nytt', [LearningController::class, 'index'])->name('learning.index');
 Route::get('/laer-noe-nytt/teoriprove-klasse-b', [LearningController::class, 'drivingTheory'])->name('learning.driving-theory');
+Route::get('/{prison}/laer-noe-nytt/teoriprove-klasse-b/repetisjon/utskrift', [LearningController::class, 'printRevision'])->where('prison', $prisonRoutePattern)->name('learning.print-revision');
+Route::get('/{prison}/laer-noe-nytt/teoriprove-klasse-b/prove/utskrift', [LearningController::class, 'printPractice'])->where('prison', $prisonRoutePattern)->name('learning.print-practice');
 Route::get('/mat-oppskrifter', [RecipeController::class, 'index'])->name('recipes.index');
 Route::get('/mat-oppskrifter/utskrift', [RecipeController::class, 'printSelected'])->name('recipes.print-selected');
 Route::get('/mat-oppskrifter/{recipe}', [RecipeController::class, 'show'])->name('recipes.show');

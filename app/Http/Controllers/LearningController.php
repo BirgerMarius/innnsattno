@@ -21,4 +21,13 @@ class LearningController extends Controller
         return view('learning.driving-theory', ['theory' => $theory]);
     }
 
+    public function printRevision()
+    {
+        return view('learning.print-booklet', ['booklet' => 'repetisjon', 'title' => 'Repetisjonshefte klasse B', 'pages' => 6]);
+    }
+
+    public function printPractice()
+    {
+        return view('learning.print-booklet', ['booklet' => 'prove', 'title' => 'Øvingsprøve klasse B', 'pages' => 10]);
+    }
 }

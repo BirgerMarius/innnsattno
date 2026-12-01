@@ -8,14 +8,15 @@
 
     <main class="learning-shell learning-sheet-screen">
         <nav class="learning-back" aria-label="Brødsmulesti">
-            <a href="{{ route('learning.index') }}">← Lær noe nytt</a>
+            <a href="{{ $prisonUrl(route('learning.index', [], false)) }}">← Lær noe nytt</a>
         </nav>
         <header class="learning-intro">
-            <h1>Teoriprøve for klasse B</h1>
-            <p>Øv etter at du har lest «Veien til førerkortet». Velg ett svar per oppgave, og bruk fasiten til å se hva du bør lese mer om.</p>
+            <h1><i class="fas fa-car" aria-hidden="true"></i> Teoriprøve for klasse B</h1>
+            <p>Ta øvingsprøven direkte på denne siden. Velg ett svar per oppgave, og bruk fasiten til å se hva du bør lese mer om.</p>
             <p>Hos Statens vegvesen har du {{ $theory['facts']['minutes'] }} minutter på {{ $theory['facts']['questions'] }} oppgaver. Du trenger {{ $theory['facts']['pass'] }} riktige for å bestå. Oppgavene her er laget for øving.</p>
-            <a class="btn btn-primary" href="{{ asset('pdf/repetisjonshefte-klasse-b.pdf') }}">Les før teoriprøven – klasse B (PDF)</a>
-            <a class="btn btn-primary" href="{{ asset('pdf/teoriprovehefte-klasse-b.pdf') }}">Åpne utskriftsheftet (PDF)</a>
+            <p><a class="btn btn-primary" href="#forste-oppgave">Ta øvingsprøven her</a></p>
+            <a class="btn btn-outline-primary mb-2" href="{{ route('learning.print-revision', ['prison' => app(\App\Services\PrisonContext::class)->prison()['slug']], false) }}">Skriv ut repetisjonsheftet</a>
+            <a class="btn btn-outline-primary mb-2" href="{{ route('learning.print-practice', ['prison' => app(\App\Services\PrisonContext::class)->prison()['slug']], false) }}">Skriv ut øvingsprøven</a>
         </header>
 
         <div id="theory-questions">
@@ -26,7 +27,7 @@
                     <ol start="{{ $questionNumber + 1 }}">
                         @foreach ($section['questions'] as $question)
                             @php($questionNumber++)
-                            <li class="mb-3">
+                            <li class="mb-3" @if ($questionNumber === 1) id="forste-oppgave" @endif>
                                 <fieldset data-answer="{{ $question['answer'] }}">
                                     <legend class="fs-6 fw-semibold mb-2">{{ $question['question'] }}</legend>
                                     @foreach ($question['options'] as $index => $option)
