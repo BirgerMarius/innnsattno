@@ -364,6 +364,8 @@ $isEvenWeek = $weekNumber % 2 === 0;
         </a>
         @endif
 
+        <a href="{{ route('prison.handball-euro', $prison['slug']) }}" class="btn btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--handball" role="button">🤾 Håndball-EM <small>Kamper, resultater og tabeller</small></a>
+
         <a href="/{{ $prison['slug'] }}/premier-league" class="btn btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--football" role="button">
             ⚽ Premier League {{ $sportsNextSeasonLabels['premier_league'] }}
         </a>

@@ -53,6 +53,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('news:prune')->hourly()->withoutOverlapping();
         $schedule->command('external-data:refresh tv')->everyFiveMinutes()->withoutOverlapping();
         $schedule->command('external-data:refresh football')->everyFiveMinutes()->withoutOverlapping();
+        $schedule->command('handball-euro:refresh')->everyFiveMinutes()->when(fn () => now('Europe/Oslo')->betweenIncluded(\Carbon\Carbon::parse('2026-12-03', 'Europe/Oslo'), \Carbon\Carbon::parse('2026-12-21', 'Europe/Oslo')))->withoutOverlapping();
         $schedule->command('sportsnext:season-control')->dailyAt('05:15')->timezone('Europe/Oslo')->withoutOverlapping();
         $schedule->command('external-data:evaluate')->everyFiveMinutes()->withoutOverlapping();
         $schedule->command('external-data:prune-events')->dailyAt('07:05')->timezone('Europe/Oslo')->withoutOverlapping();

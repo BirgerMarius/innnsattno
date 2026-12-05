@@ -1,0 +1,129 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\ExternalDataFailureNotifier;
+use App\Services\HandballEuroService;
+use App\Services\TvGuideService;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Mockery;
+use Tests\TestCase;
+
+class HandballEuroTest extends TestCase
+{
+    use \Illuminate\Foundation\Testing\RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Cache::flush();
+        Carbon::setTestNow(Carbon::parse('2026-12-05 12:00', 'Europe/Oslo'));
+        $notifier = Mockery::mock(ExternalDataFailureNotifier::class)->shouldIgnoreMissing();
+        $this->app->instance(ExternalDataFailureNotifier::class, $notifier);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    private function schedule(bool $resolved = false): array
+    {
+        $participants = [
+            '1' => ['name' => 'Norge', 'isVirtual' => false],
+            '2' => ['name' => 'Sveits', 'isVirtual' => false],
+            '3' => ['name' => 'Taper SF 1', 'isVirtual' => ! $resolved],
+            '4' => ['name' => 'Sverige', 'isVirtual' => false],
+        ];
+        if ($resolved) $participants['3'] = ['name' => 'Danmark', 'isVirtual' => false];
+        return ['tournament' => ['id' => 114], 'tournamentSeason' => ['id' => 9041], 'participants' => $participants, 'events' => [
+            ['id' => 1, 'startDate' => '2026-12-06T19:00:00Z', 'participantIds' => ['1', '2'], 'status' => ['type' => $resolved ? 'finished' : 'notStarted'], 'results' => ['1' => ['runningScore' => 30], '2' => ['runningScore' => 22]], 'tournament' => ['stageName' => 'Gruppe B']],
+            ['id' => 2, 'startDate' => '2026-12-18T16:45:00Z', 'participantIds' => ['3', '4'], 'status' => ['type' => 'notStarted'], 'tournament' => ['phaseType' => 'cup', 'stage' => 'semifinal']],
+        ]];
+    }
+
+    private function standings(): array
+    {
+        return ['tournament' => ['id' => 114], 'tournamentSeason' => ['id' => 9041], 'participants' => ['1' => ['name' => 'Norge']], 'standings' => [['groupName' => 'B', 'stageName' => 'Gruppe B', 'teamStandings' => [['teamId' => '1', 'rank' => 1, 'played' => 1, 'goalsFor' => 26, 'goalsAgainst' => 24, 'points' => 2]]]]];
+    }
+
+    private function fakeTv(): void
+    {
+        $listing = ['title' => ['title' => 'Håndball-EM, kvinner'], 'sportsEvent' => ['name' => 'Norge - Sveits'], 'startsAt' => '2026-12-06T18:50:00Z', 'isLive' => true, 'isRerun' => false];
+        $replay = $listing; $replay['isRerun'] = true;
+        $studio = $listing; $studio['title']['title'] = 'Håndball-EM: Studio kvinner';
+        $unknown = $listing; $unknown['isLive'] = false;
+        $tv = Mockery::mock(TvGuideService::class);
+        $tv->shouldReceive('getSchedule')->andReturn([
+            ['channel' => ['slug' => 'tv2-direkte', 'name' => 'TV 2 Direkte'], 'listings' => [$listing, $replay, $studio, $unknown]],
+            ['channel' => ['slug' => 'v-sport-1', 'name' => 'V Sport 1'], 'listings' => [$listing]],
+            ['channel' => ['slug' => 'tv3', 'name' => 'TV3'], 'listings' => [$replay, $studio, $unknown]],
+            ['channel' => ['slug' => 'stream', 'name' => 'Strømming'], 'listings' => [$listing]],
+        ]);
+        $this->app->instance(TvGuideService::class, $tv);
+    }
+
+    private function refreshData(bool $resolved = false): void
+    {
+        Http::fake(['*/schedule' => Http::response($this->schedule($resolved)), '*/standings' => Http::response($this->standings())]);
+        $service = app(HandballEuroService::class);
+        $this->assertTrue($service->refresh('schedule'));
+        $this->assertTrue($service->refresh('standings'));
+    }
+
+    public function test_every_prison_front_page_links_to_its_own_euro_page(): void
+    {
+        Http::fake();
+        foreach (['ringerike', 'ilseng', 'kongsvinger'] as $prison) {
+            $this->get('/'.$prison)->assertOk()->assertSee('href="'.route('prison.handball-euro', $prison).'"', false);
+        }
+    }
+
+    public function test_pages_and_prints_keep_prison_and_filter_confirmed_direct_tv(): void
+    {
+        $this->refreshData();
+        $this->fakeTv();
+        $requests = Http::recorded()->count();
+        foreach (['ringerike', 'ilseng', 'kongsvinger'] as $prison) {
+            $response = $this->get('/'.$prison.'/handball-em')->assertOk()->assertSee('Norges neste kamp')->assertSee('06.12. 20.00')->assertSee('Lag ikke avklart')->assertSee('Gruppe B')->assertSee('/'.$prison.'/handball-em/kamper-pa-tv/utskrift')->assertSee('/'.$prison.'/handball-em/program-og-tabeller/utskrift');
+            if ($prison === 'kongsvinger') $response->assertSee('kanallisten')->assertDontSee('TV 2 Direkte');
+            else $response->assertSee('TV 2 Direkte')->assertSee('sending 19.50');
+            $response->assertDontSee('TV3');
+            if ($prison === 'ringerike') $response->assertDontSee('V Sport 1');
+            if ($prison === 'ilseng') $response->assertSee('V Sport 1');
+            $poster = $this->get('/'.$prison.'/handball-em/kamper-pa-tv/utskrift')->assertOk()->assertSee('/'.$prison.'/handball-em')->assertSee('UKAS KAMPER')->assertDontSee('Strømming')->assertDontSee('TV3');
+            if ($prison === 'kongsvinger') $poster->assertDontSee('TV 2 Direkte');
+            else $poster->assertSee('TV 2 Direkte');
+            if ($prison === 'ringerike') $poster->assertDontSee('V Sport 1');
+            if ($prison === 'ilseng') $poster->assertSee('V Sport 1');
+            $this->get('/'.$prison.'/handball-em/program-og-tabeller/utskrift')->assertOk()->assertSee('/'.$prison.'/handball-em')->assertSee('Tabeller')->assertSee('Lag ikke avklart');
+        }
+        $this->assertCount($requests, Http::recorded());
+    }
+
+    public function test_refresh_replaces_placeholders_and_results_and_failure_retains_last_good_data(): void
+    {
+        $resolved = false;
+        $failure = false;
+        Http::fake(function ($request) use (&$resolved, &$failure) {
+            if ($failure) return Http::response('unavailable', 503);
+            return Http::response(str_ends_with($request->url(), '/schedule') ? $this->schedule($resolved) : $this->standings());
+        });
+        $service = app(HandballEuroService::class);
+        $this->assertTrue($service->refresh('schedule'));
+        $this->assertTrue($service->refresh('standings'));
+        $this->fakeTv();
+        $this->assertTrue(collect(app(HandballEuroService::class)->data('ringerike', app(TvGuideService::class))['matches'])->contains(fn ($m) => $m['home'] === 'Lag ikke avklart'));
+        $resolved = true;
+        $this->assertTrue($service->refresh('schedule'));
+        $data = app(HandballEuroService::class)->data('ringerike', app(TvGuideService::class));
+        $this->assertTrue(collect($data['matches'])->contains(fn ($m) => $m['home'] === 'Danmark'));
+        $this->assertSame('30–22', collect($data['matches'])->firstWhere('id', 1)['score']);
+        $failure = true;
+        $this->assertFalse(app(HandballEuroService::class)->refresh('schedule'));
+        $this->get('/ringerike/handball-em')->assertOk()->assertSee('Siste oppdatering feilet')->assertSee('30–22')->assertSee('Danmark');
+    }
+}

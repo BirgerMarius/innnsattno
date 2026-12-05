@@ -126,6 +126,10 @@ class RefreshExternalData extends Command
             $result = $this->attempt($rows, 'Felles', 'Fotball-VM: '.$endpoint, fn () => app(FootballWorldCupService::class)->refreshEndpoint($endpoint));
             $ok = $result && $ok;
         }
+        foreach (['schedule', 'standings'] as $endpoint) {
+            $result = $this->attempt($rows, 'Felles', 'Håndball-EM: '.$endpoint, fn () => app(\App\Services\HandballEuroService::class)->refresh($endpoint));
+            $ok = $result && $ok;
+        }
         $today = now('Europe/Oslo')->startOfDay();
         $ok = $this->attempt($rows, 'Felles', 'Navnedager', fn () => app(NamedayService::class)->refresh($today)) && $ok;
         $ok = $this->attempt($rows, 'Felles', 'Dagen i dag', fn () => app(TodayContentService::class)->forDate($today, true)) && $ok;

@@ -691,7 +691,7 @@
     --front-page-btn-color: #212529;
 }
 
-.front-page-btn--football {
+.front-page-btn--football, .front-page-btn--handball {
     --front-page-btn-bg: #176b46;
     --front-page-btn-border: #125436;
     --front-page-btn-color: #fff;
@@ -700,14 +700,16 @@
 }
 
 .front-page-btn--football:hover,
-.front-page-btn--football:focus {
+.front-page-btn--football:focus,
+.front-page-btn--handball:hover,
+.front-page-btn--handball:focus {
     --front-page-btn-bg: #125436;
     --front-page-btn-border: #0d3d28;
     --front-page-btn-color: #fff;
 }
 
 .front-page-btn--football .front-page-btn-title { align-items: center; display: inline-flex; gap: .35rem; }
-.front-page-btn--football small { display: block; font-size: .82em; margin-top: .45rem; opacity: .92; text-align: center; }
+.front-page-btn--football small, .front-page-btn--handball small { display: block; font-size: .82em; margin-top: .45rem; opacity: .92; text-align: center; }
 
 .front-page-btn--pastimes {
     flex-direction: column;
@@ -2418,3 +2420,13 @@
     .learning-booklet-page { break-after: page; height: 297mm; width: 210mm; }
     .learning-booklet-page:last-child { break-after: auto; }
 }
+
+/* Håndball-EM 2026 */
+.handball-euro section { margin: 2rem 0; }
+.handball-euro .em-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.handball-euro .em-group { margin: 0; }
+.handball-euro .em-group h3 { font-size: 1.1rem; }
+.handball-euro .em-table { overflow-x: auto; }
+.handball-euro table { border-collapse: collapse; width: 100%; }
+.handball-euro th, .handball-euro td { border-bottom: 1px solid #ddd; padding: .5rem; text-align: left; }
+.handball-euro .norway { font-weight: bold; background: #edf7f0; }

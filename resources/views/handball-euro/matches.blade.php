@@ -1,0 +1,3 @@
+@forelse($matches as $match)
+<tr class="{{ $match['home'] === 'Norge' || $match['away'] === 'Norge' ? 'norway' : '' }}"><td>{{ $match['start']->format('d.m. H.i') }}@if($match['home'] === 'Lag ikke avklart' || $match['away'] === 'Lag ikke avklart')<br><small>Foreløpig tid</small>@endif</td><td>{{ $match['home'] }} – {{ $match['away'] }} @if($match['score'] !== null)<strong>{{ $match['score'] }}</strong>@endif</td><td>{{ $match['phase'] }}</td><td>@forelse($match['channels'] as $channel){{ $channel['name'] }}@if($channel['start']->ne($match['start'])) (sending {{ $channel['start']->format('H.i') }})@endif{{ ! $loop->last ? ', ' : '' }}@empty TV-kanal ikke bekreftet @endforelse</td></tr>
+@empty<tr><td colspan="4">Ingen kamper tilgjengelige.</td></tr>@endforelse

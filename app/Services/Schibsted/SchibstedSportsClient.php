@@ -45,6 +45,7 @@ class SchibstedSportsClient
 
         try {
             $response = Http::acceptJson()
+                ->connectTimeout(min(3, $timeout))
                 ->timeout($timeout)
                 ->retry(
                     (int) config('services.schibsted_sports.retry_times', 1),
