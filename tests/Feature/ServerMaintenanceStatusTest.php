@@ -19,13 +19,14 @@ class ServerMaintenanceStatusTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        \Carbon\Carbon::setTestNow('2026-11-23 05:10:00 Europe/Oslo');
         $this->path = storage_path('framework/testing/server-maintenance-'.uniqid().'.json');
         $this->errorPath = storage_path('framework/testing/server-maintenance-error-'.uniqid().'.json');
         config(['server_maintenance.status_path' => $this->path, 'server_maintenance.error_path' => $this->errorPath, 'server_maintenance.enabled' => true, 'server_maintenance.recipient' => 'drift@example.test']);
         Mail::fake();
     }
 
-    protected function tearDown(): void { @unlink($this->path); @unlink($this->errorPath); parent::tearDown(); }
+    protected function tearDown(): void { @unlink($this->path); @unlink($this->errorPath); \Carbon\Carbon::setTestNow(); parent::tearDown(); }
 
     public function testUpdatesHeldPackagesAndDeduplicatedMailAreRecorded(): void
     {
@@ -115,21 +116,57 @@ class ServerMaintenanceStatusTest extends TestCase
         $this->assertSame('stale', app(\App\Services\ServerMaintenanceStatusService::class)->dashboard()['state']);
     }
 
-    public function testChangedUpdateInDailyCooldownIsSentTheFollowingDayAndThenWeekly(): void
+    public function testWeeklyMailIgnoresChangesAndRepeatedRunsUntilNextWeek(): void
     {
-        \Carbon\Carbon::setTestNow('2026-11-20 10:00:00');
-        $this->write(['status' => 'ok', 'packages' => [['name' => 'nginx', 'installed_version' => '1', 'candidate_version' => '2', 'held' => false]], 'reboot_required' => false]);
+        $package = ['name' => 'nginx', 'installed_version' => '1', 'candidate_version' => '2', 'held' => false];
+        $this->write(['status' => 'ok', 'packages' => [$package], 'reboot_required' => false]);
         $this->artisan('server-maintenance:process-status');
-        $this->write(['status' => 'ok', 'packages' => [['name' => 'nginx', 'installed_version' => '1', 'candidate_version' => '3', 'held' => false]], 'reboot_required' => false]);
+        $this->artisan('server-maintenance:process-status');
+        \Carbon\Carbon::setTestNow('2026-11-25 05:10:00 Europe/Oslo');
+        $package['candidate_version'] = '3';
+        $this->write(['status' => 'ok', 'packages' => [$package], 'reboot_required' => false]);
         $this->artisan('server-maintenance:process-status');
         Mail::assertSent(ServerMaintenanceStatusMail::class, 1);
-        \Carbon\Carbon::setTestNow('2026-11-21 10:00:00');
+        $this->assertSame('3', ServerMaintenanceStatus::first()->packages[0]['candidate_version']);
+        \Carbon\Carbon::setTestNow('2026-11-30 05:10:00 Europe/Oslo');
+        $this->write(['status' => 'ok', 'packages' => [$package], 'reboot_required' => false]);
         $this->artisan('server-maintenance:process-status');
         Mail::assertSent(ServerMaintenanceStatusMail::class, 2);
-        \Carbon\Carbon::setTestNow('2026-11-29 10:01:00');
+    }
+
+    public function testRetryUsesFreshPackagesAndNeverSendsOldPendingAlerts(): void
+    {
+        ServerMaintenanceMailDelivery::create(['delivery_key' => 'update:old', 'kind' => 'update', 'payload' => []]);
+        ServerMaintenanceMailDelivery::create(['delivery_key' => 'reminder:old', 'kind' => 'reminder', 'payload' => []]);
+        config(['server_maintenance.recipient' => '']);
+        $package = ['name' => 'nginx', 'installed_version' => '1', 'candidate_version' => '2', 'held' => false];
+        $this->write(['status' => 'ok', 'packages' => [$package], 'reboot_required' => false]);
         $this->artisan('server-maintenance:process-status');
-        Mail::assertSent(ServerMaintenanceStatusMail::class, fn ($mail) => $mail->kind === 'reminder');
-        \Carbon\Carbon::setTestNow();
+        \Carbon\Carbon::setTestNow('2026-11-24 05:10:00 Europe/Oslo');
+        config(['server_maintenance.recipient' => 'drift@example.test']);
+        $package['candidate_version'] = '3';
+        $this->write(['status' => 'ok', 'packages' => [$package], 'reboot_required' => false]);
+        $this->artisan('server-maintenance:process-status');
+        Mail::assertSent(ServerMaintenanceStatusMail::class, 1);
+        Mail::assertSent(ServerMaintenanceStatusMail::class, fn ($mail) => $mail->payload['packages'][0]['candidate_version'] === '3');
+        $this->assertSame(2, ServerMaintenanceMailDelivery::whereIn('delivery_key', ['update:old', 'reminder:old'])->whereNull('sent_at')->count());
+    }
+
+    public function testFailedMondayControlRetriesAfterRecoveryAndEmptyListCancelsPendingAttempt(): void
+    {
+        $this->write(['status' => 'error', 'error' => 'APT failed']);
+        $this->artisan('server-maintenance:process-status');
+        \Carbon\Carbon::setTestNow('2026-11-24 05:10:00 Europe/Oslo');
+        $package = ['name' => 'nginx', 'installed_version' => '1', 'candidate_version' => '2', 'held' => false];
+        config(['server_maintenance.recipient' => '']);
+        $this->write(['status' => 'ok', 'packages' => [$package], 'reboot_required' => false]);
+        $this->artisan('server-maintenance:process-status');
+        config(['server_maintenance.recipient' => 'drift@example.test']);
+        $this->write(['status' => 'ok', 'packages' => [], 'reboot_required' => false]);
+        $this->artisan('server-maintenance:process-status');
+        Mail::assertSent(ServerMaintenanceStatusMail::class, fn ($mail) => $mail->kind === 'error');
+        Mail::assertSent(ServerMaintenanceStatusMail::class, fn ($mail) => $mail->kind === 'recovered');
+        Mail::assertNotSent(ServerMaintenanceStatusMail::class, fn ($mail) => $mail->kind === 'update');
     }
 
     private function write(array $data): void

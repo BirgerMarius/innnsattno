@@ -140,11 +140,15 @@ Pakkelisten omfatter kandidater fra alle aktive APT-kilder, også tredjepart.
 
 ### Varsling, kontroll og deaktivering
 
-Nye eller endrede pakkeversjoner gir høyst én ordinær e-post per døgn; uendret
-ventende status gir høyst én påminnelse per sju dager. Kontrollfeil gir ett
-deduplisert feilvarsel og én friskmelding etter en vellykket kontroll. Levering
-lagres varig og feilet sending prøves igjen uten å markeres som levert. En
-vellykket kontroll uten oppdateringer sender ingen e-post.
+Én samlet e-post om ventende pakker sendes per kalenderuke i Europe/Oslo.
+Første forsøk er ved den daglige kjøringen mandag 05:10. Ved kontroll- eller
+sendefeil forsøkes levering igjen ved neste vellykkede daglige kontroll samme
+uke, med den ferske pakkelisten. En tom pakkeliste gir ingen pakke-e-post.
+Pakkeendringer etter vellykket levering gir ikke ekstra e-post samme uke.
+Kontrollfeil gir fortsatt ett deduplisert feilvarsel og én friskmelding etter
+en vellykket kontroll. Leveringshistorikken beholdes, men gamle usendte
+pakkevarsler sendes ikke. `/adm` oppdateres fortsatt daglig, og timeren endres
+ikke. Etter applikasjonsdeploy kreves ingen ny migrering eller timerendring.
 
 Sjekkliste for drift:
 
