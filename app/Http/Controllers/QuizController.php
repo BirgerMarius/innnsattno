@@ -66,7 +66,7 @@ class QuizController extends Controller
             'settings' => $settings,
         ]);
 
-        return redirect()->route('quiz.show');
+        return redirect()->route('quiz.show', ['prison' => app(\App\Services\PrisonContext::class)->fromRequest($request)['slug']]);
     }
 
     public function show()

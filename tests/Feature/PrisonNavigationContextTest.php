@@ -7,6 +7,34 @@ use Tests\TestCase;
 
 class PrisonNavigationContextTest extends TestCase
 {
+    use \Illuminate\Foundation\Testing\RefreshDatabase;
+    public function test_navigation_through_pastimes_and_switching_prison(): void
+    {
+        $this->get('/kongsvinger')->assertOk()->assertSee('href="/tidsfordriv?prison=kongsvinger"', false);
+        $this->get('/tidsfordriv?prison=kongsvinger')->assertOk()->assertSee('href="/tidsfordriv/binaer?prison=kongsvinger"', false);
+        $this->get('/tidsfordriv/binaer?prison=kongsvinger')->assertOk()
+            ->assertSee('href="/tidsfordriv?prison=kongsvinger"', false)
+            ->assertSee('/tidsfordriv/binaer/utskrift?oppgave=')
+            ->assertSee('prison=kongsvinger');
+        $this->get('/tidsfordriv/binaer/utskrift?prison=kongsvinger')->assertOk()->assertSee('prison=kongsvinger');
+        $this->get('/tidsfordriv?prison=kongsvinger')->assertOk()->assertSee('href="/kongsvinger"', false);
+        $this->get('/kongsvinger')->assertOk()->assertSee('href="/ilseng"', false);
+        $this->get('/ilseng')->assertOk()->assertSee('href="/tidsfordriv?prison=ilseng"', false);
+        $this->get('/tidsfordriv?prison=ilseng')->assertOk()->assertSee('href="/tidsfordriv/binaer?prison=ilseng"', false);
+        $this->get('/tidsfordriv/binaer?prison=ilseng')->assertOk()->assertSee('href="/tidsfordriv?prison=ilseng"', false)->assertSee('href="/ilseng"', false);
+    }
+
+    public function test_shared_forms_and_print_returns_keep_context(): void
+    {
+        foreach (['/ordjakt', '/manedskalender', '/mat-oppskrifter'] as $path) {
+            $this->get($path.'?prison=kongsvinger')->assertOk()->assertSee('name="prison" value="kongsvinger"', false);
+        }
+        $this->get('/spillforslag?prison=kongsvinger')->assertOk()->assertSee('prison=kongsvinger');
+        $this->get('/quiz?prison=kongsvinger')->assertOk()->assertSee('prison=kongsvinger');
+        $this->get('/forslag-og-tilbakemeldinger?prison=kongsvinger')->assertOk()->assertSee('prison=kongsvinger');
+        $this->get('/tidsfordriv/labyrint?prison=kongsvinger')->assertRedirect('/tidsfordriv?prison=kongsvinger');
+    }
+
     public function test_shared_pages_build_the_home_link_from_the_url_context(): void
     {
         foreach (array_keys(config('prisons.all')) as $prison) {

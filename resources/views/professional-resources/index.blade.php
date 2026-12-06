@@ -24,7 +24,8 @@
         @endif
 
         @if ($hasPublishedResources)
-            <form method="GET" action="{{ route('professional-resources.index') }}" class="professional-resource-filters mb-4">
+            <form method="GET" action="{{ $prisonUrl(route('professional-resources.index')) }}" class="professional-resource-filters mb-4">
+                <input type="hidden" name="prison" value="{{ app(\App\Services\PrisonContext::class)->prison()['slug'] }}">
                 <div class="row g-3 align-items-end">
                     <div class="col-md-4">
                         <label for="category" class="form-label">Kategori</label>
@@ -55,7 +56,7 @@
                     </div>
                     <div class="col-12 d-flex flex-wrap gap-2">
                         <button type="submit" class="btn btn-primary">Filtrer</button>
-                        <a href="{{ route('professional-resources.index') }}" class="btn btn-outline-secondary">Nullstill filter</a>
+                        <a href="{{ $prisonUrl(route('professional-resources.index')) }}" class="btn btn-outline-secondary">Nullstill filter</a>
                     </div>
                 </div>
             </form>
@@ -129,7 +130,7 @@
                 <div class="professional-resources-empty" role="status">
                     <h2 class="h4 mb-2">Ingen fagressurser passer filtrene</h2>
                     <p class="mb-3">Prøv en annen kategori, medietype eller et annet emneord.</p>
-                    <a href="{{ route('professional-resources.index') }}" class="btn btn-outline-secondary">Vis alle</a>
+                    <a href="{{ $prisonUrl(route('professional-resources.index')) }}" class="btn btn-outline-secondary">Vis alle</a>
                 </div>
             @else
                 <div class="professional-resources-empty" role="status">

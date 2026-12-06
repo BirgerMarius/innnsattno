@@ -16,7 +16,7 @@
         <aside class="quiz-test-notice" role="note">
             <strong>Quiz-generatoren er under testing.</strong>
             Vi setter stor pris på tilbakemeldinger om spørsmål, vanskelighetsgrad, feil eller forslag til forbedringer.
-            Skriv gjerne til <a href="mailto:innsatt@innsatt.no">innsatt@innsatt.no</a> eller bruk siden for <a href="{{ route('feedback.create') }}">forslag og tilbakemeldinger</a>.
+            Skriv gjerne til <a href="mailto:innsatt@innsatt.no">innsatt@innsatt.no</a> eller bruk siden for <a href="{{ $prisonUrl(route('feedback.create')) }}">forslag og tilbakemeldinger</a>.
         </aside>
 
         @if($errors->has('generation'))
@@ -32,7 +32,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('quiz.store') }}" class="quiz-form">
+        <form method="POST" action="{{ $prisonUrl(route('quiz.store')) }}" class="quiz-form">
             @csrf
 
             <div class="quiz-form-grid">

@@ -166,7 +166,7 @@
 <body>
     <div class="calendar-print-actions">
         <button type="button" onclick="window.print()">Skriv ut kalender</button>
-        <a href="{{ route('calendar.index') }}">Tilbake til valgsiden</a>
+        <a href="{{ $prisonUrl(route('calendar.index')) }}">Tilbake til valgsiden</a>
     </div>
 
     @foreach($months as $month)
@@ -209,6 +209,6 @@
             </div>
         </section>
     @endforeach
-@include('partials.print-redirect', ['fallbackUrl' => route('calendar.index', [], false), 'autoPrint' => false])
+@include('partials.print-redirect', ['fallbackUrl' => $prisonUrl(route('calendar.index', [], false)), 'autoPrint' => false])
 </body>
 </html>

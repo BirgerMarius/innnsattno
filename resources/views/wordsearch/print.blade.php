@@ -113,7 +113,7 @@ td{
 
 </ul>
 
-@include('partials.print-redirect', ['fallbackUrl' => '/ordjakt?kategori='.urlencode($puzzle['categoryKey']).'&puzzle='.urlencode($puzzleId), 'autoPrint' => true])
+@include('partials.print-redirect', ['fallbackUrl' => $prisonUrl('/ordjakt?kategori='.urlencode($puzzle['categoryKey']).'&puzzle='.urlencode($puzzleId)), 'autoPrint' => true])
 
 </body>
 </html>

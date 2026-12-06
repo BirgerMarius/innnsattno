@@ -26,7 +26,7 @@ class TidsfordrivPuzzleTest extends TestCase {
  }
  public function test_removed_games_redirect_to_the_overview_without_printing(): void {
   foreach (['labyrint','labyrint/utskrift','prikker-og-streker','prikker-og-streker/utskrift'] as $path) {
-   $this->get('/tidsfordriv/'.$path)->assertRedirect('/tidsfordriv');
+   $this->get('/tidsfordriv/'.$path)->assertRedirect('/tidsfordriv?prison=ringerike');
   }
  }
 }

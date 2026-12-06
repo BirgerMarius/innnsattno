@@ -28,7 +28,7 @@
 </head>
 <body>
     @php($english = $settings['language'] === 'en')
-    <div class="actions no-print"><button type="button" onclick="window.print()">{{ $english ? 'Print quiz' : 'Skriv ut quiz' }}</button><a href="{{ route('quiz.show') }}">{{ $english ? 'Back' : 'Tilbake' }}</a></div>
+    <div class="actions no-print"><button type="button" onclick="window.print()">{{ $english ? 'Print quiz' : 'Skriv ut quiz' }}</button><a href="{{ $prisonUrl(route('quiz.show')) }}">{{ $english ? 'Back' : 'Tilbake' }}</a></div>
     <header>
         <h1>{{ $quiz['title'] }}</h1>
         <div class="meta">{{ $settings['question_count'] }} {{ $english ? 'questions' : 'spørsmål' }} · {{ $settings['difficulty_label'] }}</div>
@@ -47,6 +47,6 @@
             </li>
         @endforeach
     </ol>
-    @include('partials.print-redirect', ['fallbackUrl' => route('quiz.show', [], false), 'autoPrint' => false])
+    @include('partials.print-redirect', ['fallbackUrl' => $prisonUrl(route('quiz.show', [], false)), 'autoPrint' => false])
 </body>
 </html>

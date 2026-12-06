@@ -15,9 +15,9 @@
                 <h1>{{ $quiz['title'] }}</h1>
             </div>
             <div class="quiz-actions">
-                <a href="{{ route('quiz.print') }}" class="btn btn-success">{{ $english ? 'Print quiz' : 'Skriv ut quiz' }}</a>
-                <a href="{{ route('quiz.answer-key') }}" class="btn btn-outline-success">{{ $english ? 'Print answer key' : 'Skriv ut fasit' }}</a>
-                <a href="{{ route('quiz.create') }}" class="btn btn-outline-secondary">{{ $english ? 'Create new quiz' : 'Lag ny quiz' }}</a>
+                <a href="{{ $prisonUrl(route('quiz.print')) }}" class="btn btn-success">{{ $english ? 'Print quiz' : 'Skriv ut quiz' }}</a>
+                <a href="{{ $prisonUrl(route('quiz.answer-key')) }}" class="btn btn-outline-success">{{ $english ? 'Print answer key' : 'Skriv ut fasit' }}</a>
+                <a href="{{ $prisonUrl(route('quiz.create')) }}" class="btn btn-outline-secondary">{{ $english ? 'Create new quiz' : 'Lag ny quiz' }}</a>
             </div>
         </div>
 

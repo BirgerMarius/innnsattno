@@ -197,7 +197,7 @@
 @endforeach
 
 @endif
-@include('partials.print-redirect', ['fallbackUrl' => '/tidsfordriv', 'autoPrint' => true])
+@include('partials.print-redirect', ['fallbackUrl' => $prisonUrl('/tidsfordriv'), 'autoPrint' => true])
 
 </body>
 </html>

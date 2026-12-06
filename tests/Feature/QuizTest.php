@@ -47,9 +47,17 @@ class QuizTest extends TestCase
             ->assertDontSee('name="custom_topic"', false);
 
         $this->post('/quiz', $this->validInput(['custom_topic' => 'Dette skal ignoreres']))
-            ->assertRedirect(route('quiz.show'));
+            ->assertRedirect(route('quiz.show', ['prison' => 'ringerike']));
 
         $this->get('/quiz/resultat')->assertOk()->assertDontSee('Dette skal ignoreres');
+    }
+
+    public function test_quiz_redirect_preserves_prison_context(): void
+    {
+        $this->fakeFacts('capital');
+        $this->post('/quiz?prison=kongsvinger', $this->validInput())
+            ->assertRedirect(route('quiz.show', ['prison' => 'kongsvinger']));
+        $this->get('/quiz/resultat?prison=kongsvinger')->assertOk()->assertSee('prison=kongsvinger');
     }
 
     /** @test */
@@ -57,7 +65,7 @@ class QuizTest extends TestCase
     {
         $this->fakeFacts('capital');
 
-        $this->post('/quiz', $this->validInput())->assertRedirect(route('quiz.show'));
+        $this->post('/quiz', $this->validInput())->assertRedirect(route('quiz.show', ['prison' => 'ringerike']));
 
         $this->get('/quiz/resultat')->assertOk()
             ->assertSee('Quiz fra åpne data')
@@ -79,7 +87,7 @@ class QuizTest extends TestCase
         $this->post('/quiz', $this->validInput([
             'language' => 'en',
             'categories' => ['science'],
-        ]))->assertRedirect(route('quiz.show'));
+        ]))->assertRedirect(route('quiz.show', ['prison' => 'ringerike']));
 
         $this->get('/quiz/resultat')->assertOk()
             ->assertSee('Open data quiz')
@@ -94,7 +102,7 @@ class QuizTest extends TestCase
         $this->fakeFacts('capital');
 
         $this->post('/quiz', $this->validInput(['question_type' => 'multiple_choice']))
-            ->assertRedirect(route('quiz.show'));
+            ->assertRedirect(route('quiz.show', ['prison' => 'ringerike']));
 
         $this->get('/quiz/resultat')->assertOk()->assertSee('Capital 1');
         $this->get('/quiz/utskrift')->assertOk()
@@ -122,7 +130,7 @@ class QuizTest extends TestCase
         $this->assertSame('Ag', $answersByElement['sølv']);
 
         $this->post('/quiz', $this->validInput(['categories' => ['science']]))
-            ->assertRedirect(route('quiz.show'));
+            ->assertRedirect(route('quiz.show', ['prison' => 'ringerike']));
 
         $openQuiz = session('generated_quiz.quiz');
         $this->assertElementAnswersMatchQuestions($openQuiz['questions']);
@@ -136,7 +144,7 @@ class QuizTest extends TestCase
         $this->post('/quiz', $this->validInput([
             'categories' => ['science'],
             'question_type' => 'multiple_choice',
-        ]))->assertRedirect(route('quiz.show'));
+        ]))->assertRedirect(route('quiz.show', ['prison' => 'ringerike']));
 
         $multipleChoiceQuiz = session('generated_quiz.quiz');
         $this->assertElementAnswersMatchQuestions($multipleChoiceQuiz['questions']);
@@ -166,7 +174,7 @@ class QuizTest extends TestCase
             Cache::flush();
             $this->fakeFacts('capital', 80);
             $this->post('/quiz', $this->validInput(['difficulty' => $difficulty]))
-                ->assertRedirect(route('quiz.show'));
+                ->assertRedirect(route('quiz.show', ['prison' => 'ringerike']));
             $this->assertCount(10, session('generated_quiz.quiz.questions'));
         }
     }
@@ -230,7 +238,7 @@ class QuizTest extends TestCase
         $this->post('/quiz', $this->validInput([
             'categories' => ['science'],
             'difficulty' => 'easy',
-        ]))->assertRedirect(route('quiz.show'));
+        ]))->assertRedirect(route('quiz.show', ['prison' => 'ringerike']));
 
         foreach (session('generated_quiz.quiz.questions') as $question) {
             $this->assertContains($question['correct_answer'], ['H', 'He', 'C', 'N', 'O', 'Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Cl', 'K', 'Ca', 'Fe', 'Cu', 'Zn', 'Ag', 'Sn', 'I', 'Au', 'Hg', 'Pb']);
@@ -252,7 +260,7 @@ class QuizTest extends TestCase
 
         Http::fake(['query.wikidata.test/*' => Http::response(['results' => ['bindings' => $bindings]])]);
 
-        $this->post('/quiz', $this->validInput(['difficulty' => 'easy']))->assertRedirect(route('quiz.show'));
+        $this->post('/quiz', $this->validInput(['difficulty' => 'easy']))->assertRedirect(route('quiz.show', ['prison' => 'ringerike']));
         $page = $this->get('/quiz/resultat')->assertOk();
 
         $page->assertDontSee('Kongo')->assertDontSee('Staten Palestina');
@@ -268,7 +276,7 @@ class QuizTest extends TestCase
             'question_count' => 20,
             'categories' => ['mixed'],
             'difficulty' => 'medium',
-        ]))->assertRedirect(route('quiz.show'));
+        ]))->assertRedirect(route('quiz.show', ['prison' => 'ringerike']));
 
         $counts = array_count_values(array_column(session('generated_quiz.quiz.questions'), 'category'));
         $this->assertCount(3, $counts);
@@ -287,7 +295,7 @@ class QuizTest extends TestCase
         $this->post('/quiz', $this->validInput([
             'categories' => ['norway'],
             'question_type' => 'multiple_choice',
-        ]))->assertRedirect(route('quiz.show'));
+        ]))->assertRedirect(route('quiz.show', ['prison' => 'ringerike']));
 
         foreach (session('generated_quiz.quiz.questions') as $question) {
             foreach ($question['options'] as $option) {

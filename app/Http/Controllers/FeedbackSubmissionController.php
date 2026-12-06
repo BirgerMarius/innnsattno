@@ -28,7 +28,7 @@ class FeedbackSubmissionController extends Controller
     public function store(StoreFeedbackSubmissionRequest $request)
     {
         if ($request->input('website') !== null && $request->input('website') !== '') {
-            return redirect()->route('feedback.create')->with('success', 'Tusen takk for innspillet!');
+            return redirect()->route('feedback.create', array_filter(['prison' => $this->feedbackPrison($request)]))->with('success', 'Tusen takk for innspillet!');
         }
 
         $protection = app(FeedbackProtection::class);
@@ -52,7 +52,7 @@ class FeedbackSubmissionController extends Controller
         }
 
         return redirect()
-            ->route('feedback.create')
+            ->route('feedback.create', array_filter(['prison' => $this->feedbackPrison($request)]))
             ->with('success', 'Tusen takk for innspillet! Jeg setter stor pris på alle forslag og tilbakemeldinger. Forslaget ditt er mottatt og vil bli vurdert.');
     }
 

@@ -306,10 +306,10 @@ Route::get('/{prison}/bonnetider/utskrift', [PrayerController::class, 'prisonPri
 use App\Http\Controllers\TidsfordrivController;
 
 Route::get('/tidsfordriv', [TidsfordrivController::class, 'index']);
-Route::redirect('/tidsfordriv/labyrint', '/tidsfordriv');
-Route::redirect('/tidsfordriv/labyrint/utskrift', '/tidsfordriv');
-Route::redirect('/tidsfordriv/prikker-og-streker', '/tidsfordriv');
-Route::redirect('/tidsfordriv/prikker-og-streker/utskrift', '/tidsfordriv');
+Route::get('/tidsfordriv/labyrint', fn () => redirect(app(\App\Services\PrisonContext::class)->contextUrl('/tidsfordriv')));
+Route::get('/tidsfordriv/labyrint/utskrift', fn () => redirect(app(\App\Services\PrisonContext::class)->contextUrl('/tidsfordriv')));
+Route::get('/tidsfordriv/prikker-og-streker', fn () => redirect(app(\App\Services\PrisonContext::class)->contextUrl('/tidsfordriv')));
+Route::get('/tidsfordriv/prikker-og-streker/utskrift', fn () => redirect(app(\App\Services\PrisonContext::class)->contextUrl('/tidsfordriv')));
 Route::get('/tidsfordriv/{type}/utskrift', [\App\Http\Controllers\TidsfordrivPuzzleController::class, 'print'])->where('type', 'binaer|nonogram|tallpyramide|minikryssord')->name('tidsfordriv.puzzle.print');
 Route::get('/tidsfordriv/{type}', [\App\Http\Controllers\TidsfordrivPuzzleController::class, 'show'])->where('type', 'binaer|nonogram|tallpyramide|minikryssord')->name('tidsfordriv.puzzle');
 Route::get('/tidsfordriv/sudoku', [TidsfordrivController::class, 'onlineSudoku'])->middleware('throttle:20,1');

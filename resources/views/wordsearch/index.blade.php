@@ -15,6 +15,7 @@
 
             <div class="wordsearch-actions">
                 <form method="GET" action="/ordjakt" class="wordsearch-category-form">
+                    <input type="hidden" name="prison" value="{{ app(\App\Services\PrisonContext::class)->prison()['slug'] }}">
                     <label for="wordsearchCategory" class="form-label">Velg kategori</label>
                     <select id="wordsearchCategory" name="kategori" class="form-select">
                         @foreach($categories as $key => $category)
@@ -25,11 +26,11 @@
                     </select>
                 </form>
 
-                <a href="/ordjakt?kategori={{ $selectedCategory }}" class="btn btn-primary">
+                <a href="{{ $prisonUrl('/ordjakt?kategori='.urlencode($selectedCategory)) }}" class="btn btn-primary">
                     Ny ordjakt
                 </a>
 
-                <a href="/ordjakt/utskrift?puzzle={{ $puzzleId }}" class="btn btn-success">
+                <a href="{{ $prisonUrl('/ordjakt/utskrift?puzzle='.urlencode($puzzleId)) }}" class="btn btn-success">
                     Utskriftsversjon
                 </a>
             </div>
