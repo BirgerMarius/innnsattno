@@ -160,14 +160,13 @@ class TvGuidePrintTest extends TestCase
         });
     }
 
-    public function test_ringerike_print_inserts_dw_news_between_bbc_and_al_jazeera(): void
+    public function test_ringerike_print_inserts_dw_news_after_bbc_without_al_jazeera(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-07-15 10:00:00', 'Europe/Oslo'));
 
         $this->fakeHttp([
             'tvguide.vg.no/*' => Http::response([
                 ['channel' => ['name' => 'BBC World News', 'slug' => 'bbc-world-news'], 'listings' => []],
-                ['channel' => ['name' => 'Al Jazeera English', 'slug' => 'al-jazeera-english'], 'listings' => []],
             ], 200),
             'www.dw.com/graph-api/en/livestream/english' => Http::response($this->dwResponse([
                 ['startDate' => '2026-07-15T20:00:00Z', 'program' => ['name' => 'DW News']],
@@ -180,7 +179,10 @@ class TvGuidePrintTest extends TestCase
 
         $this->get('/ringerike/tv-utskrift')
             ->assertOk()
-            ->assertSeeInOrder(['BBC World News', 'DW News', 'Al Jazeera English']);
+            ->assertSeeInOrder(['BBC World News', 'DW News'])
+            ->assertDontSee('Al Jazeera English');
+
+        $this->assertNotContains('al-jazeera-english', \App\Services\TvGuideService::channelsForPrison('ringerike'));
     }
 
     public function test_ringerike_print_still_works_when_dw_is_unavailable_and_ilseng_does_not_request_dw(): void

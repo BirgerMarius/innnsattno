@@ -26,7 +26,7 @@ return [
                 'nrk1', 'nrk2', 'nrk3', 'tv2-direkte', 'tv2-zebra', 'tvnorge', 'tv3', 'tv3-plus',
                 'tv2-sport-1', 'tv2-sport-2', 'eurosport-norge', 'eurosport-1', 'c-more-hits',
                 'tv2-livsstil', 'rex', 'fem', 'national-geographic', 'discovery-channel',
-                'viasat-explore', 'investigation-discovery', 'bbc-world-news', 'al-jazeera-english',
+                'viasat-explore', 'investigation-discovery', 'bbc-world-news',
                 'nickelodeon', 'dr1', 'mtv',
             ],
             'prayer_location_id' => 146,
