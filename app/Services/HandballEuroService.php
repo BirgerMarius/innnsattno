@@ -110,8 +110,7 @@ class HandballEuroService
 
     private function attachTv(array $matches, string $prison, TvGuideService $tv): array
     {
-        // Kongsvinger has no received channel list; never substitute another prison.
-        $channels = $prison === 'kongsvinger' ? [] : config('prisons.all.'.$prison.'.tv_channels', []);
+        $channels = TvGuideService::channelsForPrison($prison);
         $dates = [];
         foreach ($matches as $match) {
             $date = $match['start']->format('Y-m-d');

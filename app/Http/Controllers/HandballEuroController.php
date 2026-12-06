@@ -26,6 +26,7 @@ class HandballEuroController extends Controller
     private function render(string $prison, Request $request, HandballEuroService $service, TvGuideService $tv, string $view)
     {
         $data = $service->data($prison, $tv);
+        $channels = TvGuideService::channelsForPrison($prison);
         $now = now('Europe/Oslo');
         $weekOffset = $request->query('uke') === 'neste' ? 1 : 0;
         $weekStart = $now->copy()->startOfWeek()->addWeeks($weekOffset);
@@ -34,6 +35,6 @@ class HandballEuroController extends Controller
         $results = collect($data['matches'])->filter(fn ($match) => $match['score'] !== null)->sortByDesc(fn ($match) => $match['start']->timestamp)->values();
         $nextNorway = $upcoming->first(fn ($match) => $match['home'] === 'Norge' || $match['away'] === 'Norge');
         $tvMatches = $upcoming->filter(fn ($match) => $match['channels'] !== [] && $match['start']->betweenIncluded($weekStart, $weekEnd))->values();
-        return view('handball-euro.'.$view, compact('prison', 'data', 'upcoming', 'results', 'nextNorway', 'tvMatches', 'weekOffset', 'weekStart', 'weekEnd'));
+        return view('handball-euro.'.$view, compact('prison', 'channels', 'data', 'upcoming', 'results', 'nextNorway', 'tvMatches', 'weekOffset', 'weekStart', 'weekEnd'));
     }
 }

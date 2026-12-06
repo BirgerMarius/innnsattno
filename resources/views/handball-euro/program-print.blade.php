@@ -3,6 +3,7 @@
 </style></head><body><div class="actions"><button onclick="window.print()">Skriv ut</button> <a href="{{ route('prison.handball-euro', $prison) }}">Tilbake</a></div><main>
 <h1>Håndball-EM 2026</h1><p>{{ config('prisons.all.'.$prison.'.name') }} · Alle tider er norske.</p><p>Kamper oppdatert: {{ $data['scheduleUpdated'] ? \Carbon\Carbon::parse($data['scheduleUpdated'])->setTimezone('Europe/Oslo')->format('d.m.Y H.i') : 'ukjent' }} · Tabeller oppdatert: {{ $data['standingsUpdated'] ? \Carbon\Carbon::parse($data['standingsUpdated'])->setTimezone('Europe/Oslo')->format('d.m.Y H.i') : 'ukjent' }}</p>
 @if($data['failed'])<p>Siste oppdatering feilet. Sist lagrede data vises der de finnes.</p>@endif
+@if($channels === [])<p>Kanallisten er ikke mottatt. TV-sendinger kan ikke bekreftes for fengselet.</p>@endif
 <h2>Tabeller</h2><div class="em-groups">@include('handball-euro.groups')</div><h2>Kommende kamper</h2><table><thead><tr><th>Dato og tid</th><th>Kamp</th><th>Runde</th><th>TV i fengselet</th></tr></thead><tbody>@include('handball-euro.matches', ['matches' => $upcoming])</tbody></table><h2>Resultater</h2><table><thead><tr><th>Dato og tid</th><th>Kamp og resultat</th><th>Runde</th><th>TV i fengselet</th></tr></thead><tbody>@include('handball-euro.matches', ['matches' => $results])</tbody></table></main>
 @include('partials.print-redirect', ['fallbackUrl' => route('prison.handball-euro', $prison, false), 'autoPrint' => true])
 </body></html>

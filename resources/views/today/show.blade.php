@@ -8,11 +8,11 @@
         @include('partials.header')
 
         <nav class="today-navigation" aria-label="Velg dato">
-            <a class="btn btn-outline-primary" href="{{ route('today.show', ['date' => $date->subDay()->toDateString()]) }}">← Forrige dag</a>
+            <a class="btn btn-outline-primary" href="{{ $prisonUrl(route('today.show', ['date' => $date->subDay()->toDateString()])) }}">← Forrige dag</a>
             @unless ($date->isSameDay($today))
-                <a class="btn btn-outline-secondary" href="{{ route('today.show') }}">I dag</a>
+                <a class="btn btn-outline-secondary" href="{{ $prisonUrl(route('today.show')) }}">I dag</a>
             @endunless
-            <a class="btn btn-outline-primary" href="{{ route('today.show', ['date' => $date->addDay()->toDateString()]) }}">Neste dag →</a>
+            <a class="btn btn-outline-primary" href="{{ $prisonUrl(route('today.show', ['date' => $date->addDay()->toDateString()])) }}">Neste dag →</a>
         </nav>
 
         <header class="today-hero">

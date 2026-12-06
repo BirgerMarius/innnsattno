@@ -11,6 +11,7 @@ use Tests\TestCase;
 
 class TodayPageTest extends TestCase
 {
+    use \Illuminate\Foundation\Testing\RefreshDatabase;
     protected function tearDown(): void
     {
         Carbon::setTestNow();
@@ -46,9 +47,25 @@ class TodayPageTest extends TestCase
             ->assertOk()
             ->assertSee('Søndag 17. mai 2026')
             ->assertSee('Grunnlovsdagen')
-            ->assertSee('href="'.route('today.show', ['date' => '2026-05-16']).'"', false)
-            ->assertSee('href="'.route('today.show', ['date' => '2026-05-18']).'"', false)
-            ->assertSee('href="'.route('today.show').'"', false);
+            ->assertSee('href="'.route('today.show', ['date' => '2026-05-16', 'prison' => 'ringerike']).'"', false)
+            ->assertSee('href="'.route('today.show', ['date' => '2026-05-18', 'prison' => 'ringerike']).'"', false)
+            ->assertSee('href="'.route('today.show', ['prison' => 'ringerike']).'"', false);
+    }
+
+    public function test_prison_context_follows_date_navigation_and_prison_switch(): void
+    {
+        Carbon::setTestNow('2026-08-01 12:00:00 Europe/Oslo');
+        $this->fakeSources();
+        $this->get('/kongsvinger')->assertOk()->assertSee('/dagen-i-dag?prison=kongsvinger');
+        foreach (['2026-08-01', '2026-07-31', '2026-08-02'] as $date) {
+            $this->get('/dagen-i-dag/'.$date.'?prison=kongsvinger')->assertOk()
+                ->assertSee('prison=kongsvinger')->assertSee('href="/kongsvinger"', false);
+        }
+        $this->get('/dagen-i-dag/2026-08-01?prison=kongsvinger')->assertOk()
+            ->assertSee('/dagen-i-dag/2026-07-31?prison=kongsvinger')
+            ->assertSee('/dagen-i-dag/2026-08-02?prison=kongsvinger');
+        $this->get('/ilseng')->assertOk()->assertSee('/dagen-i-dag?prison=ilseng');
+        $this->get('/dagen-i-dag?prison=ilseng')->assertOk()->assertSee('href="/ilseng"', false);
     }
 
     public function testInvalidDatesAreHandledAsNotFound(): void
@@ -64,12 +81,12 @@ class TodayPageTest extends TestCase
         $this->get('/dagen-i-dag/2024-02-29')
             ->assertOk()
             ->assertSee('Torsdag 29. februar 2024')
-            ->assertSee('href="'.route('today.show', ['date' => '2024-03-01']).'"', false)
+            ->assertSee('href="'.route('today.show', ['date' => '2024-03-01', 'prison' => 'ringerike']).'"', false)
             ->assertSee('Skuddagen');
 
         $this->get('/dagen-i-dag/2026-12-31')
             ->assertOk()
-            ->assertSee('href="'.route('today.show', ['date' => '2027-01-01']).'"', false);
+            ->assertSee('href="'.route('today.show', ['date' => '2027-01-01', 'prison' => 'ringerike']).'"', false);
     }
 
     public function testHomepageDateLinksToTodayPageAndShowsNamedays(): void
@@ -79,7 +96,7 @@ class TodayPageTest extends TestCase
 
         $this->get('/tv')
             ->assertOk()
-            ->assertSee('href="'.route('today.show').'"', false)
+            ->assertSee('href="'.route('today.show', ['prison' => 'ringerike']).'"', false)
             ->assertSee('Peder, Petra');
     }
 

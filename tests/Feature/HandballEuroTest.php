@@ -37,10 +37,12 @@ class HandballEuroTest extends TestCase
             '2' => ['name' => 'Sveits', 'isVirtual' => false],
             '3' => ['name' => 'Taper SF 1', 'isVirtual' => ! $resolved],
             '4' => ['name' => 'Sverige', 'isVirtual' => false],
+            '5' => ['name' => 'Nord-Makedonia', 'isVirtual' => false],
         ];
         if ($resolved) $participants['3'] = ['name' => 'Danmark', 'isVirtual' => false];
         return ['tournament' => ['id' => 114], 'tournamentSeason' => ['id' => 9041], 'participants' => $participants, 'events' => [
             ['id' => 1, 'startDate' => '2026-12-06T19:00:00Z', 'participantIds' => ['1', '2'], 'status' => ['type' => $resolved ? 'finished' : 'notStarted'], 'results' => ['1' => ['runningScore' => 30], '2' => ['runningScore' => 22]], 'tournament' => ['stageName' => 'Gruppe B']],
+            ['id' => 3, 'startDate' => '2026-12-08T19:00:00Z', 'participantIds' => ['5', '1'], 'status' => ['type' => 'notStarted'], 'tournament' => ['stageName' => 'Gruppe B']],
             ['id' => 2, 'startDate' => '2026-12-18T16:45:00Z', 'participantIds' => ['3', '4'], 'status' => ['type' => 'notStarted'], 'tournament' => ['phaseType' => 'cup', 'stage' => 'semifinal']],
         ]];
     }
@@ -56,11 +58,12 @@ class HandballEuroTest extends TestCase
         $replay = $listing; $replay['isRerun'] = true;
         $studio = $listing; $studio['title']['title'] = 'Håndball-EM: Studio kvinner';
         $unknown = $listing; $unknown['isLive'] = false;
+        $next = $listing; $next['sportsEvent']['name'] = 'Nord-Makedonia - Norge'; $next['startsAt'] = '2026-12-08T18:50:00Z';
         $tv = Mockery::mock(TvGuideService::class);
         $tv->shouldReceive('getSchedule')->andReturn([
             ['channel' => ['slug' => 'tv2-direkte', 'name' => 'TV 2 Direkte'], 'listings' => [$listing, $replay, $studio, $unknown]],
             ['channel' => ['slug' => 'v-sport-1', 'name' => 'V Sport 1'], 'listings' => [$listing]],
-            ['channel' => ['slug' => 'tv3', 'name' => 'TV3'], 'listings' => [$replay, $studio, $unknown]],
+            ['channel' => ['slug' => 'tv3', 'name' => 'TV3'], 'listings' => [$replay, $studio, $unknown, $next]],
             ['channel' => ['slug' => 'stream', 'name' => 'Strømming'], 'listings' => [$listing]],
         ]);
         $this->app->instance(TvGuideService::class, $tv);
@@ -89,19 +92,25 @@ class HandballEuroTest extends TestCase
         $requests = Http::recorded()->count();
         foreach (['ringerike', 'ilseng', 'kongsvinger'] as $prison) {
             $response = $this->get('/'.$prison.'/handball-em')->assertOk()->assertSee('Norges neste kamp')->assertSee('06.12. 20.00')->assertSee('Lag ikke avklart')->assertSee('Gruppe B')->assertSee('/'.$prison.'/handball-em/kamper-pa-tv/utskrift')->assertSee('/'.$prison.'/handball-em/program-og-tabeller/utskrift');
-            if ($prison === 'kongsvinger') $response->assertSee('kanallisten')->assertDontSee('TV 2 Direkte');
-            else $response->assertSee('TV 2 Direkte')->assertSee('sending 19.50');
-            $response->assertDontSee('TV3');
-            if ($prison === 'ringerike') $response->assertDontSee('V Sport 1');
-            if ($prison === 'ilseng') $response->assertSee('V Sport 1');
-            $poster = $this->get('/'.$prison.'/handball-em/kamper-pa-tv/utskrift')->assertOk()->assertSee('/'.$prison.'/handball-em')->assertSee('UKAS KAMPER')->assertDontSee('Strømming')->assertDontSee('TV3');
-            if ($prison === 'kongsvinger') $poster->assertDontSee('TV 2 Direkte');
-            else $poster->assertSee('TV 2 Direkte');
-            if ($prison === 'ringerike') $poster->assertDontSee('V Sport 1');
-            if ($prison === 'ilseng') $poster->assertSee('V Sport 1');
+            $response->assertSee('TV 2 Direkte')->assertSee('sending 19.50')->assertSee('Nord-Makedonia')->assertDontSee('kanallisten');
+            $this->get('/'.$prison.'/handball-em?uke=neste')->assertOk()->assertSee('Sveits')->assertSee('Nord-Makedonia')->assertSee('aria-current="page"', false);
+            $poster = $this->get('/'.$prison.'/handball-em/kamper-pa-tv/utskrift?uke=denne')->assertOk()->assertSee('/'.$prison.'/handball-em?uke=denne')->assertSee('UKAS KAMPER')->assertSee('Sveits')->assertSee('TV 2 Direkte')->assertDontSee('Nord-Makedonia')->assertDontSee('TV3')->assertDontSee('Strømming');
+            $nextPoster = $this->get('/'.$prison.'/handball-em/kamper-pa-tv/utskrift?uke=neste')->assertOk()->assertSee('/'.$prison.'/handball-em?uke=neste')->assertDontSee('Sveits');
+            if ($prison === 'kongsvinger') $nextPoster->assertDontSee('Nord-Makedonia')->assertDontSee('TV3');
+            else $nextPoster->assertSee('Nord-Makedonia')->assertSee('TV3');
             $this->get('/'.$prison.'/handball-em/program-og-tabeller/utskrift')->assertOk()->assertSee('/'.$prison.'/handball-em')->assertSee('Tabeller')->assertSee('Lag ikke avklart');
         }
         $this->assertCount($requests, Http::recorded());
+    }
+
+    public function test_missing_channel_notice_only_when_list_is_empty(): void
+    {
+        $this->refreshData();
+        $this->fakeTv();
+        config(['prisons.all.kongsvinger.tv_channels' => []]);
+        foreach (['handball-em', 'handball-em/kamper-pa-tv/utskrift', 'handball-em/program-og-tabeller/utskrift'] as $path) {
+            $this->assertStringContainsStringIgnoringCase('kanallisten', $this->get('/kongsvinger/'.$path)->assertOk()->assertDontSee('TV 2 Direkte')->getContent());
+        }
     }
 
     public function test_refresh_replaces_placeholders_and_results_and_failure_retains_last_good_data(): void
