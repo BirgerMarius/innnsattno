@@ -76,6 +76,41 @@ class WeatherForecastService
         return $this->forecastCoversToday($forecast);
     }
 
+    /** Read only locally cached forecasts; never fetch on a front-page request. */
+    public function frontPageForecast(string $locationKey): ?array
+    {
+        foreach (['weather.'.$locationKey.'.forecast' => false, $this->staleCacheKey($locationKey) => true] as $key => $stale) {
+            $forecast = Cache::get($key);
+            if (! is_array($forecast)) continue;
+            $points = collect($forecast['hours'] ?? [])->filter(function ($point) {
+                if (! is_array($point) || ! isset($point['time'], $point['temperature'])) return false;
+                try { return Carbon::parse($point['time'])->betweenIncluded(now(), now()->addHours(2)); } catch (Throwable $ignored) { return false; }
+            })->sortBy(fn ($point) => Carbon::parse($point['time'])->timestamp);
+            $point = $points->first();
+            $days = collect($forecast['days'] ?? [])->filter(function ($day) {
+                if (! is_array($day) || empty($day['date']) || ! is_numeric($day['temperature_min'] ?? null)
+                    || ! is_numeric($day['temperature_max'] ?? null) || empty($day['icon'])) return false;
+                try {
+                    $date = Carbon::parse($day['date'])->setTimezone('Europe/Oslo')->toDateString();
+                    $today = now('Europe/Oslo')->startOfDay();
+                    return in_array($date, [$today->copy()->addDay()->toDateString(), $today->copy()->addDays(2)->toDateString()], true);
+                } catch (Throwable $ignored) { return false; }
+            })->map(function ($day) {
+                $day['date'] = Carbon::parse($day['date'])->setTimezone('Europe/Oslo');
+                return $day;
+            })->sortBy(fn ($day) => $day['date']->timestamp)->unique(fn ($day) => $day['date']->toDateString())->values()->all();
+            if ($point || $days) {
+                if ($point) {
+                    $point['time'] = Carbon::parse($point['time'])->setTimezone('Europe/Oslo');
+                }
+                $location = config("prisons.all.{$locationKey}.weather", []);
+                return ['point' => $point, 'days' => $days, 'location' => $location['short_name'] ?? $location['name'] ?? '',
+                    'stale' => $stale, 'updated_at' => $forecast['updated_at'] ?? null];
+            }
+        }
+        return null;
+    }
+
     private function forecastCoversToday(array $forecast): bool
     {
         foreach ($forecast['days'] ?? [] as $day) {
@@ -108,7 +143,7 @@ class WeatherForecastService
             throw new RuntimeException('Værtjenesten returnerte ingen prognosepunkter.');
         }
 
-        $days = collect($timeSeries)
+        $points = collect($timeSeries)
             ->map(function (array $point) {
                 $time = Carbon::parse($point['time'])->setTimezone('Europe/Oslo');
                 $details = data_get($point, 'data.instant.details', []);
@@ -124,7 +159,18 @@ class WeatherForecastService
                     'precipitation_1h' => data_get($nextOneHour, 'details.precipitation_amount'),
                     'precipitation_6h' => data_get($nextSixHours, 'details.precipitation_amount'),
                 ];
-            })
+            });
+
+        $hours = $points->filter(fn (array $point) => $point['time']->gte(now()) && $point['temperature'] !== null)
+            ->sortBy('time')->take(24)->map(fn (array $point) => [
+                'time' => $point['time'],
+                'temperature' => round($point['temperature']),
+                'icon' => $this->icon($point['symbol']),
+                'description' => $this->description($point['symbol']),
+                'precipitation_1h' => $point['precipitation_1h'],
+            ])->values()->all();
+
+        $days = $points
             ->groupBy(fn (array $point) => $point['time']->toDateString())
             ->take(7)
             ->map(function ($points) {
@@ -154,6 +200,7 @@ class WeatherForecastService
                 data_get($payload, 'properties.meta.updated_at', $timeSeries[0]['time'])
             )->setTimezone('Europe/Oslo'),
             'days' => $days,
+            'hours' => $hours,
         ];
     }
 

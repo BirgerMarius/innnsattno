@@ -19,6 +19,7 @@ return [
             ],
             'weather' => [
                 'name' => 'Tyristrand / Ringerike fengsel',
+                'short_name' => 'Tyristrand',
                 'latitude' => env('WEATHER_RINGERIKE_LATITUDE', 60.087),
                 'longitude' => env('WEATHER_RINGERIKE_LONGITUDE', 10.099),
             ],

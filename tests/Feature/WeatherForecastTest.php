@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\WeatherForecastService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -12,6 +13,7 @@ use Tests\TestCase;
 
 class WeatherForecastTest extends TestCase
 {
+    use RefreshDatabase;
     public function testWeatherPageShowsForecastAndFrontPageLink(): void
     {
         $service = Mockery::mock(WeatherForecastService::class);
@@ -24,6 +26,7 @@ class WeatherForecastTest extends TestCase
             ],
         ]);
         $service->shouldReceive('coversToday')->once()->andReturnTrue();
+        $service->shouldReceive('frontPageForecast')->once()->with('ringerike')->andReturnNull();
         $this->app->instance(WeatherForecastService::class, $service);
 
         $this->get('/vaer')

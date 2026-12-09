@@ -12,6 +12,7 @@ use App\Services\TimedVisibilityService;
 use App\Services\PrisonContext;
 use App\Services\SportsNextSeasonSelectionService;
 use App\Services\FootballSeasonLabelFormatter;
+use App\Services\WeatherForecastService;
 use Illuminate\Support\Carbon;
 
 class FrontPageController extends Controller
@@ -66,6 +67,8 @@ class FrontPageController extends Controller
             'isThemePreview' => $isThemePreview,
             'theme' => $theme,
             'prison' => $prison,
+            'frontPageWeather' => ($prison['features']['weather'] ?? false)
+                ? app(WeatherForecastService::class)->frontPageForecast($prison['slug']) : null,
             'prisons' => config('prisons.all'),
             'sportsNextSeasonLabels' => collect(config('services.schibsted_sports.competitions', []))->mapWithKeys(function ($definition, $key) use ($seasons, $footballSeasonLabels) { $id = $seasons?->effectiveSeasonId($key, (int) config('services.schibsted_sports.'.$definition['season_config'])) ?? (int) config('services.schibsted_sports.'.$definition['season_config']); return [$key => $footballSeasonLabels?->season($seasons?->label($key, $id) ?? 'Sesong-ID: '.$id)]; })->all(),
             'todayNamedays' => $namedays->forDate($today)['names'] ?? [],

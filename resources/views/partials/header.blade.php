@@ -11,12 +11,14 @@
             @include('partials.oslo-clock')
         </a>
 
-        <a href="{{ $prisonHomeUrl }}" class="site-header__logo-link text-center d-block" aria-label="Gå til forsiden">
-            <img
-                src="{{ asset('img/innsatt-logo-v2.png') }}"
-                alt="INNSATT.NO"
-                class="site-logo">
-        </a>
+        <div class="site-header__brand">
+            <a href="{{ $prisonHomeUrl }}" class="site-header__logo-link text-center d-block" aria-label="Gå til forsiden">
+                <img src="{{ asset('img/innsatt-logo-v2.png') }}" alt="INNSATT.NO" class="site-logo">
+            </a>
+            @if (!empty($frontPageWeather))
+                @include('weather.front-page-card')
+            @endif
+        </div>
 
         <div class="site-header__message-slot" data-header-message @if ($headerMessageNextChangeAt !== null) data-header-message-refresh-at="{{ $headerMessageNextChangeAt->toIso8601String() }}" @endif>
             @include('partials.header-message')
