@@ -57,13 +57,44 @@ class WeeklyFootballTvTest extends TestCase
         Http::fake(['tvguide.vg.no/*' => Http::response([['channel' => ['name' => 'TV3+', 'slug' => 'tv3-plus'], 'listings' => [$live, $unresolved, $replay]]]), '*' => Http::response([], 404)]);
         $this->warmTv(Carbon::parse('2026-10-19', 'Europe/Oslo'), 8, 'ilseng');
         $base = '/ilseng/ukens-fotball-pa-tv';
-        $this->get($base.'?uke=neste')->assertOk()->assertSee('Kamp ikke bekreftet')->assertSee('Mulige kamper')->assertSee('Avspark 21.00')->assertDontSee('Reprisehjem');
+        $this->get($base.'?uke=neste')->assertOk()->assertSee('Kamp ikke bekreftet')->assertSee('TV3+ viser sannsynligvis Hull – Tottenham')->assertSee('Avspark 21.00')->assertDontSee('Reprisehjem');
         $this->get($base.'?uke=neste&visning=repriser')->assertOk()->assertSee('Reprisehjem')
             ->assertSee('/ilseng/ukens-fotball-pa-tv/utskrift?uke=neste&amp;utvalg=standard&amp;visning=repriser', false);
         $this->get($base.'/utskrift?uke=neste&utvalg=standard&visning=repriser')->assertOk()
-            ->assertSee('Ilseng fengsel')->assertSee('Kamp ikke bekreftet')->assertSee('Avspark 21.00')->assertSee('Reprisehjem')->assertSee('Reprise')
+            ->assertSee('Ilseng fengsel')->assertSee('Kamp ikke bekreftet')->assertSee('TV3+ viser sannsynligvis Hull – Tottenham')->assertSee('Avspark 21.00')->assertSee('Reprisehjem')->assertSee('Reprise')
             ->assertSee('/ilseng/ukens-fotball-pa-tv?uke=neste&amp;utvalg=standard&amp;visning=repriser', false);
         $this->get($base.'/utskrift?uke=neste')->assertOk()->assertDontSee('Reprisehjem');
+    }
+
+    public function test_extended_and_replay_choices_preserve_week_and_change_screen_and_print_counts(): void
+    {
+        $broadcasts = [
+            $this->listing('Premier League', 'Standardhjem - Standardborte', '2026-10-19T17:00:00Z', 301),
+            $this->listing('La Liga', 'Utvidethjem - Utvidetborte', '2026-10-19T18:00:00Z', 302),
+            array_merge($this->listing('La Liga', 'Reprisehjem - Repriseborte', '2026-10-19T20:00:00Z', 303), ['isRerun' => true]),
+        ];
+        Http::fake(['tvguide.vg.no/*' => Http::response([['channel' => ['name' => 'TV3+', 'slug' => 'tv3-plus'], 'listings' => $broadcasts]]), '*' => Http::response([], 404)]);
+        $this->warmTv(Carbon::parse('2026-10-19', 'Europe/Oslo'), 8);
+
+        $standard = $this->get('/ringerike/ukens-fotball-pa-tv?uke=neste&utvalg=standard&visning=repriser')->assertOk()
+            ->assertSee('Standardhjem')->assertDontSee('Utvidethjem')->assertDontSee('Reprisehjem')
+            ->assertSee('/ringerike/ukens-fotball-pa-tv?uke=neste&amp;utvalg=utvidet&amp;visning=repriser', false);
+        $this->assertCount(1, $standard->viewData('weeklyFootball')['matches']);
+
+        $extended = $this->get('/ringerike/ukens-fotball-pa-tv?uke=neste&utvalg=utvidet')->assertOk()
+            ->assertSee('Standardhjem')->assertSee('Utvidethjem')->assertDontSee('Reprisehjem');
+        $this->assertCount(2, $extended->viewData('weeklyFootball')['matches']);
+        $replays = $this->get('/ringerike/ukens-fotball-pa-tv?uke=neste&utvalg=utvidet&visning=repriser')->assertOk()
+            ->assertSee('Utvidethjem')->assertSee('Reprisehjem')->assertSee('Reprise')
+            ->assertSee('class="football-broadcast-choices"', false)
+            ->assertSee('class="active" href="http://localhost:8086/ringerike/ukens-fotball-pa-tv?uke=neste&amp;utvalg=utvidet&amp;visning=repriser"  aria-current="page"', false)
+            ->assertSee('/ringerike/ukens-fotball-pa-tv/utskrift?uke=neste&amp;utvalg=utvidet&amp;visning=repriser', false)
+            ->assertSee('/ringerike/ukens-fotball-pa-tv?uke=neste&amp;utvalg=standard&amp;visning=repriser', false);
+        $this->assertCount(3, $replays->viewData('weeklyFootball')['matches']);
+        $print = $this->get('/ringerike/ukens-fotball-pa-tv/utskrift?uke=neste&utvalg=utvidet&visning=repriser')->assertOk()
+            ->assertSee('Utvidethjem')->assertSee('Reprisehjem')->assertSee('Reprise')
+            ->assertSee('/ringerike/ukens-fotball-pa-tv?uke=neste&amp;utvalg=utvidet&amp;visning=repriser', false);
+        $this->assertCount(3, $print->viewData('weeklyFootball')['matches']);
     }
 
     public function test_weekly_page_shows_remaining_days_and_hides_past_days(): void

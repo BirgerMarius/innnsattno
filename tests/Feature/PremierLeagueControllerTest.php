@@ -33,17 +33,24 @@ class PremierLeagueControllerTest extends TestCase
             $data['matches'] = array_slice($fixtures, 0, $count);
 
             $page = $this->get('/ilseng/premier-league')->assertOk()->assertSee('Kamp ikke bekreftet')
-                ->assertSee('Sendestart 20.55')->assertSee('TV3+')->assertDontSee('Replay Home');
+                ->assertSee('Sendestart 20.55')->assertSee('TV3+')->assertDontSee('Replay Home')
+                ->assertSee('class="football-broadcast-choices"', false)
+                ->assertSee('class="active" href="?visning=direkte"  aria-current="page"', false);
             $this->assertCount($count, $page->viewData('tv3Plus')['unresolved'][0]['candidates']);
-            if ($count) $page->assertSee('Mulige kamper')->assertSee('Hull City')->assertSee('Avspark 21.00');
-            else $page->assertDontSee('Mulige kamper');
+            if ($count === 1) $page->assertSee('TV3+ viser sannsynligvis Hull City – Tottenham')->assertSee('Avspark 21.00')->assertDontSee('Mulige kamper:');
+            elseif ($count === 2) $page->assertSee('Mulige kamper:')->assertSee('Hull City')->assertSee('Avspark 21.00');
+            else $page->assertDontSee('Mulige kamper:')->assertDontSee('viser sannsynligvis');
 
             $this->get('/ilseng/premier-league?visning=repriser')->assertOk()
                 ->assertSee('Replay Home')->assertSee('Reprise')
+                ->assertSee('class="active" href="?visning=repriser"  aria-current="page"', false)
                 ->assertSee('/ilseng/premier-league/utskrift?visning=repriser', false);
             $print = $this->get('/ilseng/premier-league/utskrift?visning=repriser')->assertOk()
                 ->assertSee('Kamp ikke bekreftet')->assertSee('Sendestart 20.55')->assertSee('Replay Home')->assertSee('Reprise');
             $this->assertCount($count, $print->viewData('tv3Plus')['unresolved'][0]['candidates']);
+            if ($count === 1) $print->assertSee('TV3+ viser sannsynligvis Hull City – Tottenham')->assertSee('Avspark 21.00');
+            if ($count === 2) $print->assertSee('Mulige kamper:');
+            if ($count === 0) $print->assertDontSee('viser sannsynligvis')->assertDontSee('Mulige kamper:');
             $this->get('/ilseng/premier-league/utskrift')->assertOk()->assertDontSee('Replay Home');
         }
         Carbon::setTestNow();

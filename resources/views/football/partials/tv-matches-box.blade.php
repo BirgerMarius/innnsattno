@@ -24,7 +24,7 @@
     @endif
     @foreach($tvMatches['unresolved'] ?? [] as $broadcast)
         <article class="football-tv-box__match"><strong>Kamp ikke bekreftet</strong><span>{{ $broadcast['startsAt']->locale('nb')->translatedFormat('D j. F') }} · Sendestart {{ $broadcast['startsAt']->format('H.i') }} · {{ $broadcast['channel'] }} · Direkte</span>
-            @if(! empty($broadcast['candidates']))<div>Mulige kamper: @foreach($broadcast['candidates'] as $candidate){{ $candidate['homeTeam'] }} – {{ $candidate['awayTeam'] }} · Avspark {{ $candidate['startsAt']->format('H.i') }}@if(! $loop->last); @endif @endforeach</div>@endif
+            @include('football.partials.unresolved-candidates', ['candidates' => $broadcast['candidates'] ?? [], 'channel' => $broadcast['channel']])
         </article>
     @endforeach
     @if($tvMatches['hasSourceFailure'] && (count($tvMatches['matches']) || $tvMatches['missingMatchNames']))

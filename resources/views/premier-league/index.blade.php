@@ -176,7 +176,7 @@
 
         <section class="pl-section p-3 p-md-4 mb-3" aria-labelledby="pl-tv3-plus-heading">
             <h2 id="pl-tv3-plus-heading" class="h4 mb-3">Premier League på TV</h2>
-            <nav aria-label="Velg visning"><a href="?visning=direkte" @if(request('visning') !== 'repriser') aria-current="page" @endif>Direkte og uavklarte</a> · <a href="?visning=repriser" @if(request('visning') === 'repriser') aria-current="page" @endif>Inkluder repriser</a></nav>
+            <nav class="football-broadcast-choices" aria-label="Velg visning"><a class="{{ request('visning') !== 'repriser' ? 'active' : '' }}" href="?visning=direkte" @if(request('visning') !== 'repriser') aria-current="page" @endif>Direkte og uavklarte</a><a class="{{ request('visning') === 'repriser' ? 'active' : '' }}" href="?visning=repriser" @if(request('visning') === 'repriser') aria-current="page" @endif>Inkluder repriser</a></nav>
             <p class="pl-tv3-plus-note mt-n2 mb-3">Kanalutvalg: {{ $tv3Plus['channelSelection'] }}</p>
             @if(count($tv3Plus['matches']))
                 <div class="pl-tv3-plus-list">
@@ -198,7 +198,7 @@
             @endif
             @foreach($tv3Plus['unresolved'] ?? [] as $broadcast)
                 <article class="pl-tv3-plus-match"><div><strong>Kamp ikke bekreftet</strong>
-                    @if(! empty($broadcast['candidates']))<p>Mulige kamper:</p><ul>@foreach($broadcast['candidates'] as $candidate)<li>{{ $candidate['homeTeam'] }} – {{ $candidate['awayTeam'] }} · Avspark {{ $candidate['startsAt']->format('H.i') }}</li>@endforeach</ul>@endif
+                    @include('football.partials.unresolved-candidates', ['candidates' => $broadcast['candidates'] ?? [], 'channel' => $broadcast['channel']])
                 </div><span class="pl-tv3-plus-meta">{{ $broadcast['startsAt']->locale('nb')->translatedFormat('D j. F') }} · Sendestart {{ $broadcast['startsAt']->format('H.i') }} · {{ $broadcast['channel'] }} · Direkte</span></article>
             @endforeach
             @if($tv3Plus['hasSourceFailure'] && (count($tv3Plus['matches']) || $tv3Plus['missingMatchNames']))
