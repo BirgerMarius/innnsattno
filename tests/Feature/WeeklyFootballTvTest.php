@@ -13,7 +13,7 @@ class WeeklyFootballTvTest extends TestCase
     {
         parent::setUp();
         Cache::flush();
-        Carbon::setTestNow(Carbon::parse('2026-10-14 12:00:00', 'Europe/Oslo'));
+        Carbon::setTestNow(Carbon::parse('2026-10-12 12:00:00', 'Europe/Oslo'));
     }
 
     protected function tearDown(): void
@@ -22,8 +22,53 @@ class WeeklyFootballTvTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_weekly_page_keeps_past_days_groups_matches_and_merges_channels(): void
+    public function test_late_week_print_keeps_all_of_today_and_next_week_is_complete(): void
     {
+        Carbon::setTestNow(Carbon::parse('2026-10-17 23:30:00', 'Europe/Oslo'));
+        Http::fake(function ($request) {
+            parse_str(parse_url($request->url(), PHP_URL_QUERY), $query);
+            $listings = match ($query['date'] ?? '') {
+                '2026-10-16' => [$this->listing('Premier League', 'Gammel - Kamp', '2026-10-16T10:00:00Z', 201)],
+                '2026-10-17' => [$this->listing('Premier League', 'Dagens - Kamp', '2026-10-17T10:00:00Z', 202)],
+                '2026-10-18' => [$this->listing('Premier League', 'Søndag - Kamp', '2026-10-18T10:00:00Z', 203)],
+                '2026-10-19' => [$this->listing('Premier League', 'Neste - Mandag', '2026-10-19T10:00:00Z', 204)],
+                default => [],
+            };
+            return Http::response([['channel' => ['name' => 'TV3+', 'slug' => 'tv3-plus'], 'listings' => $listings]]);
+        });
+        $this->warmTv(Carbon::parse('2026-10-16', 'Europe/Oslo'), 11, 'ilseng');
+        foreach (['/ilseng/ukens-fotball-pa-tv', '/ilseng/ukens-fotball-pa-tv/utskrift'] as $url) {
+            $this->get($url)->assertOk()->assertSee('Dagens')->assertSee('Søndag')->assertDontSee('Gammel');
+        }
+        $this->get('/ilseng/ukens-fotball-pa-tv?uke=neste&utvalg=utvidet')->assertOk()
+            ->assertSee('/ilseng/ukens-fotball-pa-tv/utskrift?uke=neste&amp;utvalg=utvidet', false);
+        $this->get('/ilseng/ukens-fotball-pa-tv/utskrift?uke=neste&utvalg=utvidet')->assertOk()
+            ->assertSee('Neste')->assertSee('Mandag 19. oktober')->assertSee('Ilseng fengsel');
+    }
+
+    public function test_week_and_prison_and_broadcast_choice_survive_direct_print(): void
+    {
+        Cache::put('schibsted_sports.premier_league.9186.last_good', ['matches' => [
+            ['homeTeam' => 'Hull', 'awayTeam' => 'Tottenham', 'startsAt' => Carbon::parse('2026-10-19 21:00', 'Europe/Oslo'), 'isFinished' => false],
+        ]], now()->addDays(10));
+        $live = $this->listing('Premier League', 'Hull - Tottenham', '2026-10-19T17:55:00Z', 250);
+        $unresolved = $this->listing('Premier League', '', '2026-10-19T18:55:00Z', 251);
+        $replay = array_merge($this->listing('Premier League', 'Reprisehjem - Repriseborte', '2026-10-19T22:00:00Z', 252), ['isRerun' => true]);
+        Http::fake(['tvguide.vg.no/*' => Http::response([['channel' => ['name' => 'TV3+', 'slug' => 'tv3-plus'], 'listings' => [$live, $unresolved, $replay]]]), '*' => Http::response([], 404)]);
+        $this->warmTv(Carbon::parse('2026-10-19', 'Europe/Oslo'), 8, 'ilseng');
+        $base = '/ilseng/ukens-fotball-pa-tv';
+        $this->get($base.'?uke=neste')->assertOk()->assertSee('Kamp ikke bekreftet')->assertSee('Mulige kamper')->assertSee('Avspark 21.00')->assertDontSee('Reprisehjem');
+        $this->get($base.'?uke=neste&visning=repriser')->assertOk()->assertSee('Reprisehjem')
+            ->assertSee('/ilseng/ukens-fotball-pa-tv/utskrift?uke=neste&amp;utvalg=standard&amp;visning=repriser', false);
+        $this->get($base.'/utskrift?uke=neste&utvalg=standard&visning=repriser')->assertOk()
+            ->assertSee('Ilseng fengsel')->assertSee('Kamp ikke bekreftet')->assertSee('Avspark 21.00')->assertSee('Reprisehjem')->assertSee('Reprise')
+            ->assertSee('/ilseng/ukens-fotball-pa-tv?uke=neste&amp;utvalg=standard&amp;visning=repriser', false);
+        $this->get($base.'/utskrift?uke=neste')->assertOk()->assertDontSee('Reprisehjem');
+    }
+
+    public function test_weekly_page_shows_remaining_days_and_hides_past_days(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-10-14 12:00:00', 'Europe/Oslo'));
         Http::fake(function ($request) {
             parse_str(parse_url($request->url(), PHP_URL_QUERY), $query);
             $date = $query['date'] ?? '';
@@ -56,17 +101,17 @@ class WeeklyFootballTvTest extends TestCase
             ->assertSee('class="site-footer ', false)
             ->assertSee('mailto:innsatt@innsatt.no', false)
             ->assertSee('Uke 42')
-            ->assertSee('Mandag 12. oktober')
+            ->assertDontSee('Mandag 12. oktober')
             ->assertSee('Søndag 18. oktober')
-            ->assertSee('West Ham')->assertSee('Arsenal')
-            ->assertSee('Barcelona')->assertSee('Sevilla')
+            ->assertDontSee('West Ham')->assertDontSee('Arsenal')
+            ->assertDontSee('Barcelona')->assertDontSee('Sevilla')
             ->assertSee('Bayern')->assertSee('Dortmund')
-            ->assertSee('La Liga')
+            ->assertDontSee('La Liga')
             ->assertSee('TV3+')->assertDontSee('V sport 1')
             ->assertSee('href="http://localhost:8086/ringerike/ukens-fotball-pa-tv?uke=denne&amp;utvalg=utvidet"', false)
             ->assertDontSee('Studio – Magasin')
             ->assertSee('Sendestart')
-            ->assertSee('Avspark vises ikke');
+            ->assertSee('Mulige kamper viser avspark fra kampoppsettet');
     }
 
     public function test_standard_and_extended_selection_use_their_documented_competitions_and_print_keeps_it(): void
@@ -302,11 +347,11 @@ class WeeklyFootballTvTest extends TestCase
         $this->assertSame(['Barcelona – Real Madrid', 'Real Sociedad – Levante', 'Celta – Real Betis', 'Før seks – Kamp', 'Etter seks – Kamp', 'Barcelona – Real Madrid'], array_column($nextWeek['matches'], 'name'));
         $this->assertSame([], $nextWeek['mondayNightMatches']);
 
-        $this->get('/ringerike/ukens-fotball-pa-tv?utvalg=utvidet')->assertOk()
-            ->assertSee('Natt til mandag')->assertSee('Sendetype ikke oppgitt')
+        $this->get('/ringerike/ukens-fotball-pa-tv?utvalg=utvidet&visning=repriser')->assertOk()
+            ->assertSee('Natt til mandag')->assertSee('Reprise')->assertDontSee('Sendetype ikke oppgitt')
             ->assertDontSee('Kampoppsummering')->assertDontSee('>Studio<', false);
-        $this->get('/ringerike/ukens-fotball-pa-tv/utskrift?utvalg=utvidet')->assertOk()
-            ->assertSee('Natt til mandag')->assertSee('Sendetype ikke oppgitt');
+        $this->get('/ringerike/ukens-fotball-pa-tv/utskrift?utvalg=utvidet&visning=repriser')->assertOk()
+            ->assertSee('Natt til mandag')->assertSee('Reprise')->assertDontSee('Sendetype ikke oppgitt');
     }
 
     public function test_legacy_remaining_period_url_keeps_all_matches_and_verified_live_broadcasts(): void
@@ -414,7 +459,7 @@ class WeeklyFootballTvTest extends TestCase
         $this->assertSame([null, null], array_column($matches['matches'], 'result'));
 
         foreach (['/ringerike/ukens-fotball-pa-tv', '/ringerike/ukens-fotball-pa-tv/utskrift'] as $route) {
-            $this->get($route)->assertOk()
+            $this->get($route.'?visning=repriser')->assertOk()
                 ->assertSee('Vises direkte')->assertSee('Reprise')
                 ->assertDontSee('Ikke startet')->assertDontSee('Sluttresultat 3–1');
         }

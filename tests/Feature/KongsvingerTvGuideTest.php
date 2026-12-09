@@ -25,6 +25,7 @@ class KongsvingerTvGuideTest extends TestCase
 
     public function test_kongsvinger_weekly_football_uses_its_own_channels_and_keeps_context_in_links_and_print(): void
     {
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-10-12 12:00:00', 'Europe/Oslo'));
         Http::fake(function ($request) {
             parse_str(parse_url($request->url(), PHP_URL_QUERY), $query);
             $date = $query['date'] ?? '';
@@ -95,6 +96,7 @@ class KongsvingerTvGuideTest extends TestCase
             return in_array('eurosport-norge', explode(',', $query['channels'] ?? ''), true)
                 && ! in_array('tv2-sport-1', explode(',', $query['channels'] ?? ''), true);
         });
+        \Carbon\Carbon::setTestNow();
     }
 
     public function test_kongsvinger_uses_only_the_verified_channel_selection(): void

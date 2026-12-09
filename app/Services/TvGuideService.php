@@ -341,10 +341,12 @@ class TvGuideService
         }
 
         $matches = [];
-        $missingMatchNames = 0;
+        $unresolved = [];
         $excludedNonMatchProgrammes = 0;
         foreach ($schedules as $schedule) {
             foreach ($schedule as $channel) {
+                $slug = data_get($channel, 'channel.slug');
+                if (is_string($slug) && $slug !== '' && ! in_array($slug, $channels, true)) continue;
                 foreach (($channel['listings'] ?? []) as $listing) {
                     if (!$this->isCompetitionBroadcast($listing, $definition)) {
                         continue;
@@ -357,21 +359,29 @@ class TvGuideService
                     if ($startsAt->lessThan($periodStart) || $startsAt->greaterThan($end)) {
                         continue;
                     }
+                    if ($this->listingTextContains($listing, '/\b(studio|magasin|høydepunkter|highlights|oppsummering|sammendrag)\b/ui')) {
+                        $excludedNonMatchProgrammes++;
+                        continue;
+                    }
                     $eventName = trim((string) data_get($listing, 'sportsEvent.name', ''));
                     if ($eventName === '') {
-                        $missingMatchNames++;
+                        if ($this->broadcastType($listing) === 'Vises direkte') {
+                            $key = (string) data_get($listing, 'id', $startsAt->toIso8601String().'|'.data_get($channel, 'channel.slug', data_get($channel, 'channel.name')));
+                            $unresolved[$key] = ['startsAt' => $startsAt, 'channel' => trim((string) data_get($channel, 'channel.name', 'TV-kanal'))];
+                        }
                         continue;
                     }
                     if (!$this->looksLikeFixtureName($eventName)) {
                         $excludedNonMatchProgrammes++;
                         continue;
                     }
-                    $matches[(string) data_get($listing, 'id', $startsAt->toIso8601String().'|'.$eventName)] = [
+                    $matches[$this->weeklyMatchKey($listing, (string) data_get($channel, 'channel.slug', data_get($channel, 'channel.name', '')), $startsAt)] = [
                         'name' => $this->formatEventName($eventName),
                         'startsAt' => $startsAt,
                         'channel' => trim((string) data_get($channel, 'channel.name', 'TV-kanal')),
                         'competition' => $definition['label'],
                         'broadcastType' => $this->broadcastType($listing),
+                        'sourceBroadcastType' => $this->broadcastType($listing),
                     ];
                     $hasIncompleteProgramData = $hasIncompleteProgramData || (($channel['programDataStatus'] ?? null) === 'missing');
                 }
@@ -385,7 +395,8 @@ class TvGuideService
             'channelSelection' => config("prisons.all.{$prison}.name", 'Ukjent fengsel'),
             'hasSourceFailure' => $missingLocalDataDates !== [],
             'usingStaleData' => $usingStaleData,
-            'missingMatchNames' => $missingMatchNames,
+            'missingMatchNames' => count($unresolved),
+            'unresolved' => array_values($unresolved),
             'excludedNonMatchProgrammes' => $excludedNonMatchProgrammes,
             'periodStart' => $periodStart,
             'periodEnd' => $end,
@@ -412,12 +423,13 @@ class TvGuideService
         $weekOffset = $weekOffset === 1 ? 1 : 0;
         $weekStart = $now->copy()->startOfWeek(\Carbon\Carbon::MONDAY)->addWeeks($weekOffset);
         $weekEnd = $weekStart->copy()->endOfWeek(\Carbon\Carbon::SUNDAY);
+        $displayStart = $weekOffset === 0 ? $now->copy()->startOfDay() : $weekStart->copy();
         $channels = self::channelsForPrison($prison);
-        if ($channels === []) return ['weekStart' => $weekStart, 'weekEnd' => $weekEnd, 'matches' => [], 'mondayNightMatches' => [], 'availableDates' => [], 'missingLocalDataDates' => [], 'unpublishedDates' => [], 'hasMissingLocalData' => false, 'hasUnpublishedDates' => false, 'usingStaleData' => false, 'weekOffset' => $weekOffset, 'channelSelection' => 'Kongsvinger fengsel – under klargjøring', 'lastUpdated' => null, 'tvPending' => true];
+        if ($channels === []) return ['weekStart' => $weekStart, 'displayStart' => $displayStart, 'weekEnd' => $weekEnd, 'matches' => [], 'mondayNightMatches' => [], 'availableDates' => [], 'missingLocalDataDates' => [], 'unpublishedDates' => [], 'hasMissingLocalData' => false, 'hasUnpublishedDates' => false, 'usingStaleData' => false, 'weekOffset' => $weekOffset, 'channelSelection' => 'Kongsvinger fengsel – under klargjøring', 'lastUpdated' => null, 'tvPending' => true];
         // VG overlaps adjacent calendar dates around midnight. Read Monday too
         // so the optional night section is complete, then deduplicate a concrete
         // listing rather than a sporting event.
-        $dates = collect(range(0, 7))->map(fn (int $offset) => $weekStart->copy()->addDays($offset))->all();
+        $dates = collect(range(0, $displayStart->diffInDays($weekEnd->copy()->addDay()->startOfDay())))->map(fn (int $offset) => $displayStart->copy()->addDays($offset))->all();
         $matches = [];
         $availableDates = [];
         $missingLocalDataDates = [];
@@ -464,7 +476,10 @@ class TvGuideService
                 }
                 foreach (($channel['listings'] ?? []) as $listing) {
                     $competition = $this->weeklyFootballCompetition($listing);
-                    if ($competition === null || ! $this->isWeeklyFootballFixture($listing)) {
+                    $unresolved = $competition === 'Premier League' && trim((string) data_get($listing, 'sportsEvent.name', '')) === ''
+                        && $this->broadcastType($listing) === 'Vises direkte'
+                        && ! $this->listingTextContains($listing, '/\b(studio|magasin|høydepunkter|highlights|oppsummering|sammendrag)\b/ui');
+                    if ($competition === null || (! $unresolved && ! $this->isWeeklyFootballFixture($listing))) {
                         continue;
                     }
                     $startsAtValue = data_get($listing, 'startsAt');
@@ -474,10 +489,10 @@ class TvGuideService
                     $startsAt = \Carbon\Carbon::parse($startsAtValue)->setTimezone(self::TIMEZONE);
                     $nightToMonday = $startsAt->isSameDay($weekEnd->copy()->addDay())
                         && $startsAt->format('H:i:s') < '06:00:00';
-                    if (($startsAt->lessThan($weekStart) || $startsAt->greaterThan($weekEnd)) && ! $nightToMonday) {
+                    if (($startsAt->lessThan($displayStart) || $startsAt->greaterThan($weekEnd)) && ! $nightToMonday) {
                         continue;
                     }
-                    $name = $this->formatEventName((string) data_get($listing, 'sportsEvent.name'));
+                    $name = $unresolved ? 'Kamp ikke bekreftet' : $this->formatEventName((string) data_get($listing, 'sportsEvent.name'));
                     // A game shown at exactly the same time on more than one
                     // channel is one choice for the reader, with all channels
                     // listed. A later showing remains its own broadcast.
@@ -489,6 +504,9 @@ class TvGuideService
                             'startsAt' => $startsAt,
                             'channels' => [],
                             'broadcastType' => $this->broadcastType($listing),
+                            'sourceBroadcastType' => $this->broadcastType($listing),
+                            'unresolved' => $unresolved,
+                            'candidates' => $unresolved ? $this->unresolvedPremierLeagueCandidates($startsAt) : [],
                             'nightToMonday' => $nightToMonday,
                         ];
                     }
@@ -511,6 +529,7 @@ class TvGuideService
 
         return [
             'weekStart' => $weekStart,
+            'displayStart' => $displayStart,
             'weekEnd' => $weekEnd,
             'matches' => $matches,
             'mondayNightMatches' => $mondayNightMatches,
@@ -543,6 +562,19 @@ class TvGuideService
         $nextWeekEnd = $start->copy()->startOfWeek(\Carbon\Carbon::MONDAY)->addWeek()->endOfWeek(\Carbon\Carbon::SUNDAY);
 
         return [$start, $nextWeekEnd->copy()->addDay()->setTime(5, 59, 59)];
+    }
+
+    private function unresolvedPremierLeagueCandidates(CarbonInterface $startsAt): array
+    {
+        $configured = (int) config('services.schibsted_sports.premier_league_season_id');
+        $season = app(SportsNextSeasonSelectionService::class)->effectiveSeasonId('premier_league', $configured);
+        // The cache key contains the complete competition payload, not a nested cache entry.
+        $cached = Cache::get('schibsted_sports.premier_league.'.$season.'.last_good');
+        $fixtures = is_array($cached) ? ($cached['matches'] ?? []) : [];
+        return array_values(array_filter($fixtures, fn ($fixture) => is_array($fixture)
+            && ($fixture['startsAt'] ?? null) instanceof CarbonInterface
+            && ! empty($fixture['homeTeam']) && ! empty($fixture['awayTeam']) && ! ($fixture['isFinished'] ?? false)
+            && $fixture['startsAt']->betweenIncluded($startsAt->copy()->subMinutes(30), $startsAt->copy()->addMinutes(90))));
     }
 
     private function fetch(CarbonInterface $date, array $channels): array
@@ -684,18 +716,15 @@ class TvGuideService
 
     private function weeklyMatchKey(array $listing, string $channelSlug, \Carbon\CarbonInterface $startsAt): string
     {
-        $eventId = data_get($listing, 'sportsEvent.id');
-        if (is_scalar($eventId) && (string) $eventId !== '') {
-            return 'event:'.(string) $eventId.'|'.$startsAt->toIso8601String();
-        }
-
         $listingId = data_get($listing, 'id');
         if (is_scalar($listingId) && (string) $listingId !== '') return 'listing:'.(string) $listingId;
 
-        $programmeId = data_get($listing, 'title.id')
+        $programmeId = data_get($listing, 'sportsEvent.id')
+            ?? data_get($listing, 'sportsEvent.name')
+            ?? data_get($listing, 'title.id')
             ?? data_get($listing, 'simplyTvId')
-            ?? data_get($listing, 'sportsEvent.id')
-            ?? data_get($listing, 'title.slug', 'unknown');
+            ?? data_get($listing, 'title.slug')
+            ?? data_get($listing, 'title.title', 'unknown');
 
         return 'fallback:'.sha1($channelSlug.'|'.$startsAt->toIso8601String().'|'.(string) $programmeId);
     }

@@ -9,6 +9,46 @@ use Tests\TestCase;
 
 class PremierLeagueControllerTest extends TestCase
 {
+    public function test_unresolved_live_broadcast_candidates_and_replay_selection_are_kept_on_print(): void
+    {
+        Cache::flush();
+        Carbon::setTestNow(Carbon::parse('2026-12-09 12:00:00', 'Europe/Oslo'));
+        $live = ['id' => 700, 'title' => ['type' => 'sportsTitle', 'title' => 'Premier League'], 'startsAt' => '2026-12-14T19:55:00Z', 'isLive' => true, 'isRerun' => false];
+        $replay = ['id' => 701, 'title' => ['type' => 'sportsTitle', 'title' => 'Premier League'], 'sportsEvent' => ['name' => 'Replay Home - Replay Away'], 'startsAt' => '2026-12-15T19:00:00Z', 'isLive' => false, 'isRerun' => true];
+        Http::fake(['tvguide.vg.no/*' => Http::response([['channel' => ['name' => 'TV3+', 'slug' => 'tv3-plus'], 'listings' => [$live, $replay]]]), '*' => Http::response([], 404)]);
+        $this->warmTv(now('Europe/Oslo'), 14, 'ilseng');
+
+        $service = app(\App\Services\PremierLeagueService::class);
+        $base = $service->normalizeCompetitionData(['events' => [], 'participants' => []], []);
+        $fixtures = [
+            ['homeTeam' => 'Hull City', 'awayTeam' => 'Tottenham', 'homeEmblemUrl' => null, 'awayEmblemUrl' => null, 'startsAt' => Carbon::parse('2026-12-14 21:00', 'Europe/Oslo'), 'isFinished' => false],
+            ['homeTeam' => 'Andre', 'awayTeam' => 'Lag', 'homeEmblemUrl' => null, 'awayEmblemUrl' => null, 'startsAt' => Carbon::parse('2026-12-14 21:30', 'Europe/Oslo'), 'isFinished' => false],
+        ];
+        $data = $base;
+        $mock = \Mockery::mock(\App\Services\PremierLeagueService::class)->makePartial();
+        $mock->shouldReceive('getCompetitionData')->andReturnUsing(function () use (&$data) { return $data; });
+        $this->app->instance(\App\Services\PremierLeagueService::class, $mock);
+        foreach ([0, 1, 2] as $count) {
+            $data = $base;
+            $data['matches'] = array_slice($fixtures, 0, $count);
+
+            $page = $this->get('/ilseng/premier-league')->assertOk()->assertSee('Kamp ikke bekreftet')
+                ->assertSee('Sendestart 20.55')->assertSee('TV3+')->assertDontSee('Replay Home');
+            $this->assertCount($count, $page->viewData('tv3Plus')['unresolved'][0]['candidates']);
+            if ($count) $page->assertSee('Mulige kamper')->assertSee('Hull City')->assertSee('Avspark 21.00');
+            else $page->assertDontSee('Mulige kamper');
+
+            $this->get('/ilseng/premier-league?visning=repriser')->assertOk()
+                ->assertSee('Replay Home')->assertSee('Reprise')
+                ->assertSee('/ilseng/premier-league/utskrift?visning=repriser', false);
+            $print = $this->get('/ilseng/premier-league/utskrift?visning=repriser')->assertOk()
+                ->assertSee('Kamp ikke bekreftet')->assertSee('Sendestart 20.55')->assertSee('Replay Home')->assertSee('Reprise');
+            $this->assertCount($count, $print->viewData('tv3Plus')['unresolved'][0]['candidates']);
+            $this->get('/ilseng/premier-league/utskrift')->assertOk()->assertDontSee('Replay Home');
+        }
+        Carbon::setTestNow();
+    }
+
     /** @test */
     public function test_diagnostic_route_is_unavailable_outside_local_environment(): void
     {

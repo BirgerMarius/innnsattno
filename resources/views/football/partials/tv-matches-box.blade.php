@@ -22,6 +22,11 @@
     @else
         <p class="football-tv-box__status">Ingen identifiserbar {{ $tvMatches['competitionLabel'] }}-kamp er oppført på fengselets kanaler fram til og med {{ $tvMatches['periodEnd']->locale('nb')->translatedFormat('D j. F') }}.</p>
     @endif
+    @foreach($tvMatches['unresolved'] ?? [] as $broadcast)
+        <article class="football-tv-box__match"><strong>Kamp ikke bekreftet</strong><span>{{ $broadcast['startsAt']->locale('nb')->translatedFormat('D j. F') }} · Sendestart {{ $broadcast['startsAt']->format('H.i') }} · {{ $broadcast['channel'] }} · Direkte</span>
+            @if(! empty($broadcast['candidates']))<div>Mulige kamper: @foreach($broadcast['candidates'] as $candidate){{ $candidate['homeTeam'] }} – {{ $candidate['awayTeam'] }} · Avspark {{ $candidate['startsAt']->format('H.i') }}@if(! $loop->last); @endif @endforeach</div>@endif
+        </article>
+    @endforeach
     @if($tvMatches['hasSourceFailure'] && (count($tvMatches['matches']) || $tvMatches['missingMatchNames']))
         <p class="football-tv-box__note">TV-oversikten kan være ufullstendig{{ $tvMatches['usingStaleData'] ? '; sist lagrede data vises der det finnes.' : '.' }}</p>
     @elseif($tvMatches['usingStaleData'])

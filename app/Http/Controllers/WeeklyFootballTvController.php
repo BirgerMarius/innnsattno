@@ -40,6 +40,7 @@ class WeeklyFootballTvController extends Controller
         $weekOffset = $request->query('uke') === 'neste' ? 1 : 0;
         $isCombinedOverview = $prison === 'kongsvinger';
         $showAll = $isCombinedOverview || $request->query('utvalg') === 'utvidet';
+        $includeReplays = $request->query('visning') === 'repriser';
         $weeklyFootball = $tvGuideService->getWeeklyFootballMatches(
             now('Europe/Oslo'),
             $prison,
@@ -49,6 +50,15 @@ class WeeklyFootballTvController extends Controller
         if (! $showAll) {
             $weeklyFootball['matches'] = $this->standardCompetitions($weeklyFootball['matches']);
             $weeklyFootball['mondayNightMatches'] = $this->standardCompetitions($weeklyFootball['mondayNightMatches'] ?? []);
+        }
+        foreach (['matches', 'mondayNightMatches'] as $key) {
+            $weeklyFootball[$key] = array_values(array_filter($weeklyFootball[$key] ?? [], fn (array $match) => $match['sourceBroadcastType'] === 'Vises direkte' || ($includeReplays && $match['sourceBroadcastType'] === 'Reprise')));
+            foreach ($weeklyFootball[$key] as &$match) {
+                $match['broadcastType'] = $match['sourceBroadcastType'];
+                $match['statusLabel'] = $match['sourceBroadcastType'];
+                $match['result'] = null;
+            }
+            unset($match);
         }
         $weeklyFootball['selectionLabel'] = $showAll ? 'Utvidet' : 'Standard';
         $weeklyFootball['selectionDescription'] = $isCombinedOverview
@@ -66,7 +76,7 @@ class WeeklyFootballTvController extends Controller
         $weeklyFootball['matches'] = $this->withTeamLogos($weeklyFootball['matches'], $teamLogos);
         $weeklyFootball['mondayNightMatches'] = $this->withTeamLogos($weeklyFootball['mondayNightMatches'] ?? [], $teamLogos);
 
-        return view($print ? 'weekly-football-tv.print' : 'weekly-football-tv.index', compact('weeklyFootball', 'prison', 'weekOffset', 'showAll', 'isCombinedOverview'));
+        return view($print ? 'weekly-football-tv.print' : 'weekly-football-tv.index', compact('weeklyFootball', 'prison', 'weekOffset', 'showAll', 'isCombinedOverview', 'includeReplays'));
     }
 
     private function standardCompetitions(array $matches): array

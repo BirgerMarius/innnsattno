@@ -167,6 +167,7 @@ class TvGuideServiceTest extends TestCase
 
     public function test_channel_without_verified_strim_mapping_uses_only_same_date_local_fallback(): void
     {
+        Carbon::setTestNow(Carbon::parse('2026-10-19 12:00:00', 'Europe/Oslo'));
         $date = Carbon::parse('2026-10-19', 'Europe/Oslo');
         $channels = ['al-jazeera-english'];
         Http::fakeSequence()
@@ -177,10 +178,11 @@ class TvGuideServiceTest extends TestCase
         Carbon::setTestNow(now()->addMinutes(61));
         $this->service()->refreshSchedule($date, $channels, 'ringerike');
 
-        $channel = $this->service()->getSchedule($date, $channels, 'print')[0];
+        $channel = $this->service()->getSchedule($date, $channels, 'ringerike-print')[0];
         $this->assertSame('fallback', $channel['programDataStatus']);
         $this->assertSame('Tidligere Al Jazeera', $channel['listings'][0]['title']['title']);
         Http::assertNotSent(fn ($request) => str_contains($request->url(), 'contentsearch.rikstv.no'));
+        Carbon::setTestNow();
     }
 
     public function test_first_partial_fetch_marks_empty_channel_missing_without_borrowing_another_date(): void
