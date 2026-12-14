@@ -64,6 +64,8 @@ class StrimFootballIdentityTest extends TestCase
             $this->assertSame('strim', $response->viewData('weeklyFootball')['matches'][0]['matchIdentitySource']);
             $this->assertSame('20:55', $response->viewData('weeklyFootball')['matches'][0]['startsAt']->format('H:i'));
         }
+        $this->get('/ringerike/tv-utskrift')->assertOk()
+            ->assertSee('Premier League: Hull City – Tottenham')->assertSee('20:55');
         $this->assertSame($before, Http::recorded()->count());
     }
 
@@ -83,6 +85,7 @@ class StrimFootballIdentityTest extends TestCase
             Cache::flush();
             $listing = $this->refresh($vg, $rows, $fixtures);
             $this->assertArrayNotHasKey('matchIdentity', $listing, 'Case '.$index);
+            $this->get('/ringerike/tv-utskrift')->assertOk()->assertDontSee('Hull City – Tottenham');
         }
     }
 
@@ -96,6 +99,7 @@ class StrimFootballIdentityTest extends TestCase
         $listing = $this->refresh($this->vg('Premier League'), [$this->strim()], [$this->fixture()]);
         $this->assertSame('strim', $listing['matchIdentity']['source']);
         $this->get('/ringerike/ukens-fotball-pa-tv')->assertOk()->assertDontSee('Kamp ikke bekreftet')->assertSee('Hull City');
+        $this->get('/ringerike/tv-utskrift')->assertOk()->assertSee('Premier League: Hull City – Tottenham');
     }
 
     public function test_identified_vg_does_not_request_strim(): void

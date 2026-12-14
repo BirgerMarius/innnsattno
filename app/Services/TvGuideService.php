@@ -219,7 +219,7 @@ class TvGuideService
     public function displayTitle(array $listing): string
     {
         $title = trim((string) data_get($listing, 'title.title', ''));
-        $eventName = trim((string) data_get($listing, 'sportsEvent.name', ''));
+        $eventName = $this->footballEventName($listing);
 
         if ($title === '' || $eventName === '' || $this->titleAlreadyContainsEvent($title, $eventName)) {
             return $title;
