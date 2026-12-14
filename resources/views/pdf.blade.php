@@ -77,6 +77,10 @@
         white-space: nowrap;
     }
 
+    .ringerike-tv-print__listing--live-premier-league {
+        font-weight: bold;
+    }
+
     .ringerike-tv-print__title {
         overflow-wrap: anywhere;
         word-break: break-word;
@@ -104,7 +108,7 @@
             @else
                 @foreach ($visibleListings as $listing)
                     @php($startsAt = \Carbon\Carbon::parse($listing['startsAt'])->setTimezone('Europe/Oslo'))
-                    <div class="ringerike-tv-print__listing">
+                    <div class="ringerike-tv-print__listing{{ !empty($listing['highlightLivePremierLeague']) ? ' ringerike-tv-print__listing--live-premier-league' : '' }}">
                         <span class="ringerike-tv-print__time">{{ $startsAt->format('H:i') }}</span>
                         <span class="ringerike-tv-print__title">{{ $listing['norwayMensMatchLabel'] ?? $listing['displayTitle'] ?? $listing['title']['title'] }}</span>
                     </div>

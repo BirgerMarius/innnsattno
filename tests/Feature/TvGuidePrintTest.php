@@ -53,6 +53,39 @@ class TvGuidePrintTest extends TestCase
         ];
     }
 
+    /** @dataProvider printRoutes */
+    public function test_only_confirmed_live_premier_league_matches_are_bold(string $route): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-08-29 08:00:00', 'Europe/Oslo'));
+        $prison = str_contains($route, 'ilseng') ? 'ilseng' : 'ringerike';
+        $base = [
+            'startsAt' => '2026-08-29T18:00:00Z',
+            'title' => ['type' => 'sportsTitle', 'title' => 'Premier League'],
+            'sportsEvent' => ['name' => 'Hjemmelag - Bortelag'],
+            'isLive' => true, 'isRerun' => false,
+        ];
+        $listings = [
+            $base,
+            array_replace($base, ['sportsEvent' => ['name' => 'Repriselag - Motstander'], 'isRerun' => true]),
+            array_replace($base, ['sportsEvent' => ['name' => '']]),
+            array_replace($base, ['sportsEvent' => ['name' => 'Studiolag - Motstander'], 'subtitle' => 'Studio']),
+            array_replace($base, ['sportsEvent' => ['name' => 'Ukjentlag - Motstander'], 'isLive' => false]),
+            array_replace($base, ['sportsEvent' => ['name' => 'Annetlag - Motstander'], 'title' => ['type' => 'series', 'title' => 'Premier League']]),
+            array_replace($base, ['sportsEvent' => ['name' => 'Ligalag - Motstander'], 'title' => ['type' => 'sportsTitle', 'title' => 'Eliteserien']]),
+        ];
+        $this->primePrintSchedule($prison, now('Europe/Oslo'), [[
+            'channel' => ['name' => 'TV3+', 'slug' => 'tv3-plus'], 'listings' => $listings,
+        ]]);
+        Http::fake();
+        $before = Http::recorded()->count();
+        $html = $this->get($route)->assertOk()->getContent();
+        $class = $prison.'-tv-print__listing--live-premier-league';
+        $this->assertStringContainsString('.'.$class.' {'."\n".'        font-weight: bold;', $html);
+        $this->assertSame(1, substr_count($html, '__listing '.$class.'"'));
+        $this->assertMatchesRegularExpression('/'.preg_quote($class, '/').'[^>]*>\s*<span[^>]*>20:00<\/span>\s*<span[^>]*>Premier League: Hjemmelag – Bortelag<\/span>/u', $html);
+        $this->assertSame($before, Http::recorded()->count());
+    }
+
     public function test_legacy_tv_print_routes_redirect_permanently_to_the_prison_routes_and_keep_safe_return_urls(): void
     {
         $this->get('/print?prison=ilseng&return_to=%2Fadm%3Ftraffic_period%3D1%23mest-brukte-sider')

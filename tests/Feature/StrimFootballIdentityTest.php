@@ -65,7 +65,8 @@ class StrimFootballIdentityTest extends TestCase
             $this->assertSame('20:55', $response->viewData('weeklyFootball')['matches'][0]['startsAt']->format('H:i'));
         }
         $this->get('/ringerike/tv-utskrift')->assertOk()
-            ->assertSee('Premier League: Hull City – Tottenham')->assertSee('20:55');
+            ->assertSee('Premier League: Hull City – Tottenham')->assertSee('20:55')
+            ->assertSee('ringerike-tv-print__listing ringerike-tv-print__listing--live-premier-league', false);
         $this->assertSame($before, Http::recorded()->count());
     }
 
@@ -85,7 +86,8 @@ class StrimFootballIdentityTest extends TestCase
             Cache::flush();
             $listing = $this->refresh($vg, $rows, $fixtures);
             $this->assertArrayNotHasKey('matchIdentity', $listing, 'Case '.$index);
-            $this->get('/ringerike/tv-utskrift')->assertOk()->assertDontSee('Hull City – Tottenham');
+            $this->get('/ringerike/tv-utskrift')->assertOk()->assertDontSee('Hull City – Tottenham')
+                ->assertDontSee('ringerike-tv-print__listing ringerike-tv-print__listing--live-premier-league', false);
         }
     }
 

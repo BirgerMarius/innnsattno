@@ -207,6 +207,9 @@ class TvGuideService
                 if (is_array($listing)) {
                     $listing['displayTitle'] = $this->displayTitle($listing);
                     $listing['norwayMensMatchLabel'] = $this->norwayMensMatchLabel($listing);
+                    $listing['highlightLivePremierLeague'] = $this->weeklyFootballCompetition($listing) === 'Premier League'
+                        && $this->broadcastType($listing) === 'Vises direkte'
+                        && $this->isWeeklyFootballFixture($listing);
                 }
             }
             unset($listing);
