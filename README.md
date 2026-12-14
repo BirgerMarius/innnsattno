@@ -201,8 +201,8 @@ Kontroller alltid gjeldende crontab på serveren før manuelle endringer.
 
 ### Fotball på TV
 
-«Fotball på TV» leser bare den lokalt forhåndshentede VG-TV-guiden ved
-sidevisning; SportsNext er kun valgfri logo-berikelse. Hele kamper klassifiseres
+«Fotball på TV» leser bare lokalt forhåndshentede TV- og SportsNext-data ved
+sidevisning. Hele kamper klassifiseres
 fra verifiserte VG `sportsTitle`-identifikatorer (ID/slug før dokumenterte
 tittelaliaser), og studio, magasin, oppsummering og høydepunkter tas ikke med.
 `isRerun=true` vises som «Reprise», ellers vises `isLive=true` som «Vises
@@ -213,6 +213,23 @@ entydig SportsNext-kamp med samme lag og turnering inntil sju dager tidligere
 gi den konservative merkingen «Reprise» etter minst tre timer; flere mulige
 kamper lar sendetypen stå som ukjent. `startsAt` fra TV-guiden er alltid
 sendestarten i Europe/Oslo og erstattes aldri av SportsNext-kampstart.
+
+Når VG mangler kampnavn for en direktesendt fotballoppføring, kan den planlagte
+TV-oppdateringen supplere kampidentiteten fra Strim for kanaler med verifisert
+kanal-ID i `config/tv_guide.php`. Samme lokale dato og høyst fem minutters avvik
+i sendestart kreves, samt ett entydig Strim-program og nøyaktig ett treff på
+begge lagnavn i samme SportsNext-turnering. Kampstart må ligge fra 30 minutter
+før til 90 minutter etter VG-sendestart. Motstrid, flere treff eller manglende
+data gir ingen bekreftelse. VG beholder sendetid, sendetype og øvrige felt;
+`matchIdentity` lagrer Strim som kilde og Strims sending-ID. VG med identifisert
+kamp suppleres ikke. Strims kanal- og datorespons deles i 15 minutters cache
+(feil caches i fem minutter); side og utskrift gjør ingen kildekall.
+Scheduler kontrollerer TV hvert femte minutt og henter normalt per dato hver
+time. Eksisterende TV-cache behandles ved neste vellykkede TV-oppdatering;
+for å oppdatere dagens sendinger umiddelbart etter deploy kan operatøren kjøre
+`php artisan external-data:refresh tv --force`. Dette henter dagens TV-data for
+alle aktive fengsler uten å slette cache. SportsNext må allerede ha brukbare
+lokale kampdata; ellers forsøkes identifikasjonen igjen ved neste TV-oppdatering.
 
 Ukeoversikten har valgene «Standard» og «Utvidet» for Ringerike og Ilseng.
 Kongsvinger viser alltid én samlet oversikt med samme kampgrunnlag som

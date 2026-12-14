@@ -156,6 +156,7 @@ class TvGuideService
                 }
                 Cache::forget($keys['updated'].'.unpublished');
                 [$schedule, $coverage] = $this->reconcileChannelCoverage($date, $schedule, $existing, $channels);
+                $schedule = $this->supplementFootballIdentities($date, $schedule);
                 $this->storeSchedule($keys, $schedule, $coverage['complete']);
                 $this->recordChannelHealth($date, $selection, $channels, $coverage);
 
@@ -363,7 +364,7 @@ class TvGuideService
                         $excludedNonMatchProgrammes++;
                         continue;
                     }
-                    $eventName = trim((string) data_get($listing, 'sportsEvent.name', ''));
+                    $eventName = $this->footballEventName($listing);
                     if ($eventName === '') {
                         if ($this->broadcastType($listing) === 'Vises direkte') {
                             $key = (string) data_get($listing, 'id', $startsAt->toIso8601String().'|'.data_get($channel, 'channel.slug', data_get($channel, 'channel.name')));
@@ -476,7 +477,7 @@ class TvGuideService
                 }
                 foreach (($channel['listings'] ?? []) as $listing) {
                     $competition = $this->weeklyFootballCompetition($listing);
-                    $unresolved = $competition === 'Premier League' && trim((string) data_get($listing, 'sportsEvent.name', '')) === ''
+                    $unresolved = $competition === 'Premier League' && $this->footballEventName($listing) === ''
                         && $this->broadcastType($listing) === 'Vises direkte'
                         && ! $this->listingTextContains($listing, '/\b(studio|magasin|høydepunkter|highlights|oppsummering|sammendrag)\b/ui');
                     if ($competition === null || (! $unresolved && ! $this->isWeeklyFootballFixture($listing))) {
@@ -492,7 +493,7 @@ class TvGuideService
                     if (($startsAt->lessThan($displayStart) || $startsAt->greaterThan($weekEnd)) && ! $nightToMonday) {
                         continue;
                     }
-                    $name = $unresolved ? 'Kamp ikke bekreftet' : $this->formatEventName((string) data_get($listing, 'sportsEvent.name'));
+                    $name = $unresolved ? 'Kamp ikke bekreftet' : $this->formatEventName($this->footballEventName($listing));
                     // A game shown at exactly the same time on more than one
                     // channel is one choice for the reader, with all channels
                     // listed. A later showing remains its own broadcast.
@@ -506,6 +507,7 @@ class TvGuideService
                             'broadcastType' => $this->broadcastType($listing),
                             'sourceBroadcastType' => $this->broadcastType($listing),
                             'unresolved' => $unresolved,
+                            'matchIdentitySource' => data_get($listing, 'matchIdentity.source', 'vg'),
                             'candidates' => $unresolved ? $this->unresolvedPremierLeagueCandidates($startsAt) : [],
                             'nightToMonday' => $nightToMonday,
                         ];
@@ -659,10 +661,19 @@ class TvGuideService
 
     private function isWeeklyFootballFixture(array $listing): bool
     {
-        $eventName = trim((string) data_get($listing, 'sportsEvent.name', ''));
+        $eventName = $this->footballEventName($listing);
 
         return $this->looksLikeFixtureName($eventName)
             && ! $this->listingTextContains($listing, '/\b(studio|magasin|høydepunkter|highlights|oppsummering|sammendrag)\b/ui');
+    }
+
+    private function footballEventName(array $listing): string
+    {
+        $name = trim((string) data_get($listing, 'sportsEvent.name', ''));
+        if ($name === '' || strcasecmp($name, trim((string) data_get($listing, 'title.title', ''))) === 0) {
+            return trim((string) data_get($listing, 'matchIdentity.name', ''));
+        }
+        return $name;
     }
 
     /**
@@ -1006,6 +1017,81 @@ class TvGuideService
         return [$schedule, ['complete' => $missing === [], 'missing' => $missing, 'sources' => $sources]];
     }
 
+    /** Supplement only an otherwise unidentified VG broadcast during a source refresh. */
+    private function supplementFootballIdentities(CarbonInterface $date, array $schedule): array
+    {
+        $sources = [
+            'Premier League' => 'premier_league', 'Eliteserien' => 'eliteserien',
+            'OBOS-ligaen' => 'obos_ligaen', 'La Liga' => 'la_liga', 'Bundesliga' => 'bundesliga',
+            'Champions League' => 'champions_league', 'Europa League' => 'europa_league',
+            'Conference League' => 'conference_league', 'Nations League' => 'nations_league',
+        ];
+        foreach ($schedule as &$channel) {
+            $slug = (string) data_get($channel, 'channel.slug', '');
+            if (($channel['programDataStatus'] ?? null) !== null || $this->strimChannelDefinition($slug) === null) continue;
+            $strim = null;
+            $loaded = false;
+            foreach ($channel['listings'] as &$listing) {
+                $competition = $this->weeklyFootballCompetition($listing);
+                $eventName = trim((string) data_get($listing, 'sportsEvent.name', ''));
+                if (! isset($sources[$competition]) || ($eventName !== '' && strcasecmp($eventName, trim((string) data_get($listing, 'title.title', ''))) !== 0)
+                    || $this->broadcastType($listing) !== 'Vises direkte'
+                    || $this->listingTextContains($listing, '/\b(studio|magasin|høydepunkter|highlights|oppsummering|sammendrag)\b/ui')) continue;
+                $startValue = data_get($listing, 'startsAt');
+                if (! is_string($startValue) || $startValue === '') continue;
+                try { $start = \Carbon\Carbon::parse($startValue)->setTimezone(self::TIMEZONE); } catch (Throwable $exception) { continue; }
+                if (! $start->isSameDay($date)) continue;
+                if (! $loaded) {
+                    $strim = $this->strimChannelForDate($date, $slug);
+                    $loaded = true;
+                }
+                $nearby = array_values(array_filter($strim['listings'] ?? [], function ($item) use ($start) {
+                    try { $other = \Carbon\Carbon::parse($item['startsAt'])->setTimezone(self::TIMEZONE); } catch (Throwable $exception) { return false; }
+                    return $other->isSameDay($start) && abs($other->getTimestamp() - $start->getTimestamp()) <= 300;
+                }));
+                if (count($nearby) !== 1) continue;
+                $texts = $nearby[0]['identityTexts'] ?? [];
+                foreach ($texts as $text) {
+                    if (! is_string($text)) continue;
+                    foreach (self::WEEKLY_FOOTBALL_TITLES as $title => $label) {
+                        if ($label !== $competition && (preg_match('/(?<![\pL\pN])'.preg_quote($title, '/').'(?![\pL\pN])/iu', $text)
+                            || preg_match('/(?<![\pL\pN])'.preg_quote($label, '/').'(?![\pL\pN])/iu', $text))) continue 3;
+                    }
+                }
+                $names = [];
+                foreach ($texts as $text) {
+                    if (! is_string($text) || ! ($teams = $this->fixtureParticipants($text))) continue;
+                    $names[$this->normalizedTeamName($teams[0]).'|'.$this->normalizedTeamName($teams[1])] = $teams;
+                }
+                if (count($names) !== 1) continue;
+                $teams = reset($names);
+                $prefix = $sources[$competition];
+                $configured = (int) config('services.schibsted_sports.'.$prefix.'_season_id');
+                $season = app(SportsNextSeasonSelectionService::class)->effectiveSeasonId($prefix, $configured);
+                $cached = Cache::get('schibsted_sports.'.$prefix.'.'.$season.'.last_good');
+                $fixtures = is_array($cached) && is_array($cached['matches'] ?? null) ? $cached['matches'] : [];
+                $matches = array_values(array_filter($fixtures, function ($fixture) use ($teams, $start) {
+                    return is_array($fixture) && ($fixture['startsAt'] ?? null) instanceof CarbonInterface
+                        && ! ($fixture['isFinished'] ?? false)
+                        && $fixture['startsAt']->isSameDay($start)
+                        && $fixture['startsAt']->betweenIncluded($start->copy()->subMinutes(30), $start->copy()->addMinutes(90))
+                        && $this->normalizedTeamName((string) ($fixture['homeTeam'] ?? '')) === $this->normalizedTeamName($teams[0])
+                        && $this->normalizedTeamName((string) ($fixture['awayTeam'] ?? '')) === $this->normalizedTeamName($teams[1]);
+                }));
+                if (count($matches) !== 1) continue;
+                // Any fixture-shaped VG text must agree with the independent identity.
+                foreach ([data_get($listing, 'title.title'), data_get($listing, 'subtitle'), data_get($listing, 'description'), data_get($listing, 'episode.name'), data_get($listing, 'episode.description')] as $text) {
+                    if (! is_string($text) || ! ($vgTeams = $this->fixtureParticipants($text))) continue;
+                    if ($this->normalizedTeamName($vgTeams[0]) !== $this->normalizedTeamName($teams[0]) || $this->normalizedTeamName($vgTeams[1]) !== $this->normalizedTeamName($teams[1])) continue 2;
+                }
+                $listing['matchIdentity'] = ['source' => 'strim', 'name' => implode(' – ', $teams), 'broadcastId' => $nearby[0]['id']];
+            }
+            unset($listing);
+        }
+        unset($channel);
+        return $schedule;
+    }
+
     /** Return a validated, date-scoped Strim backup row for the two supported channels. */
     private function strimChannelForDate(CarbonInterface $date, string $slug): ?array
     {
@@ -1068,11 +1154,12 @@ class TvGuideService
             }
             if (! $start->isSameDay($date)) continue;
             $id = (string) ($item['broadcastId'] ?? sha1($slug.'|'.$start->toIso8601String().'|'.$title));
-            $listings[$id] = [
+            $listings[] = [
                 'id' => 'strim:'.$id,
                 'title' => ['title' => $title],
                 'startsAt' => $start->toIso8601String(),
                 'endsAt' => is_string($item['broadcastedTimeEnd'] ?? null) ? $item['broadcastedTimeEnd'] : null,
+                'identityTexts' => array_values(array_filter([$item['name'] ?? null, $item['seriesName'] ?? null, data_get($item, 'card.title'), $item['description'] ?? null, $item['synopsis'] ?? null], 'is_string')),
             ];
         }
         if ($listings === []) return null;
