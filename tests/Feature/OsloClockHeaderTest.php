@@ -56,7 +56,7 @@ class OsloClockHeaderTest extends TestCase
             $styles
         );
         $this->assertMatchesRegularExpression(
-            '/@media\s*\(max-width:\s*1199\.98px\)\s*\{[^}]*\.site-header__brand-row\s*\{[^}]*grid-template-columns:\s*minmax\(0, 700px\);[^}]*justify-content:\s*center;[^}]*\}[^}]*\.site-header__logo-link,\s*\.oslo-clock-link,\s*\.site-header__message-slot\s*\{[^}]*grid-column:\s*1;/s',
+            '/@media\s*\(max-width:\s*1199\.98px\)\s*\{[^}]*\.site-header__brand-row\s*\{[^}]*grid-template-columns:\s*minmax\(0, 700px\);[^}]*justify-content:\s*center;[^}]*\}[^}]*\.site-header__brand,\s*\.oslo-clock-link,\s*\.site-header__message-slot\s*\{[^}]*grid-column:\s*1;/s',
             $styles
         );
         $this->assertStringNotContainsString('.oslo-clock-link { display: none; }', $styles);

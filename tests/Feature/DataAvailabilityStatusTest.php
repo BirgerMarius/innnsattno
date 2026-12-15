@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 class DataAvailabilityStatusTest extends TestCase
 {
+    use \Illuminate\Foundation\Testing\RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();

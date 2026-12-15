@@ -6,6 +6,8 @@ use Tests\TestCase;
 
 class VisitationTest extends TestCase
 {
+    use \Illuminate\Foundation\Testing\RefreshDatabase;
+
     public function testVisitationPageIncludesCellDrawAssetsAndData()
     {
         $response = $this->get(route('prison.visitation', 'ringerike'));
@@ -62,6 +64,8 @@ class VisitationTest extends TestCase
 
     public function testRingerikeFrontPageShowsVisitationAndKeepsTheCurrentMainChoices(): void
     {
+        \Illuminate\Support\Facades\Cache::forever('schibsted_sports.premier_league.9186.last_good', ['seasonName' => 'Premier League 2026/2027']);
+        \Illuminate\Support\Facades\Cache::forever('schibsted_sports.eliteserien.8766.last_good', ['seasonName' => 'Eliteserien 2026']);
         $response = $this->get('/ringerike');
 
         $response
@@ -80,7 +84,7 @@ class VisitationTest extends TestCase
             'Skriv ut TV-guide – Ringerike fengsel',
             'Bønnetider – Ringerike fengsel',
             'Værmelding – Ringerike fengsel',
-            'Premier League 2026/27',
+            'Premier League 2026/2027',
             'Eliteserien 2026',
             'Tidsfordriv',
             'Månedskalender – For utskrift',

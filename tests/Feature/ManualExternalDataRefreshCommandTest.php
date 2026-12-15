@@ -3,12 +3,14 @@
 namespace Tests\Feature;
 
 use App\Services\BundesligaService;
+use App\Services\CarabaoCupService;
 use App\Services\ChampionsLeagueService;
 use App\Services\ConferenceLeagueService;
 use App\Services\CorrectionalNewsService;
 use App\Services\EliteserienService;
 use App\Services\EuropaLeagueService;
 use App\Services\FootballWorldCupService;
+use App\Services\HandballEuroService;
 use App\Services\LaLigaService;
 use App\Services\LocalNewsService;
 use App\Services\NamedayService;
@@ -58,13 +60,14 @@ class ManualExternalDataRefreshCommandTest extends TestCase
         $this->app->instance(LocalNewsService::class, $this->makeMock(LocalNewsService::class, fn ($mock) => $mock->shouldReceive('refresh')->once()->with('ringerike')->ordered()->shouldReceive('refresh')->once()->with('ilseng')->ordered()->shouldReceive('refresh')->once()->with('kongsvinger')->ordered()));
         $this->app->instance(WeatherForecastService::class, $this->makeMock(WeatherForecastService::class, fn ($mock) => $mock->shouldReceive('refresh')->times(3)));
         $this->app->instance(PrayerTimeService::class, $this->makeMock(PrayerTimeService::class, fn ($mock) => $mock->shouldReceive('refreshMonth')->times(3)));
-        foreach ([PremierLeagueService::class, EliteserienService::class, ObosLigaenService::class, LaLigaService::class, BundesligaService::class, ChampionsLeagueService::class, EuropaLeagueService::class, ConferenceLeagueService::class, NationsLeagueService::class] as $class) {
+        foreach ([PremierLeagueService::class, EliteserienService::class, ObosLigaenService::class, LaLigaService::class, BundesligaService::class, ChampionsLeagueService::class, EuropaLeagueService::class, ConferenceLeagueService::class, NationsLeagueService::class, CarabaoCupService::class] as $class) {
             $this->app->instance($class, $this->makeMock($class, function ($mock) use ($class) {
                 $mock->shouldReceive('competitionKey')->once()->andReturn(class_basename($class));
                 $mock->shouldReceive('refreshCompetitionData')->once()->andReturnTrue();
             }));
         }
         $this->app->instance(FootballWorldCupService::class, $this->makeMock(FootballWorldCupService::class, fn ($mock) => $mock->shouldReceive('refreshEndpoint')->once()->with('schedule')->andReturnTrue()->shouldReceive('refreshEndpoint')->once()->with('standings')->andReturnTrue()));
+        $this->app->instance(HandballEuroService::class, $this->makeMock(HandballEuroService::class, fn ($mock) => $mock->shouldReceive('refresh')->once()->with('schedule')->andReturnTrue()->shouldReceive('refresh')->once()->with('standings')->andReturnTrue()));
         $this->app->instance(NamedayService::class, $this->makeMock(NamedayService::class, fn ($mock) => $mock->shouldReceive('refresh')->once()));
         $this->app->instance(TodayContentService::class, $this->makeMock(TodayContentService::class, fn ($mock) => $mock->shouldReceive('forDate')->once()->andReturn([])));
         $this->app->instance(CorrectionalNewsService::class, $this->makeMock(CorrectionalNewsService::class, fn ($mock) => $mock->shouldReceive('refresh')->once()->andReturn([])));

@@ -9,6 +9,8 @@ use Tests\TestCase;
 
 class FrontPageThemeResolverTest extends TestCase
 {
+    use \Illuminate\Foundation\Testing\RefreshDatabase;
+
     private array $originalThemeConfig;
 
     protected function setUp(): void

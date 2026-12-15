@@ -29,6 +29,12 @@ Vanlig testkommando:
 php artisan test
 ```
 
+PHPUnit bruker en separat SQLite-database i minnet (`phpunit.xml`). Laravel-tester
+som trenger databasen må bruke `RefreshDatabase`; da kjøres migreringene på nytt
+for den enkelte testen. Testoppsettet avviser andre databasetilkoblinger for å
+unngå at testene endrer lokale eller produksjonsdata. I den lokale containeren
+kan hele pakken kjøres uten nettverk med PHP-minnegrense på minst 1 GB.
+
 ## Fengselsuavhengige startsider
 
 Forsidene er `/ringerike`, `/ilseng` og `/kongsvinger`; `/` videresender til

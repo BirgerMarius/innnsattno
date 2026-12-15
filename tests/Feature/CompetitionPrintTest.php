@@ -9,6 +9,8 @@ use Tests\TestCase;
 
 class CompetitionPrintTest extends TestCase
 {
+    use \Illuminate\Foundation\Testing\RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -102,7 +104,7 @@ class CompetitionPrintTest extends TestCase
         Cache::flush();
         $this->fakeRollingWindowCompetition(9186);
         $this->get('/ringerike/premier-league/utskrift')->assertOk()
-            ->assertSee('const returnUrl = "/ringerike/premier-league";', false)
+            ->assertSee('const returnUrl = "/ringerike/premier-league?visning=direkte";', false)
             ->assertSee("window.addEventListener('afterprint'", false)
             ->assertSee('window.location.replace(returnUrl);', false);
     }

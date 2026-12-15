@@ -8,6 +8,8 @@ use Tests\TestCase;
 
 class ClockChangeReminderTest extends TestCase
 {
+    use \Illuminate\Foundation\Testing\RefreshDatabase;
+
     protected function tearDown(): void
     {
         $this->travelBack();

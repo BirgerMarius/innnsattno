@@ -61,11 +61,11 @@ class HomepageResponsiveCssTest extends TestCase
     public function testFootballActionsHaveOneAccessibleSharedColour(): void
     {
         $this->assertMatchesRegularExpression(
-            '/\.front-page-btn--football\s*\{[^}]*--front-page-btn-bg:\s*#176b46;[^}]*--front-page-btn-color:\s*#fff;/s',
+            '/\.front-page-btn--football,\s*\.front-page-btn--handball\s*\{[^}]*--front-page-btn-bg:\s*#176b46;[^}]*--front-page-btn-color:\s*#fff;/s',
             $this->css
         );
         $this->assertMatchesRegularExpression(
-            '/\.front-page-btn--football:hover,\s*\.front-page-btn--football:focus\s*\{[^}]*--front-page-btn-bg:\s*#125436;/s',
+            '/\.front-page-btn--football:hover,\s*\.front-page-btn--football:focus,\s*\.front-page-btn--handball:hover,\s*\.front-page-btn--handball:focus\s*\{[^}]*--front-page-btn-bg:\s*#125436;/s',
             $this->css
         );
     }
@@ -73,7 +73,7 @@ class HomepageResponsiveCssTest extends TestCase
     public function testFootballTvButtonKeepsItsTitleBadgeAndSubtitleOnSeparateCenteredLines(): void
     {
         $this->assertMatchesRegularExpression(
-            '/\.front-page-btn--football\s*\{[^}]*flex-direction:\s*column;[^}]*gap:\s*4px;/s',
+            '/\.front-page-btn--football,\s*\.front-page-btn--handball\s*\{[^}]*flex-direction:\s*column;[^}]*gap:\s*4px;/s',
             $this->css
         );
         $this->assertMatchesRegularExpression(
@@ -81,7 +81,7 @@ class HomepageResponsiveCssTest extends TestCase
             $this->css
         );
         $this->assertMatchesRegularExpression(
-            '/\.front-page-btn--football\s+small\s*\{[^}]*display:\s*block;[^}]*margin-top:\s*\.45rem;[^}]*text-align:\s*center;/s',
+            '/\.front-page-btn--football\s+small,\s*\.front-page-btn--handball\s+small\s*\{[^}]*display:\s*block;[^}]*margin-top:\s*\.45rem;[^}]*text-align:\s*center;/s',
             $this->css
         );
     }

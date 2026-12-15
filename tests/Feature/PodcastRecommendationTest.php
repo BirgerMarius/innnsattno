@@ -8,6 +8,8 @@ use Tests\TestCase;
 
 class PodcastRecommendationTest extends TestCase
 {
+    use \Illuminate\Foundation\Testing\RefreshDatabase;
+
     public function testPodcastReadMoreRedirectUsesTheFixedTargetWithoutCaching(): void
     {
         $response = $this->get('/podkast/betjenten-og-psyken/les-mer?target=https://example.test');

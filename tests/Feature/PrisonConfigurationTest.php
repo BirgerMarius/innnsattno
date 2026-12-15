@@ -9,6 +9,8 @@ use Tests\TestCase;
 
 class PrisonConfigurationTest extends TestCase
 {
+    use \Illuminate\Foundation\Testing\RefreshDatabase;
+
     public function test_active_prison_register_is_valid_without_network_calls(): void
     {
         $this->artisan('prisons:validate')->expectsOutput('Fengselsregisteret er gyldig (3 fengsler).')->assertExitCode(0);

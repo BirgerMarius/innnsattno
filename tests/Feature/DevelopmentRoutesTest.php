@@ -6,6 +6,8 @@ use Tests\TestCase;
 
 class DevelopmentRoutesTest extends TestCase
 {
+    use \Illuminate\Foundation\Testing\RefreshDatabase;
+
     public function test_public_development_routes_are_unavailable_outside_local_environment(): void
     {
         foreach (['/test', '/eliteserien/test', '/premier-league/test'] as $url) {

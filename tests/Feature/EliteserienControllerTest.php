@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 class EliteserienControllerTest extends TestCase
 {
+    use \Illuminate\Foundation\Testing\RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -33,7 +35,7 @@ class EliteserienControllerTest extends TestCase
             '*/tournaments/seasons/8766/schedule' => Http::response($this->schedulePayload(), 200),
             '*/tournaments/seasons/8766/standings' => Http::response($this->standingsPayload(), 200),
             'tvguide.vg.no/*' => Http::response([[
-                'channel' => ['name' => 'TV 2 Sport 1', 'slug' => 'tv-2-sport-1'],
+                'channel' => ['name' => 'TV 2 Sport 1', 'slug' => 'tv2-sport-1'],
                 'listings' => [[
                     'title' => ['type' => 'sportsTitle', 'slug' => 'eliteserien', 'title' => 'Eliteserien'],
                     'sportsEvent' => ['id' => 1, 'name' => 'Hjemmelag - Bortelag'],

@@ -104,19 +104,23 @@ class QuizTest extends TestCase
         $this->post('/quiz', $this->validInput(['question_type' => 'multiple_choice']))
             ->assertRedirect(route('quiz.show', ['prison' => 'ringerike']));
 
-        $this->get('/quiz/resultat')->assertOk()->assertSee('Capital 1');
+        $quiz = session('generated_quiz.quiz');
+        $result = $this->get('/quiz/resultat')->assertOk();
         $this->get('/quiz/utskrift')->assertOk()
             ->assertSee('A.')
             ->assertSee('B.')
             ->assertSee('C.')
             ->assertSee('D.');
-        $this->get('/quiz/fasit')->assertOk()->assertSee('Capital 1');
+        $answerKey = $this->get('/quiz/fasit')->assertOk();
 
-        $quiz = session('generated_quiz.quiz');
         foreach ($quiz['questions'] as $question) {
             $this->assertCount(4, $question['options']);
             $this->assertContains($question['correct_answer'], $question['options']);
             $this->assertSame($question['correct_answer'], $question['options'][ord($question['correct_option']) - ord('A')]);
+            foreach ($question['options'] as $option) {
+                $result->assertSee($option);
+            }
+            $answerKey->assertSee($question['correct_answer']);
         }
     }
 
