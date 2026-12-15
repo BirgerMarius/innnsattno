@@ -98,6 +98,7 @@
         @endisset
     @endisset
 
+@include('football.partials.live-matches', ['liveMatches' => $printLiveMatches ?? [], 'otherMatches' => $printOtherMatches ?? []])
     <div class="fixture-sections">
         <section>
             <h2>Resultater ({{ $resultsPeriod['start']->format('d.m.Y H.i') }}–{{ $resultsPeriod['end']->format('d.m.Y H.i') }})</h2>

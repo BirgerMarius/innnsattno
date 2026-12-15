@@ -34,9 +34,10 @@
             @include('football.partials.tv-matches-box', ['tvBoxContext' => 'team-print', 'tvBoxTeam' => true])
         @endisset
     @endisset
+    <p>Sist oppdatert: {{ $lastUpdated ? $lastUpdated->format('d.m.Y H:i') : 'ukjent' }}</p>
     <div class="football-team-print-list">
         @foreach($teamMatches as $match)
-            <div class="football-team-print-match"><span>{{ $match['startsAt'] ? $match['startsAt']->format('d.m.') : 'Ikke satt' }} {{ $match['timeLabel'] }}@if($match['roundNumber']) · Runde {{ $match['roundNumber'] }}@elseif($match['round']) · {{ $match['round'] }}@endif</span><strong>{{ $match['isHome'] ? 'H' : 'B' }}</strong><span class="football-team-print-opponent">@if($match['opponentEmblemUrl'])<img src="{{ $match['opponentEmblemUrl'] }}" alt="" onerror="this.remove()">@endif<span>{{ $match['opponent'] }}</span></span><b>@if($match['isFinished']){{ $match['teamScore'] ?? '–' }}–{{ $match['opponentScore'] ?? '–' }}@else{{ $match['statusLabel'] === 'Ikke startet' ? '–' : $match['statusLabel'] }}@endif</b></div>
+            <div class="football-team-print-match"><span>{{ $match['startsAt'] ? $match['startsAt']->format('d.m.') : 'Ikke satt' }} {{ $match['timeLabel'] }}@if($match['roundNumber']) · Runde {{ $match['roundNumber'] }}@elseif($match['round']) · {{ $match['round'] }}@endif</span><strong>{{ $match['isHome'] ? 'H' : 'B' }}</strong><span class="football-team-print-opponent">@if($match['opponentEmblemUrl'])<img src="{{ $match['opponentEmblemUrl'] }}" alt="" onerror="this.remove()">@endif<span>{{ $match['opponent'] }}</span></span><b>@if(in_array($match['status'] ?? '', ['inprogress', 'in_progress', 'live'], true))Pågår @if($match['teamScore'] !== null && $match['opponentScore'] !== null){{ $match['teamScore'] }}–{{ $match['opponentScore'] }}@endif @elseif($match['isFinished']){{ $match['teamScore'] ?? '–' }}–{{ $match['opponentScore'] ?? '–' }}@else{{ $match['statusLabel'] === 'Ikke startet' ? '–' : $match['statusLabel'] }}@endif</b></div>
         @endforeach
     </div>
     <p class="football-team-print-note"><strong>Merk:</strong> Dato og tidspunkt for kommende kamper kan endres. Kampoversikten oppdateres når nye opplysninger blir tilgjengelige.</p>

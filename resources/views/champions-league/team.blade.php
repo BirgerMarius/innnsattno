@@ -37,6 +37,7 @@
             <a class="btn btn-success cl-team-print" href="{{ $teamPrintUrl }}"><i class="far fa-print" aria-hidden="true"></i> Skriv ut kampoversikt</a>
         </header>
 
+        <p>Sist oppdatert: {{ $lastUpdated ? $lastUpdated->format('d.m.Y H:i') : 'ukjent' }}</p>
         @if($apiError)<p class="cl-team-empty mt-3">Oppdaterte data kunne ikke lastes akkurat nå{{ $usingStaleData ? '. Viser sist lagrede data.' : '.' }}</p>@endif
 
         @include('football.partials.tv-matches-box', ['tvBoxContext' => 'uefa-team', 'tvBoxTeam' => true])
@@ -52,6 +53,9 @@
             </div>
         @endif
 
+        @php($teamLive = array_values(array_filter($teamMatches, fn ($match) => in_array($match['status'] ?? '', ['inprogress', 'in_progress', 'live'], true))))
+        @if($teamLive)<section class="mt-4"><h2 class="h4">Pågående kamper</h2>@foreach($teamLive as $match)@include('champions-league.partials.team-match', ['match' => $match, 'teamId' => $team['teamId']])@endforeach</section>@endif
+        @if(!empty($liveOutsidePhase))<section class="mt-4"><h2 class="h4">Pågående sluttspillkamper</h2>@foreach($liveOutsidePhase as $match)@include('champions-league.partials.team-match', ['match' => $match, 'teamId' => $team['teamId']])@endforeach</section>@endif
         <section class="mt-4"><h2 class="h4">Resultater</h2>
             @forelse($results as $match)
                 @include('champions-league.partials.team-match', ['match' => $match, 'teamId' => $team['teamId']])

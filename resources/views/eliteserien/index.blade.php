@@ -204,6 +204,7 @@
             @endif
         </section>
 
+@include('football.partials.live-matches')
         <div class="row">
             <div class="col-lg-6 mb-3">
                 <section class="es-section p-3 p-md-4 h-100">

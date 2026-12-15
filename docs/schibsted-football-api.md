@@ -419,3 +419,7 @@ Mulige katalogendepunkter som `/tournaments`, `/tournaments?sport=football` og `
 ## Forbehold
 
 Schibsted/VG-data, turneringsnavn, lagnavn, logoer og relaterte medier kan vaere underlagt vilkar, opphavsrett, varemerker eller lisensavtaler. Offentlig bruk av storre mengder data eller grafiske assets bor avklares for publisering.
+
+### Pågående kamper
+
+De ti ligiene og cupene bruker felles normalisering av `inProgress` og `live`. Tilgjengelig `runningScore` vises som løpende stilling, mens manglende målverdier forblir ukjente. Pågående kamper regnes ikke med i sluttresultater eller lagstatistikk og beholdes etter midnatt. Avbrutte, utsatte og avlyste kamper skilles fra kommende kamper. Utskrifter viser tilgjengelig stilling og siste oppdateringstid; TV-plakatene er uendret. Datagrunnlaget oppdateres fortsatt av eksisterende scheduler og cache. Kampminutt og uverifiserte periodestatuser beregnes ikke.

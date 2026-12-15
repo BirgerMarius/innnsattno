@@ -22,7 +22,7 @@ abstract class UefaCompetitionController extends Controller
     {
         $competition = $this->competitionService->getCompetitionData();
         $matches = $this->matchesForDisplay($competition['matches']);
-        $upcomingFixtures = array_values(array_filter($matches, fn (array $match) => !$match['isFinished']
+        $upcomingFixtures = array_values(array_filter($matches, fn (array $match) => !$match['isFinished'] && ! in_array($match['status'] ?? '', ['inprogress', 'in_progress', 'live', 'abandoned', 'interrupted', 'postponed', 'cancelled', 'canceled'], true)
             && (!$match['startsAt'] || $match['startsAt']->greaterThanOrEqualTo(now('Europe/Oslo')->startOfDay()))));
         $recentResults = array_values(array_filter($matches, fn (array $match) => $match['isFinished']));
 
@@ -30,6 +30,8 @@ abstract class UefaCompetitionController extends Controller
         usort($recentResults, fn (array $a, array $b) => strcmp((string) $b['sortDate'], (string) $a['sortDate']));
 
         return view('champions-league.index', array_merge($this->viewData($competition['seasonName'] ?? null), [
+            'liveMatches' => $competition['liveMatches'] ?? [],
+            'otherMatches' => $competition['otherMatches'] ?? [],
             'prison' => $this->prison(),
             'standings' => $competition['standings'],
             // Old cache entries created before grouped standings were added
@@ -68,8 +70,11 @@ abstract class UefaCompetitionController extends Controller
         abort_unless($teamSeason, 404);
 
         [$results, $fixtures] = $this->splitLeaguePhaseMatches($teamSeason['teamMatches']);
+        $allTeamMatches = $this->competitionService->getTeamSeasonData($teamId, $this->competitionName())['teamMatches'] ?? [];
+        $liveOutsidePhase = array_values(array_filter($allTeamMatches, fn ($match) => ! $this->isLeaguePhase($match) && in_array($match['status'] ?? '', ['inprogress', 'in_progress', 'live'], true)));
 
         return view('champions-league.team', array_merge($teamSeason, $this->viewData($teamSeason['seasonName'] ?? null), [
+            'liveOutsidePhase' => $liveOutsidePhase,
             'results' => $results,
             'fixtures' => $fixtures,
             'tvMatches' => $this->tvMatches(1, $this->routePrefix().'-team-tv-screen', $this->prison()),
@@ -83,6 +88,8 @@ abstract class UefaCompetitionController extends Controller
         $teamSeason = $this->competitionService->getTeamPhaseData($teamId, $this->competitionName(), ['group']);
         abort_unless($teamSeason, 404);
 
+        $allTeamMatches = $this->competitionService->getTeamSeasonData($teamId, $this->competitionName())['teamMatches'] ?? [];
+        $teamSeason['teamMatches'] = array_merge($teamSeason['teamMatches'], array_values(array_filter($allTeamMatches, fn ($match) => ! $this->isLeaguePhase($match) && in_array($match['status'] ?? '', ['inprogress', 'in_progress', 'live'], true))));
         return view('football.team-print', array_merge($teamSeason, $this->viewData($teamSeason['seasonName'] ?? null), [
             'teamUrl' => '/'.$this->prison().'/'.$this->routePrefix().'/lag/'.$teamId,
             'backUrl' => '/'.$this->prison().'/'.$this->routePrefix(),
@@ -135,7 +142,7 @@ abstract class UefaCompetitionController extends Controller
     {
         return [
             array_values(array_filter($matches, fn (array $match) => $match['isFinished'])),
-            array_values(array_filter($matches, fn (array $match) => !$match['isFinished'])),
+            array_values(array_filter($matches, fn (array $match) => !$match['isFinished'] && ! in_array($match['status'] ?? '', ['inprogress', 'in_progress', 'live'], true))),
         ];
     }
 

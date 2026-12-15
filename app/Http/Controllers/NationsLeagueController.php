@@ -38,8 +38,10 @@ class NationsLeagueController extends Controller
         abort_unless($teamSeason, 404);
 
         $results = array_values(array_filter($teamSeason['teamMatches'], fn (array $match) => $match['isFinished']));
-        $fixtures = array_values(array_filter($teamSeason['teamMatches'], fn (array $match) => !$match['isFinished']));
+        $fixtures = array_values(array_filter($teamSeason['teamMatches'], fn (array $match) => !$match['isFinished'] && ! in_array($match['status'] ?? '', ['inprogress', 'in_progress', 'live'], true)));
         $group = $this->nationsLeague->groupForTeam($teamSeason['standingsGroups'], $teamId);
+        $allTeamMatches = $this->nationsLeague->getTeamSeasonData($teamId, 'Nations League')['teamMatches'] ?? [];
+        $liveOutsidePhase = array_values(array_filter($allTeamMatches, fn ($match) => ($match['phaseType'] ?? null) !== 'group' && ($match['phase'] ?? null) !== 'group' && in_array($match['status'] ?? '', ['inprogress', 'in_progress', 'live'], true)));
 
         return view('champions-league.team', array_merge($teamSeason, [
             'competitionName' => 'Nations League',
@@ -50,6 +52,7 @@ class NationsLeagueController extends Controller
             'teamPrintUrl' => '/'.$this->prison().'/nations-league/lag/'.$teamId.'/utskrift',
             'teamGroupName' => $group['stageName'] ?? null,
             'teamPhaseLabel' => 'League- og gruppespill',
+            'liveOutsidePhase' => $liveOutsidePhase,
             'results' => $results,
             'fixtures' => $fixtures,
             'tvMatches' => $this->tvMatches(1, 'nations-league-team-tv-screen', false, $this->prison()),
@@ -62,6 +65,8 @@ class NationsLeagueController extends Controller
         $teamSeason = $this->nationsLeague->getTeamPhaseData($teamId, 'Nations League', ['group']);
         abort_unless($teamSeason, 404);
 
+        $allTeamMatches = $this->nationsLeague->getTeamSeasonData($teamId, 'Nations League')['teamMatches'] ?? [];
+        $teamSeason['teamMatches'] = array_merge($teamSeason['teamMatches'], array_values(array_filter($allTeamMatches, fn ($match) => ($match['phaseType'] ?? null) !== 'group' && ($match['phase'] ?? null) !== 'group' && in_array($match['status'] ?? '', ['inprogress', 'in_progress', 'live'], true))));
         return view('football.team-print', array_merge($teamSeason, [
             'competitionName' => 'Nations League',
             'seasonLabel' => $this->footballSeasonLabels->season($teamSeason['seasonName'] ?? 'Sesong-ID: '.$this->nationsLeague->seasonId()),

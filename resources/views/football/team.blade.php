@@ -28,6 +28,7 @@
             @include('football.partials.tv-matches-box', ['tvBoxContext' => 'team', 'tvBoxTeam' => true])
         @endisset
 
+        <p>Sist oppdatert: {{ $lastUpdated ? $lastUpdated->format('d.m.Y H:i') : 'ukjent' }}</p>
         @if(count($teamMatches))
             <div class="football-team-list" aria-label="Alle kamper for {{ $team['teamName'] }}">
                 @foreach($teamMatches as $match)
@@ -39,14 +40,14 @@
                             @else
                                 <strong class="football-team-opponent">@if($match['opponentEmblemUrl'])<img src="{{ $match['opponentEmblemUrl'] }}" alt="" onerror="this.remove()">@endif{{ $match['homeTeam'] }}</strong>
                             @endif
-                            <span class="football-team-score">@if($match['isFinished']){{ $match['homeScore'] ?? '–' }}–{{ $match['awayScore'] ?? '–' }}@else – @endif</span>
+                            <span class="football-team-score">@if($match['isFinished'] || in_array($match['status'] ?? '', ['inprogress', 'in_progress', 'live'], true))<strong>{{ $match['homeScore'] ?? '–' }}–{{ $match['awayScore'] ?? '–' }}</strong>@else – @endif</span>
                             @if($match['isHome'])
                                 <strong class="football-team-opponent football-team-opponent--away">@if($match['opponentEmblemUrl'])<img src="{{ $match['opponentEmblemUrl'] }}" alt="" onerror="this.remove()">@endif{{ $match['awayTeam'] }}</strong>
                             @else
                                 <strong>{{ $match['awayTeam'] }}</strong>
                             @endif
                         </div>
-                        <div class="football-team-meta">{{ $match['isHome'] ? 'Hjemme' : 'Borte' }} · {{ $match['statusLabel'] }}@if($match['round']) · {{ $match['round'] }}@endif</div>
+                        <div class="football-team-meta">{{ $match['isHome'] ? 'Hjemme' : 'Borte' }} · <span @if(in_array($match['status'] ?? '', ['inprogress', 'in_progress', 'live'], true)) style="color:#176b46;font-weight:bold" @endif>{{ $match['statusLabel'] }}</span>@if($match['round']) · {{ $match['round'] }}@endif</div>
                     </article>
                 @endforeach
             </div>

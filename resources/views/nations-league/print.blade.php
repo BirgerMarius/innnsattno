@@ -53,6 +53,7 @@
     @if($apiError)<p class="warning">Oppdaterte data kunne ikke lastes akkurat nå{{ $usingStaleData ? '. Viser sist lagrede data.' : '.' }}</p>@endif
     @include('football.partials.tv-matches-box', ['tvBoxContext' => 'nations-league-print', 'tvBoxClass' => 'nations-league-print-tv', 'tvBoxShowSelection' => false])
 
+    @include('football.partials.live-matches', ['liveMatches' => $printLiveMatches ?? [], 'otherMatches' => $printOtherMatches ?? []])
     <h2>Resultater og kommende kamper</h2>
     <div class="fixtures{{ count($printResults) === 0 || count($printFixtures) === 0 ? ' fixtures--single' : '' }}">
         @if(count($printResults))

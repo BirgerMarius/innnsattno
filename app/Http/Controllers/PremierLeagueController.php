@@ -26,6 +26,8 @@ class PremierLeagueController extends Controller
         return view('premier-league.index', [
             'prison' => $this->prison(),
             'standings' => $competition['standings'],
+            'liveMatches' => $competition['liveMatches'] ?? [],
+            'otherMatches' => $competition['otherMatches'] ?? [],
             'upcomingFixtures' => $competition['upcomingFixtures'],
             'upcomingFixturesByDate' => collect($competition['upcomingFixtures'])->groupBy('dateLabel'),
             'recentResults' => $competition['recentResults'],

@@ -21,6 +21,8 @@ abstract class DomesticLeagueController extends Controller
             'prison' => $this->prison(), 'leagueName' => $this->competitionName(), 'routePrefix' => $this->routePrefix(),
             'seasonLabel' => $this->formatSeasonLabel($competition['seasonName'] ?? $this->seasonLabel()), 'standings' => $competition['standings'],
             'standingsGroups' => $competition['standingsGroups'] ?? [],
+            'liveMatches' => $competition['liveMatches'] ?? [],
+            'otherMatches' => $competition['otherMatches'] ?? [],
             'upcomingFixtures' => $competition['upcomingFixtures'],
             'upcomingFixturesByDate' => collect($competition['upcomingFixtures'])->groupBy('dateLabel'),
             'recentResults' => $competition['recentResults'],

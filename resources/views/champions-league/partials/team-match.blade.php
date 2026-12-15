@@ -7,6 +7,6 @@
         <span>–</span>
         @if($match['awayEmblemUrl'])<img src="{{ $match['awayEmblemUrl'] }}" alt="" onerror="this.remove()">@endif
         <span @if($match['awayTeamId'] === $teamId) class="font-weight-bold" @endif>{{ $match['awayTeam'] }}</span>
-        <span class="cl-team-score">@if($match['isFinished']){{ $match['homeScore'] ?? '–' }}–{{ $match['awayScore'] ?? '–' }}@else{{ $match['statusLabel'] }}@endif</span>
+        <span class="cl-team-score">@if(in_array($match['status'] ?? '', ['inprogress', 'in_progress', 'live'], true))<span style="color:#176b46">Pågår</span> @if($match['homeScore'] !== null && $match['awayScore'] !== null)<strong>{{ $match['homeScore'] }}–{{ $match['awayScore'] }}</strong>@endif @elseif($match['isFinished']){{ $match['homeScore'] ?? '–' }}–{{ $match['awayScore'] ?? '–' }}@else{{ $match['statusLabel'] }}@endif</span>
     </div>
 </article>

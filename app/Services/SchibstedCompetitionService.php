@@ -40,6 +40,9 @@ abstract class SchibstedCompetitionService
             $cached['usingStaleData'] = true;
             $cached['apiError'] = true;
         }
+        $cached['liveMatches'] = array_values(array_filter($cached['matches'] ?? [], fn ($match) => in_array($match['status'] ?? '', ['inprogress', 'in_progress', 'live'], true)));
+        $cached['otherMatches'] = array_values(array_filter($cached['matches'] ?? [], fn ($match) => in_array($match['status'] ?? '', ['abandoned', 'interrupted', 'postponed', 'cancelled', 'canceled'], true)));
+        $cached['upcomingFixtures'] = array_values(array_filter($cached['upcomingFixtures'] ?? [], fn ($match) => ! in_array($match['status'] ?? '', ['inprogress', 'in_progress', 'live', 'abandoned', 'interrupted', 'postponed', 'cancelled', 'canceled'], true)));
         return $cached;
     }
 
@@ -230,7 +233,7 @@ abstract class SchibstedCompetitionService
                 && $match['startsAt']->betweenIncluded($resultsStart, $now);
         }));
         $fixtures = array_values(array_filter($matches, function (array $match) use ($now, $fixturesEnd) {
-            return !$match['isFinished']
+            return !$match['isFinished'] && ! in_array($match['status'] ?? '', ['inprogress', 'in_progress', 'live', 'abandoned', 'interrupted', 'postponed', 'cancelled', 'canceled'], true)
                 && $match['startsAt']
                 && $match['startsAt']->betweenIncluded($now, $fixturesEnd);
         }));
@@ -246,6 +249,8 @@ abstract class SchibstedCompetitionService
             'generatedAt' => $now,
             'resultsPeriod' => ['start' => $resultsStart, 'end' => $now->copy()],
             'fixturesPeriod' => ['start' => $now->copy(), 'end' => $fixturesEnd],
+            'printLiveMatches' => $competition['liveMatches'] ?? [],
+            'printOtherMatches' => $competition['otherMatches'] ?? [],
             'printResults' => $results,
             'printFixtures' => $fixtures,
         ]);
@@ -369,7 +374,7 @@ abstract class SchibstedCompetitionService
         $matches = $this->normalizeMatches($events, $participants);
 
         $upcoming = array_values(array_filter($matches, function (array $match) {
-            return !$match['isFinished'] && (!$match['startsAt'] || $match['startsAt']->greaterThanOrEqualTo(now(self::TIMEZONE)->startOfDay()));
+            return !$match['isFinished'] && ! in_array($match['status'] ?? '', ['inprogress', 'in_progress', 'live', 'abandoned', 'interrupted', 'postponed', 'cancelled', 'canceled'], true) && (!$match['startsAt'] || $match['startsAt']->greaterThanOrEqualTo(now(self::TIMEZONE)->startOfDay()));
         }));
 
         $results = array_values(array_filter($matches, function (array $match) {
@@ -394,6 +399,8 @@ abstract class SchibstedCompetitionService
             'standingsGroups' => $standingsGroups,
             'teams' => $this->normalizeTeams($participants),
             'matches' => $matches,
+            'liveMatches' => array_values(array_filter($matches, fn ($match) => in_array($match['status'], ['inprogress', 'in_progress', 'live'], true))),
+            'otherMatches' => array_values(array_filter($matches, fn ($match) => in_array($match['status'], ['abandoned', 'interrupted', 'postponed', 'cancelled', 'canceled'], true))),
             'upcomingFixtures' => array_slice($upcoming, 0, self::UPCOMING_LIMIT),
             'recentResults' => array_slice($results, 0, self::RESULTS_LIMIT),
             'lastUpdated' => $this->findLastUpdated($schedule, $standings),
@@ -561,8 +568,8 @@ abstract class SchibstedCompetitionService
                 'awayEmblemUrl' => $this->teamEmblem($participants, $awayId),
                 'homeEmblemType' => $this->teamEmblemType($participants, $homeId),
                 'awayEmblemType' => $this->teamEmblemType($participants, $awayId),
-                'homeScore' => $isFinished ? $this->scoreFor($event, $homeId) : null,
-                'awayScore' => $isFinished ? $this->scoreFor($event, $awayId) : null,
+                'homeScore' => ($isFinished || in_array($statusType, ['inprogress', 'in_progress', 'live'], true)) ? $this->scoreFor($event, $homeId) : null,
+                'awayScore' => ($isFinished || in_array($statusType, ['inprogress', 'in_progress', 'live'], true)) ? $this->scoreFor($event, $awayId) : null,
                 'homeAggregateScore' => $this->resultValue($event, $homeId, 'aggregateScore'),
                 'awayAggregateScore' => $this->resultValue($event, $awayId, 'aggregateScore'),
                 'homeOvertimeScore' => $this->resultValue($event, $homeId, 'overtimeScore'),
@@ -786,7 +793,7 @@ abstract class SchibstedCompetitionService
 
     private function statusLabel(string $statusType, string $statusSubtype): string
     {
-        $status = $statusSubtype ?: $statusType;
+        $status = in_array($statusType, ['inprogress', 'in_progress', 'live', 'abandoned', 'interrupted', 'postponed', 'cancelled', 'canceled'], true) ? $statusType : ($statusSubtype ?: $statusType);
 
         $labels = [
             'finished' => 'Ferdig',
@@ -797,6 +804,7 @@ abstract class SchibstedCompetitionService
             'canceled' => 'Avlyst',
             'delayed' => 'Forsinket',
             'interrupted' => 'Avbrutt',
+            'abandoned' => 'Avbrutt',
             'live' => 'Pågår',
             'inprogress' => 'Pågår',
             'in_progress' => 'Pågår',
@@ -985,6 +993,8 @@ abstract class SchibstedCompetitionService
             'standings' => [],
             'teams' => [],
             'matches' => [],
+            'liveMatches' => [],
+            'otherMatches' => [],
             'upcomingFixtures' => [],
             'recentResults' => [],
             'lastUpdated' => null,

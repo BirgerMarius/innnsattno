@@ -40,10 +40,10 @@ class EliteserienServiceTest extends TestCase
             $this->assertSame(1, $data['standings'][0]['goalDifference']);
             $this->assertCount(12, $data['upcomingFixtures']);
             $this->assertCount(12, $data['recentResults']);
-            $this->assertSame('14.07.2026', $data['upcomingFixtures'][0]['dateLabel']);
-            $this->assertSame('12:00', $data['upcomingFixtures'][0]['timeLabel']);
-            $this->assertSame('Utsatt', $data['upcomingFixtures'][0]['statusLabel']);
-            $this->assertNull($data['upcomingFixtures'][0]['homeScore']);
+            $this->assertSame('14.07.2026', $data['otherMatches'][0]['dateLabel']);
+            $this->assertSame('12:00', $data['otherMatches'][0]['timeLabel']);
+            $this->assertSame('Utsatt', $data['otherMatches'][0]['statusLabel']);
+            $this->assertNull($data['otherMatches'][0]['homeScore']);
             $this->assertNull($data['recentResults'][0]['homeScore']);
             $this->assertSame('14.07.2026 12:00', $data['lastUpdated']->format('d.m.Y H:i'));
         } finally {
