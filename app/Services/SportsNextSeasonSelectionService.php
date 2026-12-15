@@ -58,6 +58,11 @@ class SportsNextSeasonSelectionService
     public function upsert(string $key, array $values): void
     {
         if (! Schema::hasTable('sportsnext_season_selections')) return;
-        DB::table('sportsnext_season_selections')->updateOrInsert(['competition_key' => $key], $values + ['updated_at' => now(), 'created_at' => now()]);
+        DB::table('sportsnext_season_selections')->insertOrIgnore([
+            'competition_key' => $key,
+            'automatic_enabled' => (bool) config('services.schibsted_sports.competitions.'.$key.'.automatic_default', false),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('sportsnext_season_selections')->where('competition_key', $key)->update($values + ['updated_at' => now()]);
     }
 }

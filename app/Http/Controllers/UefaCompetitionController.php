@@ -16,6 +16,8 @@ abstract class UefaCompetitionController extends Controller
 
     abstract protected function routePrefix(): string;
 
+    protected function isCup(): bool { return false; }
+
     public function index()
     {
         $competition = $this->competitionService->getCompetitionData();
@@ -98,6 +100,7 @@ abstract class UefaCompetitionController extends Controller
             'teamRoute' => $this->routePrefix().'.team',
             'teamPrintRoute' => $this->routePrefix().'.team.print',
             'competitionUrl' => '/'.$this->prison().'/'.$this->routePrefix(),
+            'isCup' => $this->isCup(),
         ];
     }
 

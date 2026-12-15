@@ -73,7 +73,7 @@ class SportsNextSeasonControlService
         $oldSchedule = $this->get('/tournaments/seasons/'.$oldId.'/schedule');
         if (! $this->complete($oldSchedule)) return 'Gammelt kampoppsett har gjenstående eller uavklarte kamper.';
         $newSchedule = $this->get('/tournaments/seasons/'.$candidate['id'].'/schedule');
-        $newStandings = $this->get('/tournaments/seasons/'.$candidate['id'].'/standings');
+        $newStandings = ($definition['requires_standings'] ?? true) ? $this->get('/tournaments/seasons/'.$candidate['id'].'/standings') : ['standings' => []];
         if (! is_array($newSchedule['events'] ?? null) || count($newSchedule['events']) === 0 || ! is_array($newSchedule['participants'] ?? null) || ! is_array($newStandings['standings'] ?? null)) return 'Ny sesong mangler validerte, relevante kamp- eller tabelldata.';
         return null;
     }

@@ -43,10 +43,10 @@
     <section class="cl-hero p-3 p-md-4 mb-3">
         <div class="d-flex flex-wrap align-items-start justify-content-between">
             <div><div class="cl-title-row mb-2"><h1 class="h2 mb-0">{{ $competitionName }}</h1></div>
-                <p class="lead mb-2">Sesongen {{ $seasonLabel }} · tabell, kamper og sluttspill hentet fra VG/Schibsted sitt sports-API.</p>
+                <p class="lead mb-2">Sesongen {{ $seasonLabel }} · {{ $isCup ? 'kamper og sluttspill' : 'tabell, kamper og sluttspill' }} hentet fra VG/Schibsted sitt sports-API.</p>
                 @if($lastUpdated)<p class="cl-muted mb-0">Sist oppdatert: {{ $lastUpdated->format('d.m.Y H:i') }}</p>@endif
             </div>
-            <a href="{{ route($printRoute) }}" class="btn btn-success mt-2 mt-md-0"><i class="far fa-print" aria-hidden="true"></i> Skriv ut oversikt</a>
+            <a href="{{ $isCup ? $competitionUrl.'/utskrift' : route($printRoute) }}" class="btn btn-success mt-2 mt-md-0"><i class="far fa-print" aria-hidden="true"></i> Skriv ut oversikt</a>
         </div>
         @if(!$apiConfigured)<p class="cl-empty mt-3">{{ $competitionName }}-sesongen er ikke koblet til en sikker Schibsted-sesong-ID ennå.</p>
         @elseif($apiError && !$usingStaleData)<p class="cl-empty mt-3">Vi klarer ikke hente oppdaterte {{ $competitionName }}-data akkurat nå. Prøv igjen senere.</p>
@@ -55,7 +55,7 @@
 
     @include('football.partials.tv-matches-box', ['tvBoxContext' => 'uefa-overview'])
 
-    <section class="cl-section p-3 p-md-4 mb-3">
+    @if(!$isCup)<section class="cl-section p-3 p-md-4 mb-3">
         <h2 class="h4 mb-1">Tabell / ligafase</h2>
         <p class="cl-muted mb-3">{{ $standingsGroups[0]['stageName'] ?? 'Samlet ligatabell' }}</p>
         <p class="cl-team-help"><strong>Se alle kampene til et lag:</strong> Trykk på et lagnavn i tabellen for å se lagets kamper.</p>
@@ -64,7 +64,7 @@
         @foreach($standings as $team)<tr><td>{{ $team['rank'] ?? '-' }}</td><td><span class="cl-team"><a class="cl-team-link" href="{{ route($teamRoute, $team['teamId']) }}">@if($team['emblemUrl'])<img class="cl-emblem" src="{{ $team['emblemUrl'] }}" alt="{{ $team['teamName'] }}" onerror="this.remove()">@endif<span>{{ $team['teamName'] }}</span></a></span></td><td class="text-center">{{ $team['played'] ?? '-' }}</td><td class="text-center">{{ $team['wins'] ?? '-' }}</td><td class="text-center">{{ $team['draws'] ?? '-' }}</td><td class="text-center">{{ $team['losses'] ?? '-' }}</td><td class="text-center">{{ $team['goalsFor'] ?? '-' }}-{{ $team['goalsAgainst'] ?? '-' }}</td><td class="text-center">{{ $team['goalDifference'] ?? '-' }}</td><td class="text-center font-weight-bold">{{ $team['points'] ?? '-' }}</td></tr>@endforeach
         </tbody></table></div>
         @else <p class="cl-empty">Tabellen er ikke publisert i datagrunnlaget ennå.</p>@endif
-    </section>
+    </section>@endif
 
     <div class="row"><div class="col-lg-6 mb-3"><section class="cl-section p-3 p-md-4 h-100"><h2 class="h4 mb-1">Kommende kamper</h2><p class="cl-phase mb-3">{{ $showingLeaguePhase ? 'Ligafase' : 'Aktuell fase' }}</p>
         @forelse($upcomingFixturesByDate as $date => $matches)<h3 class="h6 mt-3 mb-2">{{ $date }}</h3>@foreach($matches as $match)<div class="cl-match"><div class="cl-match-row"><div><div class="cl-status">{{ $match['timeLabel'] }}@if($match['round']) · {{ $match['round'] }}@endif</div><div class="cl-match-teams"><span class="cl-match-team">@if($match['homeEmblemUrl'])<img class="cl-match-emblem" src="{{ $match['homeEmblemUrl'] }}" alt="" onerror="this.remove()">@endif{{ $match['homeTeam'] }}</span><span class="cl-match-team">@if($match['awayEmblemUrl'])<img class="cl-match-emblem" src="{{ $match['awayEmblemUrl'] }}" alt="" onerror="this.remove()">@endif{{ $match['awayTeam'] }}</span></div></div><div class="cl-status text-right">{{ $match['statusLabel'] }}</div></div></div>@endforeach

@@ -266,6 +266,8 @@ Route::get('/premier-league/lag/{teamId}', [PremierLeagueController::class, 'tea
 Route::get('/premier-league/lag/{teamId}/utskrift', [PremierLeagueController::class, 'teamPrint'])->whereNumber('teamId')->middleware('throttle:football-team-pages')->name('premier-league.team.print');
 
 Route::prefix('{prison}')->where(['prison' => $prisonRoutePattern])->name('prison.')->group(function () {
+    Route::get('/carabao-cup', [\App\Http\Controllers\CarabaoCupController::class, 'index'])->name('carabao-cup.index');
+    Route::get('/carabao-cup/utskrift', [\App\Http\Controllers\CarabaoCupController::class, 'print'])->name('carabao-cup.print');
     Route::get('/handball-em', [\App\Http\Controllers\HandballEuroController::class, 'index'])->name('handball-euro');
     Route::get('/handball-em/kamper-pa-tv/utskrift', [\App\Http\Controllers\HandballEuroController::class, 'tvPrint'])->name('handball-euro.tv-print');
     Route::get('/handball-em/program-og-tabeller/utskrift', [\App\Http\Controllers\HandballEuroController::class, 'programPrint'])->name('handball-euro.program-print');

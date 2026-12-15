@@ -186,7 +186,7 @@ class OtherExternalDataMonitoringTest extends TestCase
         });
         $this->artisan('external-data:warm')->expectsOutput('Forhåndshenting fullført.')->assertExitCode(0);
         $this->assertSame(69, DB::table('external_data_checks')->where('service', 'tv-guide-vg')->count());
-        $this->assertSame(11, DB::table('external_data_checks')->where('service', 'sportsnext')->where('failure_count', 0)->count());
+        $this->assertSame(12, DB::table('external_data_checks')->where('service', 'sportsnext')->where('failure_count', 0)->count());
     }
 
     public function test_warm_command_for_one_prison_fills_its_tv_window_without_refreshing_shared_data(): void

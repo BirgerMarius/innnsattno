@@ -370,6 +370,8 @@ $isEvenWeek = $weekNumber % 2 === 0;
             ⚽ Premier League {{ $sportsNextSeasonLabels['premier_league'] }}
         </a>
 
+        <a href="/{{ $prison['slug'] }}/carabao-cup" class="btn btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--football" role="button">⚽ Carabao Cup</a>
+
         <a href="/{{ $prison['slug'] }}/eliteserien" class="btn btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--football" role="button">
             ⚽ Eliteserien {{ $sportsNextSeasonLabels['eliteserien'] }}
         </a>

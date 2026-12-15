@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\ChampionsLeagueService;
+use App\Services\CarabaoCupService;
 use App\Services\BundesligaService;
 use App\Services\ConferenceLeagueService;
 use App\Services\EliteserienService;
@@ -67,7 +68,7 @@ class WarmExternalData extends Command
 
             return self::SUCCESS;
         }
-        foreach ([PremierLeagueService::class, EliteserienService::class, ObosLigaenService::class, LaLigaService::class, BundesligaService::class, ChampionsLeagueService::class, EuropaLeagueService::class, ConferenceLeagueService::class, NationsLeagueService::class] as $class) {
+        foreach ([PremierLeagueService::class, EliteserienService::class, ObosLigaenService::class, LaLigaService::class, BundesligaService::class, ChampionsLeagueService::class, EuropaLeagueService::class, ConferenceLeagueService::class, NationsLeagueService::class, CarabaoCupService::class] as $class) {
             $service = app($class);
             $ok = $service->refreshCompetitionData();
             $data = $service->getCompetitionData();

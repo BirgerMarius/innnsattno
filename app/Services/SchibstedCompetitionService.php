@@ -16,6 +16,8 @@ abstract class SchibstedCompetitionService
     private const UPCOMING_LIMIT = 12;
     private const RESULTS_LIMIT = 12;
 
+    protected function requiresStandings(): bool { return true; }
+
     public function __construct(private ?ExternalDataFailureNotifier $notifier = null)
     {
     }
@@ -54,9 +56,10 @@ abstract class SchibstedCompetitionService
             return false;
         }
         $cached = Cache::get($this->lastGoodCacheKey($seasonId));
+        $coverageLabel = $this->competitionLogName().($this->requiresStandings() ? ' – kamper og tabell' : ' – kamper');
         try {
             $schedule = $this->fetchSeasonEndpoint($seasonId, 'schedule', true);
-            $standings = $this->fetchSeasonEndpoint($seasonId, 'standings', true);
+            $standings = $this->requiresStandings() ? $this->fetchSeasonEndpoint($seasonId, 'standings', true) : ['standings' => []];
             if (! is_array($schedule['events'] ?? null) || ! is_array($standings['standings'] ?? null)) {
                 throw new UnexpectedValueException('SportsNext mangler kamp- eller tabelldata.');
             }
@@ -68,11 +71,11 @@ abstract class SchibstedCompetitionService
             $data['sourceFetchedAt'] = now()->toIso8601String();
             Cache::forever($this->lastGoodCacheKey($seasonId), $data);
             ($this->notifier ?? app(ExternalDataFailureNotifier::class))->reportSuccess('sportsnext-competition', $this->cachePrefix());
-            app(ExternalDataMonitor::class)->checked('sportsnext', $key, 'football', $this->competitionLogName().' – kamper og tabell', true, true, true);
+            app(ExternalDataMonitor::class)->checked('sportsnext', $key, 'football', $coverageLabel, true, true, true);
             return true;
         } catch (Throwable $exception) {
             $this->logApiFailure($exception);
-            app(ExternalDataMonitor::class)->checked('sportsnext', $key, 'football', $this->competitionLogName().' – kamper og tabell', true, false, is_array($cached), $exception->getMessage());
+            app(ExternalDataMonitor::class)->checked('sportsnext', $key, 'football', $coverageLabel, true, false, is_array($cached), $exception->getMessage());
             if (is_array($cached)) {
                 $cached['apiError'] = true;
                 $cached['usingStaleData'] = true;

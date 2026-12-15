@@ -170,7 +170,7 @@ class WeeklyFootballTvTest extends TestCase
             ->assertSee('West Ham')->assertSee('Brann')->assertSee('Real Madrid')->assertSee('Norge')
             ->assertDontSee('Bayern')->assertDontSee('Roma')->assertDontSee('Brugge')->assertDontSee('Brasil')->assertDontSee('Milan')
             ->assertDontSee('Barcelona')
-            ->assertSee('Utskriften viser TV-sendte kamper fra Eliteserien, Premier League, Nations League og Champions League i valgt uke.')
+            ->assertSee('Utskriften viser TV-sendte kamper fra Eliteserien, Premier League, Nations League, Champions League og Carabao Cup i valgt uke.')
             ->assertDontSee('Utskriften viser alle identifiserbare fotballkamper i TV-guiden i valgt uke, uavhengig av liga eller turnering.')
             ->assertSee('data-weekly-football-print', false)
             ->assertSee('/ringerike/ukens-fotball-pa-tv/utskrift?uke=denne&amp;utvalg=standard', false);
@@ -218,7 +218,7 @@ class WeeklyFootballTvTest extends TestCase
     public function test_selection_links_preserve_week_and_print_selection(): void
     {
         foreach ([
-            ['standard', 'Standard', 'Utskriften viser TV-sendte kamper fra Eliteserien, Premier League, Nations League og Champions League i valgt uke.'],
+            ['standard', 'Standard', 'Utskriften viser TV-sendte kamper fra Eliteserien, Premier League, Nations League, Champions League og Carabao Cup i valgt uke.'],
             ['utvidet', 'Utvidet', 'Utskriften viser alle identifiserbare fotballkamper i TV-guiden i valgt uke, uavhengig av liga eller turnering.'],
         ] as [$selection, $selectionLabel, $selectionText]) {
             $this->get("/ringerike/ukens-fotball-pa-tv?uke=neste&utvalg={$selection}")->assertOk()
@@ -493,6 +493,93 @@ class WeeklyFootballTvTest extends TestCase
             $this->get($route.'?visning=repriser')->assertOk()
                 ->assertSee('Vises direkte')->assertSee('Reprise')
                 ->assertDontSee('Ikke startet')->assertDontSee('Sluttresultat 3–1');
+        }
+    }
+
+    public function test_carabao_cup_appears_in_weekly_pages_and_print_without_sportsnext(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-14 12:00', 'Europe/Oslo'));
+        $listing = $this->listing('Carabao Cup: Manchester City – Bradford', '', '2026-12-15T19:55:00Z', 901);
+        $listing['id'] = 901;
+        $replay = array_merge($this->listing('EFL Cup', 'Reprisehjem - Repriseborte', '2026-12-15T22:00:00Z', 902), ['isRerun' => true]);
+        $studio = $this->listing('Carabao Cup', 'Studio - Høydepunkter', '2026-12-15T18:00:00Z', 903);
+        Http::fake(['tvguide.vg.no/*' => Http::response([['channel' => ['name' => 'TV3+', 'slug' => 'tv3-plus'], 'listings' => [$listing, $listing, $replay, $studio]]]), '*' => Http::response([], 404)]);
+        $this->warmTv(Carbon::parse('2026-12-14', 'Europe/Oslo'), 8, 'ilseng');
+        foreach (['', '/utskrift'] as $suffix) {
+            $response = $this->get('/ilseng/ukens-fotball-pa-tv'.$suffix.'?utvalg=standard&visning=repriser')->assertOk()
+                ->assertSee('Manchester City')->assertSee('Bradford')->assertSee('20.55')->assertSee('Carabao Cup')
+                ->assertSee('Reprisehjem')->assertSee('Reprise')->assertDontSee('Høydepunkter');
+            $this->assertCount(2, $response->viewData('weeklyFootball')['matches']);
+        }
+    }
+
+    public function test_cup_aliases_require_english_evidence_for_ambiguous_league_cup(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-14 12:00', 'Europe/Oslo'));
+        $listings = [];
+        foreach (['Carabao Cup', 'EFL Cup', 'English League Cup', 'Den engelske ligacupen'] as $index => $title) {
+            $listings[] = $this->listing($title, 'Lag '.$index.' - Motstander '.$index, '2026-12-15T1'.$index.':00:00Z', 1000 + $index);
+        }
+        $english = $this->listing('League Cup', 'English Home - English Away', '2026-12-15T17:00:00Z', 1005);
+        $english['tournament'] = ['id' => 39, 'countryCode' => '_gb-eng'];
+        $scottish = $this->listing('League Cup', 'Scottish Home - Scottish Away', '2026-12-15T18:00:00Z', 1006);
+        $scottish['tournament'] = ['id' => 64, 'countryCode' => '_gb-sct'];
+        Http::fake(['tvguide.vg.no/*' => Http::response([['channel' => ['name' => 'TV3+', 'slug' => 'tv3-plus'], 'listings' => array_merge($listings, [$english, $scottish])]]), '*' => Http::response([], 404)]);
+        $this->warmTv(Carbon::parse('2026-12-14', 'Europe/Oslo'), 8, 'ilseng');
+        $response = $this->get('/ilseng/ukens-fotball-pa-tv')->assertOk()->assertSee('English Home')->assertDontSee('Scottish Home');
+        $this->assertCount(5, $response->viewData('weeklyFootball')['matches']);
+    }
+
+    public function test_verified_vg_manchester_city_bradford_broadcast_in_both_views_and_weeks(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-07 12:00', 'Europe/Oslo'));
+        $listing = [
+            'id' => 508018977,
+            'title' => ['id' => 668402, 'type' => 'sportsTitle', 'slug' => 'carabao-cup', 'title' => 'Carabao Cup'],
+            'sportsEvent' => ['id' => 801076, 'name' => 'Manchester City - Bradford'],
+            'startsAt' => '2026-12-15T19:55:00Z', 'isLive' => true, 'isRerun' => false,
+        ];
+        Http::fake(['tvguide.vg.no/*' => Http::response([['channel' => ['name' => 'TV3+', 'slug' => 'tv3-plus'], 'listings' => [$listing]]]), '*' => Http::response([], 404)]);
+        foreach (['ringerike', 'ilseng'] as $prison) {
+            $this->warmTv(Carbon::parse('2026-12-14', 'Europe/Oslo'), 8, $prison);
+            foreach (['2026-12-07' => 'neste', '2026-12-14' => 'denne'] as $now => $week) {
+                Carbon::setTestNow(Carbon::parse($now.' 12:00', 'Europe/Oslo'));
+                foreach (['standard', 'utvidet'] as $selection) {
+                    foreach (['', '/utskrift'] as $suffix) {
+                        $this->get('/'.$prison.'/ukens-fotball-pa-tv'.$suffix.'?uke='.$week.'&utvalg='.$selection)
+                            ->assertOk()->assertSee('Manchester City')->assertSee('Bradford')->assertSee('20.55')->assertSee('TV3+');
+                    }
+                }
+            }
+            Carbon::setTestNow(Carbon::parse('2026-12-07 12:00', 'Europe/Oslo'));
+        }
+    }
+
+    public function test_cup_uses_each_prisons_channels_and_both_weeks_in_page_and_print(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-14 12:00', 'Europe/Oslo'));
+        Http::fake(function ($request) {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+            $date = $query['date'] ?? '';
+            if (! in_array($date, ['2026-12-15', '2026-12-22'], true)) return Http::response([]);
+            $start = $date.'T19:55:00Z';
+            return Http::response([
+                ['channel' => ['name' => 'NRK1', 'slug' => 'nrk1'], 'listings' => [$this->listing('Carabao Cup', 'Felles hjem - Felles borte', $start, 2001)]],
+                ['channel' => ['name' => 'TV3+', 'slug' => 'tv3-plus'], 'listings' => [$this->listing('EFL Cup', 'TV3 hjem - TV3 borte', $start, 2002)]],
+            ]);
+        });
+        foreach (['ringerike', 'ilseng', 'kongsvinger'] as $prison) {
+            $this->warmTv(Carbon::parse('2026-12-14', 'Europe/Oslo'), 15, $prison);
+            foreach (['denne', 'neste'] as $week) {
+                foreach (['standard', 'utvidet'] as $selection) {
+                    foreach (['', '/utskrift'] as $suffix) {
+                        $response = $this->get('/'.$prison.'/ukens-fotball-pa-tv'.$suffix.'?uke='.$week.'&utvalg='.$selection)
+                            ->assertOk()->assertSee('Felles hjem');
+                        if ($prison === 'kongsvinger') $response->assertDontSee('TV3 hjem');
+                        else $response->assertSee('TV3 hjem');
+                    }
+                }
+            }
         }
     }
 

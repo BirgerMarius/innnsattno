@@ -13,6 +13,7 @@ class WeeklyFootballTvController extends Controller
         'Eliteserien',
         'Champions League',
         'Nations League',
+        'Carabao Cup',
     ];
 
     public function index(Request $request, TvGuideService $tvGuideService, WeeklyFootballTeamLogoService $teamLogos)
@@ -65,7 +66,7 @@ class WeeklyFootballTvController extends Controller
             ? 'Oversikten viser ukens fotballkamper på TV-kanalene som er tilgjengelige ved Kongsvinger fengsel. Velg denne eller neste uke, og åpne plakaten for utskrift.'
             : ($showAll
                 ? 'Utskriften viser alle identifiserbare fotballkamper i TV-guiden i valgt uke, uavhengig av liga eller turnering.'
-                : 'Utskriften viser TV-sendte kamper fra Eliteserien, Premier League, Nations League og Champions League i valgt uke.');
+                : 'Utskriften viser TV-sendte kamper fra Eliteserien, Premier League, Nations League, Champions League og Carabao Cup i valgt uke.');
         $statusUpdates = array_filter(array_merge(
             array_column($weeklyFootball['matches'], 'sportsNextUpdatedAt'),
             array_column($weeklyFootball['mondayNightMatches'], 'sportsNextUpdatedAt'),

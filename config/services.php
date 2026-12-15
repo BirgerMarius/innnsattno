@@ -78,6 +78,8 @@ return [
         'conference_league_season_id' => env('SCHIBSTED_CONFERENCE_LEAGUE_SEASON_ID', 9171),
         'nations_league_tournament_id' => env('SCHIBSTED_NATIONS_LEAGUE_TOURNAMENT_ID', 187),
         'nations_league_season_id' => env('SCHIBSTED_NATIONS_LEAGUE_SEASON_ID', 8889),
+        'carabao_cup_tournament_id' => env('SCHIBSTED_CARABAO_CUP_TOURNAMENT_ID', 39),
+        'carabao_cup_season_id' => env('SCHIBSTED_CARABAO_CUP_SEASON_ID', 9140),
         'catalog_path' => env('SCHIBSTED_FOOTBALL_CATALOG_PATH', storage_path('app/reference/schibsted-football-tournaments.json')),
         'known_season_ids' => [
             7767,
@@ -90,6 +92,7 @@ return [
             9170,
             9171,
             8889,
+            9140,
         ],
         // A selection in the database overrides these defaults. The scheduler
         // never writes environment variables or this versioned configuration.
@@ -107,6 +110,7 @@ return [
             'conference_league' => ['name' => 'Conference League', 'tournament_id' => 469, 'season_config' => 'conference_league_season_id', 'automatic_supported' => false],
             // A multi-year season must never be inferred from a temporary gap.
             'nations_league' => ['name' => 'UEFA Nations League', 'tournament_id' => 187, 'season_config' => 'nations_league_season_id', 'automatic_supported' => false],
+            'carabao_cup' => ['name' => 'Carabao Cup', 'tournament_id' => 39, 'season_config' => 'carabao_cup_season_id', 'automatic_supported' => true, 'automatic_default' => true, 'requires_standings' => false],
         ],
     ],
 

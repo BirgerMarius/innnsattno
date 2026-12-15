@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\ChampionsLeagueService;
+use App\Services\CarabaoCupService;
 use App\Services\BundesligaService;
 use App\Services\ConferenceLeagueService;
 use App\Services\EliteserienService;
@@ -29,8 +30,9 @@ class PrecacheFootballTeams extends Command
         EuropaLeagueService $europaLeague,
         ConferenceLeagueService $conferenceLeague,
         NationsLeagueService $nationsLeague,
+        CarabaoCupService $carabaoCup,
     ): int {
-        foreach ([$premierLeague, $eliteserien, $obosLigaen, $laLiga, $bundesliga, $championsLeague, $europaLeague, $conferenceLeague, $nationsLeague] as $service) {
+        foreach ([$premierLeague, $eliteserien, $obosLigaen, $laLiga, $bundesliga, $championsLeague, $europaLeague, $conferenceLeague, $nationsLeague, $carabaoCup] as $service) {
             $service->refreshCompetitionData();
             $data = $service->getCompetitionData();
             $this->line($service->competitionNameForCache().': '.count($data['teams'] ?? []).' lag');

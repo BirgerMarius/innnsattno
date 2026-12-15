@@ -59,6 +59,33 @@ class SportsNextSeasonControlTest extends TestCase
         $row = $selection->row('test', 1); $this->assertFalse((bool) $row->automatic_enabled); $this->assertSame(2, (int) $row->blocked_candidate_season_id);
     }
 
+    public function test_cup_switches_automatically_without_standings_after_both_safe_observations(): void
+    {
+        config()->set('services.schibsted_sports.competitions.test.automatic_default', true);
+        config()->set('services.schibsted_sports.competitions.test.requires_standings', false);
+        $this->observeCandidate();
+        $this->assertTrue((bool) app(SportsNextSeasonSelectionService::class)->row('test', 1)->automatic_enabled);
+        Carbon::setTestNow('2027-06-21 13:00:00 Europe/Oslo');
+        app(SportsNextSeasonControlService::class)->check('test');
+        $this->assertSame(2, app(SportsNextSeasonSelectionService::class)->effectiveSeasonId('test', 1));
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), '/standings'));
+        app(SportsNextSeasonSelectionService::class)->select('test', 1, 'rollback', 'test', true);
+        app(SportsNextSeasonSelectionService::class)->upsert('test', ['status' => 'Manuell kontroll']);
+        $this->assertFalse((bool) app(SportsNextSeasonSelectionService::class)->row('test', 1)->automatic_enabled);
+    }
+
+    public function test_cup_never_switches_with_unresolved_old_fixture(): void
+    {
+        config()->set('services.schibsted_sports.competitions.test.automatic_default', true);
+        config()->set('services.schibsted_sports.competitions.test.requires_standings', false);
+        $this->fakeCatalog('2027-05-30', [['status' => ['type' => 'postponed']]]);
+        app(SportsNextSeasonControlService::class)->check('test');
+        Carbon::setTestNow('2027-06-21 13:00:00 Europe/Oslo');
+        app(SportsNextSeasonControlService::class)->check('test');
+        $this->assertSame(1, app(SportsNextSeasonSelectionService::class)->effectiveSeasonId('test', 1));
+        $this->assertSame('Avventer', app(SportsNextSeasonSelectionService::class)->row('test', 1)->status);
+    }
+
     private function observeCandidate(): void { $this->fakeCatalog('2027-05-30'); app(SportsNextSeasonControlService::class)->check('test'); }
     private function fakeCatalog(string $end, array $oldEvents = null): void
     {

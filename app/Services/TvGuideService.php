@@ -34,6 +34,7 @@ class TvGuideService
         'europa-league' => ['label' => 'Europa League', 'title' => 'UEFA Europa League'],
         'conference-league' => ['label' => 'Conference League', 'title' => 'UEFA Conference League'],
         'nations-league' => ['label' => 'Nations League', 'title' => 'UEFA Nations League', 'allow_scheduled' => true, 'calendar_week' => true],
+        'carabao-cup' => ['label' => 'Carabao Cup', 'title' => 'Carabao Cup'],
     ];
 
     /**
@@ -59,6 +60,10 @@ class TvGuideService
         'Serie A' => 'Serie A',
         'Serie A Enilive' => 'Serie A',
         'OBOS-ligaen' => 'OBOS-ligaen',
+        'Carabao Cup' => 'Carabao Cup',
+        'EFL Cup' => 'Carabao Cup',
+        'English League Cup' => 'Carabao Cup',
+        'Den engelske ligacupen' => 'Carabao Cup',
     ];
 
     /**
@@ -72,11 +77,13 @@ class TvGuideService
         572756 => 'Nations League', // UEFA Nations League
         36804 => 'La Liga', // LaLiga EA Sports
         78710 => 'OBOS-ligaen',
+        668402 => 'Carabao Cup', // VG Carabao Cup, verified 2026-12-15
     ];
 
     private const WEEKLY_FOOTBALL_SLUGS = [
         'la-liga' => 'La Liga',
         'obos-ligaen-1' => 'OBOS-ligaen',
+        'carabao-cup' => 'Carabao Cup',
     ];
 
     /**
@@ -630,6 +637,9 @@ class TvGuideService
 
     private function isCompetitionBroadcast(mixed $listing, array $definition): bool
     {
+        if (($definition['label'] ?? null) === 'Carabao Cup') {
+            return $this->weeklyFootballCompetition($listing) === 'Carabao Cup';
+        }
         return is_array($listing)
             && data_get($listing, 'title.type') === 'sportsTitle'
             && data_get($listing, 'title.title') === $definition['title'];
@@ -652,8 +662,20 @@ class TvGuideService
         }
 
         $title = (string) data_get($listing, 'title.title', '');
+        // SportsNext also uses «League Cup» for Scotland. Require an explicit
+        // English country marker or the verified tournament ID for this alias.
+        if (strcasecmp($title, 'League Cup') === 0
+            && ((int) data_get($listing, 'tournament.id') === 39
+                || (int) data_get($listing, 'sportsEvent.tournament.id') === 39
+                || in_array(data_get($listing, 'tournament.countryCode', data_get($listing, 'title.countryCode')), ['_gb-eng', 'eng'], true))) {
+            return 'Carabao Cup';
+        }
         if (isset(self::WEEKLY_FOOTBALL_TITLES[$title])) {
             return self::WEEKLY_FOOTBALL_TITLES[$title];
+        }
+
+        if (preg_match('/^(?:Carabao Cup|EFL Cup|English League Cup|Den engelske ligacupen):\s+.+$/iu', $title)) {
+            return 'Carabao Cup';
         }
 
         // The guide has no sport field on a listing. For the extended view we
@@ -674,7 +696,13 @@ class TvGuideService
     {
         $name = trim((string) data_get($listing, 'sportsEvent.name', ''));
         if ($name === '' || strcasecmp($name, trim((string) data_get($listing, 'title.title', ''))) === 0) {
-            return trim((string) data_get($listing, 'matchIdentity.name', ''));
+            $identity = trim((string) data_get($listing, 'matchIdentity.name', ''));
+            if ($identity !== '') return $identity;
+            $title = trim((string) data_get($listing, 'title.title', ''));
+            if (preg_match('/^(?:Carabao Cup|EFL Cup|English League Cup|Den engelske ligacupen):\s+(.+)$/iu', $title, $matches)) {
+                return trim($matches[1]);
+            }
+            return '';
         }
         return $name;
     }
@@ -804,6 +832,7 @@ class TvGuideService
     {
         $sources = [
             'Premier League' => ['prefix' => 'premier_league', 'season' => 'premier_league_season_id'],
+            'Carabao Cup' => ['prefix' => 'carabao_cup', 'season' => 'carabao_cup_season_id'],
             'Eliteserien' => ['prefix' => 'eliteserien', 'season' => 'eliteserien_season_id'],
             'OBOS-ligaen' => ['prefix' => 'obos_ligaen', 'season' => 'obos_ligaen_season_id'],
             'La Liga' => ['prefix' => 'la_liga', 'season' => 'la_liga_season_id'],
@@ -1028,6 +1057,7 @@ class TvGuideService
             'OBOS-ligaen' => 'obos_ligaen', 'La Liga' => 'la_liga', 'Bundesliga' => 'bundesliga',
             'Champions League' => 'champions_league', 'Europa League' => 'europa_league',
             'Conference League' => 'conference_league', 'Nations League' => 'nations_league',
+            'Carabao Cup' => 'carabao_cup',
         ];
         foreach ($schedule as &$channel) {
             $slug = (string) data_get($channel, 'channel.slug', '');

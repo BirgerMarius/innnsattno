@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\ChampionsLeagueService;
+use App\Services\CarabaoCupService;
 use App\Services\BundesligaService;
 use App\Services\ConferenceLeagueService;
 use App\Services\EliteserienService;
@@ -117,7 +118,7 @@ class RefreshExternalData extends Command
     private function refreshCommon(array &$rows): bool
     {
         $ok = true;
-        foreach ([PremierLeagueService::class, EliteserienService::class, ObosLigaenService::class, LaLigaService::class, BundesligaService::class, ChampionsLeagueService::class, EuropaLeagueService::class, ConferenceLeagueService::class, NationsLeagueService::class] as $class) {
+        foreach ([PremierLeagueService::class, EliteserienService::class, ObosLigaenService::class, LaLigaService::class, BundesligaService::class, ChampionsLeagueService::class, EuropaLeagueService::class, ConferenceLeagueService::class, NationsLeagueService::class, CarabaoCupService::class] as $class) {
             $service = app($class);
             $result = $this->attempt($rows, 'Felles', 'Fotball: '.$service->competitionKey(), fn () => $service->refreshCompetitionData());
             $ok = $result && $ok;
@@ -245,7 +246,7 @@ class RefreshExternalData extends Command
     private function refreshFootball(): void
     {
         $checks = DB::table('external_data_checks')->where('service', 'sportsnext')->get()->keyBy('coverage_key');
-        foreach ([PremierLeagueService::class, EliteserienService::class, ObosLigaenService::class, LaLigaService::class, BundesligaService::class, ChampionsLeagueService::class, EuropaLeagueService::class, ConferenceLeagueService::class, NationsLeagueService::class] as $class) {
+        foreach ([PremierLeagueService::class, EliteserienService::class, ObosLigaenService::class, LaLigaService::class, BundesligaService::class, ChampionsLeagueService::class, EuropaLeagueService::class, ConferenceLeagueService::class, NationsLeagueService::class, CarabaoCupService::class] as $class) {
             $service = app($class);
             $key = $service->competitionKey();
             $row = $checks[$key] ?? null;

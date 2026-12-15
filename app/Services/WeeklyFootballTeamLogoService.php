@@ -44,6 +44,7 @@ class WeeklyFootballTeamLogoService
         private EuropaLeagueService $europaLeague,
         private ConferenceLeagueService $conferenceLeague,
         private NationsLeagueService $nationsLeague,
+        private CarabaoCupService $carabaoCup,
     ) {
     }
 
@@ -133,6 +134,7 @@ class WeeklyFootballTeamLogoService
             'Europa League' => $this->europaLeague,
             'Conference League' => $this->conferenceLeague,
             'Nations League' => $this->nationsLeague,
+            'Carabao Cup' => $this->carabaoCup,
             default => null,
         };
     }

@@ -36,6 +36,22 @@ GET /tournaments/19
 GET /tournaments/19/seasons
 ```
 
+SportsNext-katalogen (`/tournaments?sport=football`) og sesongendepunktet
+bekreftet 15. desember 2026 at engelsk EFL Cup har turnerings-ID 39 og
+sesong-ID 9140 («Ligacupen 2026/2027»). Katalogen har også en skotsk
+turnering kalt «League Cup»; navnet alene identifiserer derfor ikke den
+engelske turneringen. Cupen oppdateres gjennom den felles SportsNext-tjenesten;
+tom tabell er normal når kampoppsettet inneholder kamper. Automatisk
+sesongbytte er aktivert for nye cupoppføringer og følger samme konservative
+kontroller som øvrige turneringer. Manuell avstenging og tilbakeføring bevares.
+Kjør `php artisan external-data:warm` for å hente
+kampdata første gang etter deploy; ordinær scheduler oppdaterer deretter cachen.
+
+VG TV-guide bekreftet 15. desember 2026 TV3+ sin direktesending Manchester City –
+Bradford kl. 20.55 norsk tid (listing 508018977, sportsTitle 668402,
+slug `carabao-cup`). SportsNext oppgir kampstart kl. 21.00. TV-oversikten
+bruker sendestarten og krever ikke kampdata fra SportsNext.
+
 Schedule-responsen inneholder 104 events og disse toppnivafeltene:
 
 - `events`
