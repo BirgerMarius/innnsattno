@@ -74,7 +74,7 @@ class HandballEuroService
             if ($stage === 'final' && $start->format('Y-m-d H:i') === '2026-12-20 18:30') $start->setTime(18, 0);
             $status = data_get($event, 'status.type');
             $score = null;
-            if (in_array($status, ['finished', 'live'], true) && isset($event['results'][$ids[0]]['runningScore'], $event['results'][$ids[1]]['runningScore'])) {
+            if (in_array($status, ['finished', 'live', 'inProgress'], true) && isset($event['results'][$ids[0]]['runningScore'], $event['results'][$ids[1]]['runningScore'])) {
                 $score = $event['results'][$ids[0]]['runningScore'].'–'.$event['results'][$ids[1]]['runningScore'];
             }
             $phase = data_get($event, 'tournament.stageName') ?: match ($stage) { 'final' => 'Finale', '3rdPlaceFinal' => 'Bronsefinale', 'semifinal' => 'Semifinale', default => 'Sluttspill' };

@@ -31,10 +31,13 @@ class HandballEuroController extends Controller
         $weekOffset = $request->query('uke') === 'neste' ? 1 : 0;
         $weekStart = $now->copy()->startOfWeek()->addWeeks($weekOffset);
         $weekEnd = $weekStart->copy()->endOfWeek();
-        $upcoming = collect($data['matches'])->filter(fn ($match) => $match['start']->gte($now) && ! in_array($match['status'], ['finished', 'live'], true))->values();
-        $results = collect($data['matches'])->filter(fn ($match) => $match['score'] !== null)->sortByDesc(fn ($match) => $match['start']->timestamp)->values();
-        $nextNorway = $upcoming->first(fn ($match) => $match['home'] === 'Norge' || $match['away'] === 'Norge');
-        $tvMatches = $upcoming->filter(fn ($match) => $match['channels'] !== [] && $match['start']->betweenIncluded($weekStart, $weekEnd))->values();
-        return view('handball-euro.'.$view, compact('prison', 'channels', 'data', 'upcoming', 'results', 'nextNorway', 'tvMatches', 'weekOffset', 'weekStart', 'weekEnd'));
+        $live = collect($data['matches'])->filter(fn ($match) => in_array($match['status'], ['inProgress', 'live'], true))->values();
+        $upcoming = collect($data['matches'])->filter(fn ($match) => $match['start']->gte($now) && $match['status'] === 'notStarted')->values();
+        $results = collect($data['matches'])->filter(fn ($match) => $match['status'] === 'finished' && $match['score'] !== null)->sortByDesc(fn ($match) => $match['start']->timestamp)->values();
+        $isNorway = fn ($match) => ($match['home'] === 'Norge' && $match['away'] !== 'Lag ikke avklart') || ($match['away'] === 'Norge' && $match['home'] !== 'Lag ikke avklart');
+        $liveNorway = $live->first($isNorway);
+        $nextNorway = $liveNorway ?? $upcoming->first($isNorway);
+        $tvMatches = collect($data['matches'])->filter(fn ($match) => $match['channels'] !== [] && $match['start']->betweenIncluded($weekStart, $weekEnd))->values();
+        return view('handball-euro.'.$view, compact('prison', 'channels', 'data', 'live', 'upcoming', 'results', 'nextNorway', 'liveNorway', 'tvMatches', 'weekOffset', 'weekStart', 'weekEnd'));
     }
 }

@@ -135,4 +135,35 @@ class HandballEuroTest extends TestCase
         $this->assertFalse(app(HandballEuroService::class)->refresh('schedule'));
         $this->get('/ringerike/handball-em')->assertOk()->assertSee('Siste oppdatering feilet')->assertSee('30–22')->assertSee('Danmark');
     }
+
+    public function test_norway_match_before_during_pause_and_after_the_match(): void
+    {
+        $schedule = $this->schedule();
+        $this->fakeTv();
+        Http::fake();
+        foreach (['ringerike', 'ilseng', 'kongsvinger'] as $prison) {
+            $schedule['events'][0]['tournament']['stageName'] = 'Hovedrunde gruppe I';
+            Carbon::setTestNow(Carbon::parse('2026-12-06 19:59', 'Europe/Oslo'));
+            $schedule['events'][0]['status'] = ['type' => 'notStarted'];
+            Cache::forever('handball-euro-2026.schedule', ['data' => $schedule]);
+            $this->get('/'.$prison.'/handball-em')->assertOk()->assertSee('Norges neste kamp')->assertSee('06.12. 20.00')->assertSee('Hovedrunde gruppe I');
+
+            Carbon::setTestNow(Carbon::parse('2026-12-06 20:48', 'Europe/Oslo'));
+            foreach (['period1', 'pauseAfterPeriod1', 'period2'] as $period) {
+                $schedule['events'][0]['status'] = ['type' => 'inProgress', 'period' => ['name' => $period]];
+                Cache::forever('handball-euro-2026.schedule', ['data' => $schedule]);
+                $this->get('/'.$prison.'/handball-em')->assertOk()->assertSee('Norge spiller nå')->assertSee('30–22')->assertSee('Sveits');
+                $this->get('/'.$prison.'/handball-em/program-og-tabeller/utskrift')->assertOk()->assertSee('Pågående kamper')->assertSee('30–22');
+                $this->get('/'.$prison.'/handball-em/kamper-pa-tv/utskrift')->assertOk()->assertSee('Sveits');
+            }
+            $schedule['events'][0]['status'] = ['type' => 'finished'];
+            Cache::forever('handball-euro-2026.schedule', ['data' => $schedule]);
+            $this->get('/'.$prison.'/handball-em')->assertOk()->assertSee('Norges neste kamp')->assertSee('Nord-Makedonia')->assertDontSee('Norge spiller nå')->assertSee('30–22');
+            unset($schedule['events'][1]);
+            Cache::forever('handball-euro-2026.schedule', ['data' => $schedule]);
+            $this->get('/'.$prison.'/handball-em')->assertOk()->assertSee('Ingen kommende kamp for Norge er avklart.');
+            $schedule = $this->schedule();
+        }
+        Http::assertNothingSent();
+    }
 }
