@@ -77,12 +77,12 @@ class HandballEuroService
             if (in_array($status, ['finished', 'live', 'inProgress'], true) && isset($event['results'][$ids[0]]['runningScore'], $event['results'][$ids[1]]['runningScore'])) {
                 $score = $event['results'][$ids[0]]['runningScore'].'–'.$event['results'][$ids[1]]['runningScore'];
             }
-            $phase = data_get($event, 'tournament.stageName') ?: match ($stage) { 'final' => 'Finale', '3rdPlaceFinal' => 'Bronsefinale', 'semifinal' => 'Semifinale', default => 'Sluttspill' };
+            $phase = $this->phase($event['tournament'] ?? []);
             $matches[] = ['id' => $event['id'], 'start' => $start, 'home' => $teams[0], 'away' => $teams[1], 'phase' => $phase, 'score' => $score, 'status' => $status, 'channels' => []];
         }
         // EHF's schedule includes these matches before SportsNext publishes them.
         if ($matches !== []) {
-            foreach ([['5. plass', '2026-12-18 15:00'], ['Semifinale', '2026-12-18 17:45'], ['Semifinale', '2026-12-18 20:30']] as [$phase, $time]) {
+            foreach ([['Kamp om 5. plass', '2026-12-18 15:00'], ['Semifinale', '2026-12-18 17:45'], ['Semifinale', '2026-12-18 20:30']] as [$phase, $time]) {
                 $date = Carbon::parse($time, 'Europe/Oslo');
                 $exists = collect($matches)->contains(fn ($match) => $match['start']->isSameDay($date) && abs($match['start']->diffInMinutes($date, false)) <= 30 && ! str_contains(mb_strtolower($match['phase']), 'hovedrunde'));
                 if (! $exists) $matches[] = ['id' => 'ehf-'.$time, 'start' => $date, 'home' => 'Lag ikke avklart', 'away' => 'Lag ikke avklart', 'phase' => $phase, 'score' => null, 'status' => 'notStarted', 'channels' => []];
@@ -101,6 +101,33 @@ class HandballEuroService
             if ($rows !== []) $groups[] = ['name' => $group['stageName'] ?? 'Gruppe '.$group['groupName'], 'rows' => $rows];
         }
         return ['matches' => $matches, 'groups' => $groups, 'scheduleUpdated' => $schedule['updated'] ?? null, 'standingsUpdated' => $standing['updated'] ?? null, 'failed' => Cache::get(self::KEY.'failed.schedule', false) || Cache::get(self::KEY.'failed.standings', false)];
+    }
+
+    private function phase(array $tournament): string
+    {
+        $stage = $tournament['stage'] ?? null;
+        $name = $tournament['stageName'] ?? '';
+        $specific = match ($stage) {
+            '5thPlaceFinal' => 'Kamp om 5. plass',
+            'quarterfinal' => 'Kvartfinale',
+            'semifinal' => 'Semifinale',
+            '3rdPlaceFinal' => 'Bronsefinale',
+            'final' => 'Finale',
+            default => null,
+        };
+        if ($specific !== null) return $specific;
+
+        $label = trim((string) preg_replace('/^.*,\s*/u', '', $name));
+        $translated = match (mb_strtolower($label)) {
+            'placement match for 5th' => 'Kamp om 5. plass',
+            'quarterfinal' => 'Kvartfinale',
+            'semifinal' => 'Semifinale',
+            'third place match' => 'Bronsefinale',
+            'final' => 'Finale',
+            'knockout stage' => 'Sluttspill',
+            default => null,
+        };
+        return $translated ?? (($tournament['phaseType'] ?? null) === 'cup' ? 'Sluttspill' : ($name ?: 'Sluttspill'));
     }
 
     private function team(array $team): string

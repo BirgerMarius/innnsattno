@@ -113,6 +113,38 @@ class HandballEuroTest extends TestCase
         }
     }
 
+    public function test_playoff_rounds_use_specific_stage_and_are_shown_in_pages_and_program_prints(): void
+    {
+        $schedule = $this->schedule(true);
+        $schedule['events'] = [];
+        $rounds = [
+            ['5thPlaceFinal', 'Placement Match for 5th', 'Kamp om 5. plass'],
+            ['quarterfinal', 'Quarterfinal', 'Kvartfinale'],
+            ['semifinal', 'Knockout Stage', 'Semifinale'],
+            ['3rdPlaceFinal', 'Knockout Stage', 'Bronsefinale'],
+            ['final', 'Knockout Stage', 'Finale'],
+            ['unknown', 'Knockout Stage', 'Sluttspill'],
+            [null, 'Third Place Match', 'Bronsefinale'],
+        ];
+        foreach ($rounds as $index => [$stage, $name, $expected]) {
+            $schedule['events'][] = ['id' => 100 + $index, 'startDate' => '2026-12-07T12:00:00Z', 'participantIds' => ['1', '2'], 'status' => ['type' => $index === 3 ? 'finished' : 'notStarted'], 'results' => ['1' => ['runningScore' => 30], '2' => ['runningScore' => 22]], 'tournament' => ['phaseType' => 'cup', 'stage' => $stage, 'stageName' => 'European Championship Women 2026, '.$name]];
+        }
+        Cache::forever('handball-euro-2026.schedule', ['data' => $schedule]);
+        $this->fakeTv();
+        Http::fake();
+        foreach (['ringerike', 'ilseng', 'kongsvinger'] as $prison) {
+            $matches = collect(app(HandballEuroService::class)->data($prison, app(TvGuideService::class))['matches']);
+            foreach ($rounds as $index => [$_stage, $_name, $expected]) {
+                $this->assertSame($expected, $matches->firstWhere('id', 100 + $index)['phase']);
+            }
+            foreach (['handball-em', 'handball-em/program-og-tabeller/utskrift'] as $path) {
+                $response = $this->get('/'.$prison.'/'.$path)->assertOk()->assertSee('30–22')->assertDontSee('Knockout Stage');
+                foreach (array_unique(array_column($rounds, 2)) as $label) $response->assertSee($label);
+            }
+        }
+        Http::assertNothingSent();
+    }
+
     public function test_refresh_replaces_placeholders_and_results_and_failure_retains_last_good_data(): void
     {
         $resolved = false;
