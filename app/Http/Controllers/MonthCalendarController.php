@@ -10,10 +10,11 @@ class MonthCalendarController extends Controller
     private const PERIOD_CURRENT_MONTH = 'current_month';
     private const PERIOD_REST_OF_YEAR = 'rest_of_year';
 
-    public function index()
+    public function index(Request $request)
     {
         return view('calendar.index', [
-            'defaultPeriod' => self::PERIOD_CURRENT_MONTH,
+            'defaultPeriod' => in_array($request->query('periode'), [self::PERIOD_CURRENT_MONTH, self::PERIOD_REST_OF_YEAR], true)
+                ? $request->query('periode') : self::PERIOD_CURRENT_MONTH,
         ]);
     }
 
@@ -38,6 +39,7 @@ class MonthCalendarController extends Controller
 
         return view('calendar.print', [
             'months' => $months,
+            'period' => $validated['periode'],
         ]);
     }
 

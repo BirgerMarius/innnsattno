@@ -319,6 +319,10 @@ faktiske cacheoppsett; dette må kontrolleres på serveren.
 
 ## Søkemotorer og utskrift
 
+Månedskalenderen skriver ut enten inneværende måned eller resten av året.
+Utskriftsdialogen åpnes automatisk, og når den lukkes etter utskrift eller
+avbrytelse, går brukeren tilbake til valgsiden med fengsel og periode bevart.
+
 HTML-utskriftsruter svarer med `X-Robots-Tag: noindex, follow`. De står ikke i
 `robots.txt`, fordi søkemotorer må kunne hente en side for å oppdage `noindex`.
 Dette påvirker ikke Fangenytt-PDF-er eller vanlige innholdssider.

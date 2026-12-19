@@ -35,7 +35,7 @@ class MonthCalendarTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Juli 2026')
             ->assertDontSee('August 2026')
-            ->assertSee('Skriv ut kalender')
+            ->assertDontSee('Skriv ut kalender')
             ->assertSee('Generert fra Innsatt.no');
     }
 
@@ -99,5 +99,31 @@ class MonthCalendarTest extends TestCase
         $response
             ->assertRedirect('/manedskalender')
             ->assertSessionHasErrors('periode');
+    }
+
+    public function test_print_flow_preserves_prison_and_period_for_both_choices(): void
+    {
+        foreach (['ringerike', 'ilseng', 'kongsvinger'] as $prison) {
+            foreach (['current_month', 'rest_of_year'] as $period) {
+                $source = '/manedskalender?prison='.$prison.'&periode='.$period;
+                $this->get($source)->assertOk()
+                    ->assertSee('name="prison" value="'.$prison.'"', false)
+                    ->assertSee('value="'.$period.'" checked', false);
+
+                $this->get('/manedskalender/utskrift?'.http_build_query([
+                    'prison' => $prison, 'periode' => $period, 'return_to' => $source,
+                ]))->assertOk()
+                    ->assertSee('const returnUrl = '.json_encode($source, JSON_UNESCAPED_SLASHES).';', false)
+                    ->assertSee("window.addEventListener('beforeprint'", false)
+                    ->assertSee("window.addEventListener('afterprint'", false)
+                    ->assertSee('if (!printStarted || returned) return;', false)
+                    ->assertSee('window.location.replace(returnUrl);', false)
+                    ->assertSee("window.addEventListener('load', () => { window.print(); }", false)
+                    ->assertDontSee('onclick="window.print()"', false);
+
+                $this->get('/manedskalender/utskrift?'.http_build_query(['prison' => $prison, 'periode' => $period]))
+                    ->assertOk()->assertSee('const returnUrl = "/manedskalender?periode='.$period.'&prison='.$prison.'";', false);
+            }
+        }
     }
 }

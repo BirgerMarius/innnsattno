@@ -41,4 +41,14 @@
 
     @include('partials.footer')
 </div>
+<script>
+    document.querySelector('.calendar-choice-form').addEventListener('submit', function () {
+        const returnInput = this.querySelector('input[name="return_to"]');
+        if (!returnInput) return;
+        const returnUrl = new URL(returnInput.value, window.location.origin);
+        returnUrl.searchParams.set('prison', this.elements.prison.value);
+        returnUrl.searchParams.set('periode', this.elements.periode.value);
+        returnInput.value = returnUrl.pathname + returnUrl.search + returnUrl.hash;
+    });
+</script>
 @endsection
