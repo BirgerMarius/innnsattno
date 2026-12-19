@@ -593,6 +593,10 @@
     overflow: hidden;
 }
 
+.trust-recommendation-card .podcast-recommendation-card__label {
+    align-self: flex-start;
+}
+
 .podcast-recommendation-card__image {
     --podcast-cover-size: clamp(180px, 20vw, 240px);
     align-self: center;

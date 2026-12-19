@@ -87,6 +87,8 @@ class FrontPageController extends Controller
             'showFangenyttNewBadge' => $this->showFangenyttBadge($today),
             'showWeeklyFootballTvNewBadge' => $this->showNewBadge($today, config('weekly_football_tv.published_at')),
             'showPodcastRecommendation' => $this->showPodcastRecommendation($today),
+            'showTrustRecommendation' => $this->timedVisibility->isVisible('2027-01-04 00:00:00', 15, $today)
+                || (app()->environment('local') && request()->query('forhandsvis') === 'tillit'),
         ]);
     }
 

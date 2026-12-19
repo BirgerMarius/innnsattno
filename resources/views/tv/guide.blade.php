@@ -275,6 +275,20 @@ $isEvenWeek = $weekNumber % 2 === 0;
 @include('partials.header')
 
 <div class="front-page-actions">
+    @if ($showTrustRecommendation)
+        <article class="podcast-recommendation-card trust-recommendation-card" aria-labelledby="trust-recommendation-title">
+            <div class="podcast-recommendation-card__content">
+                <span class="podcast-recommendation-card__label">Anbefales</span>
+                <h2 id="trust-recommendation-title">Tillit er beredskap</h2>
+                <p class="podcast-recommendation-card__publisher">Av Bente Holm · RomForAlle</p>
+                <p>En god og tankevekkende artikkel om betydningen av tillit, trygghet og tilhørighet i møte med andre mennesker. Bente Holm setter ord på hvordan våre små, daglige handlinger kan bidra til å bygge gode relasjoner, motvirke utenforskap og styrke fellesskapet. Et viktig og relevant perspektiv også i kriminalomsorgen.</p>
+                <div class="podcast-recommendation-card__links">
+                    <a class="podcast-recommendation-card__link" href="https://benteholm.com/2026/12/19/tillit-er-beredskap/" target="_blank" rel="noopener noreferrer">Les artikkelen ↗</a>
+                </div>
+            </div>
+        </article>
+    @endif
+
     @if ($showPodcastRecommendation)
         <article class="podcast-recommendation-card" aria-labelledby="podcast-recommendation-title">
             <img class="podcast-recommendation-card__image"
