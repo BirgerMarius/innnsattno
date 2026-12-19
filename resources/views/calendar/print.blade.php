@@ -123,6 +123,10 @@
             margin-top: 1.5mm;
         }
 
+        .calendar-holiday .calendar-day-number {
+            color: #7a1f1f;
+        }
+
         .calendar-empty .calendar-day-number {
             display: none;
         }
@@ -165,7 +169,7 @@
 </head>
 <body>
     <div class="calendar-print-actions">
-        <a href="{{ $prisonUrl(route('calendar.index', ['periode' => $period])) }}">Tilbake til valgsiden</a>
+        <a href="{{ $prisonUrl(route('calendar.index', $returnParameters)) }}">Tilbake til valgsiden</a>
     </div>
 
     @foreach($months as $month)
@@ -191,7 +195,7 @@
                             <td class="calendar-week-number">{{ $week['number'] }}</td>
 
                             @foreach($week['days'] as $day)
-                                <td class="calendar-day {{ $day['isWeekend'] ? 'calendar-weekend' : '' }} {{ $day['number'] ? '' : 'calendar-empty' }}">
+                                <td class="calendar-day {{ $day['isWeekend'] ? 'calendar-weekend' : '' }} {{ $day['number'] ? '' : 'calendar-empty' }} {{ $day['number'] && ($day['isSunday'] || $day['holidayName']) ? 'calendar-holiday' : '' }}">
                                     <span class="calendar-day-number">{{ $day['number'] }}</span>
                                     @if($day['holidayName'])
                                         <span class="calendar-holiday-name">{{ $day['holidayName'] }}</span>
@@ -208,6 +212,6 @@
             </div>
         </section>
     @endforeach
-@include('partials.print-redirect', ['fallbackUrl' => $prisonUrl(route('calendar.index', ['periode' => $period], false))])
+@include('partials.print-redirect', ['fallbackUrl' => $prisonUrl(route('calendar.index', $returnParameters, false))])
 </body>
 </html>

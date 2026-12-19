@@ -319,7 +319,11 @@ faktiske cacheoppsett; dette må kontrolleres på serveren.
 
 ## Søkemotorer og utskrift
 
-Månedskalenderen skriver ut enten inneværende måned eller resten av året.
+Månedskalenderen skriver ut inneværende måned, resten av året eller en valgfri
+periode fra og med startmåneden til og med sluttmåneden. Valgfri periode kan
+gå over årsskiftet og omfatter år fra 1970 til 2099. Hver måned får egen side.
+Søndager og norske hellig- og høytidsdager er røde; bevegelige dager beregnes
+for hvert år, og sammenfallende merkedager vises begge to.
 Utskriftsdialogen åpnes automatisk, og når den lukkes etter utskrift eller
 avbrytelse, går brukeren tilbake til valgsiden med fengsel og periode bevart.
 
