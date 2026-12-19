@@ -77,6 +77,11 @@ class FrontPageController extends Controller
                 (int) config('nations_league_badge.duration_days', 7),
                 $today,
             ),
+            'promoteCalendar' => $this->timedVisibility->isVisible(
+                config('calendar_promotion.starts_at'),
+                (int) config('calendar_promotion.duration_days'),
+                $today,
+            ),
             'showActivitiesNewBadge' => $this->showActivitiesNewBadge($today),
             'showTidsfordrivNewBadge' => $this->showNewBadge($today, config('tidsfordriv.published_at')),
             'showFangenyttNewBadge' => $this->showFangenyttBadge($today),

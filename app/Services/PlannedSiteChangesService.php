@@ -117,11 +117,24 @@ class PlannedSiteChangesService
     private function timedVisibilityChanges(): array
     {
         return array_merge(
+            $this->calendarPlacementChanges(),
             $this->windowChanges(config('activities.published_at'), 14, 'Spillforslag', 'Nyhet-merket'),
             $this->windowChanges(config('weekly_football_tv.published_at'), 14, 'Fotball på TV', 'Nyhet-merket'),
             $this->windowChanges(config('podcast_recommendation.published_at'), 28, 'Anbefalt podkast', 'Anbefalingen'),
             $this->windowChanges(config('nations_league_badge.starts_at'), (int) config('nations_league_badge.duration_days', 7), 'Nations League', 'Nyhet-merket'),
         );
+    }
+
+    private function calendarPlacementChanges(): array
+    {
+        $window = $this->timedVisibility->window(config('calendar_promotion.starts_at'), (int) config('calendar_promotion.duration_days'));
+
+        return $window === null ? [] : [[
+            'date' => $window['ends_at'],
+            'title' => 'Kalenderknappen flyttes tilbake',
+            'description' => 'Månedskalenderen returnerer automatisk til sin vanlige plass i funksjonsoversikten.',
+            'type' => 'timed-visibility',
+        ]];
     }
 
     /** @return array<int, array{date: CarbonImmutable, title: string, description: string, type: string}> */

@@ -124,6 +124,18 @@ class PlannedSiteChangesServiceTest extends TestCase
         $this->assertSame(1, count(array_filter($dailyWords, fn (array $change) => $change['date']->toDateString() === '2026-10-25')));
     }
 
+    public function testCalendarReturnIsListedUntilTheOsloNewYear(): void
+    {
+        $service = app(PlannedSiteChangesService::class);
+        $before = $service->upcoming(Carbon::parse('2026-12-31 22:59:59', 'UTC'));
+        $after = $service->upcoming(Carbon::parse('2026-12-31 23:00:00', 'UTC'));
+        $calendar = array_values(array_filter($before, fn (array $change) => $change['title'] === 'Kalenderknappen flyttes tilbake'));
+
+        $this->assertCount(1, $calendar);
+        $this->assertSame('2027-01-01 00:00 Europe/Oslo', $calendar[0]['date']->format('Y-m-d H:i e'));
+        $this->assertNotContains('Kalenderknappen flyttes tilbake', array_column($after, 'title'));
+    }
+
     public function testItUsesTheSamePublicationWindowForVisibleElementsAndRemovesPassedEvents(): void
     {
         config(['activities.published_at' => '2026-10-25 09:00:00']);

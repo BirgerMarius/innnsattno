@@ -516,3 +516,7 @@ alternativ. Finn eksemplene «Question about your Google visibility» (25.11.202
 og «QSyXWwjFHDaWWWebdRN» (24.11.2026) og kontroller detaljene før sletting.
 Ingen eksisterende poster slettes automatisk. Endringen krever ingen migrering
 eller nye miljøvariabler; vanlig deploy via «innsatt»-menyen er tilstrekkelig.
+
+### Midlertidig plassering av kalenderknappen
+
+Månedskalenderen ligger øverst i den felles funksjonsoversikten fra 19. desember 2026 til 1. januar 2027 kl. 00.00 norsk tid. Deretter går den automatisk tilbake til sin vanlige plass. Tidsvinduet er definert i `config/calendar_promotion.php` og bruker `TimedVisibilityService`; tilbakeflyttingen vises også blant planlagte endringer i administrasjonen.

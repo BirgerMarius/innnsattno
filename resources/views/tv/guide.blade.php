@@ -352,6 +352,9 @@ $isEvenWeek = $weekNumber % 2 === 0;
 
     <section class="shared-actions" aria-label="Sport, tidsfordriv og utskrift">
         <div class="front-page-grid">
+        @if ($promoteCalendar)
+            @include('tv.calendar-button')
+        @endif
         <a href="{{ $prisonUrl(route('fangenytt.index')) }}" class="btn btn-lg btn-block front-page-btn front-page-btn--fangenytt front-page-btn--wide" role="button">
             <span class="front-page-btn-title"><i class="far fa-newspaper" aria-hidden="true"></i> Fangenytt @if($showFangenyttNewBadge)<span class="front-page-new-badge front-page-new-badge--fangenytt" aria-label="Ny utgave">Ny utgave</span>@endif</span>
             <small>Magasin for innsatte – klar til utskrift</small>
@@ -412,9 +415,9 @@ $isEvenWeek = $weekNumber % 2 === 0;
             </a>
         </div>
 
-        <a href="{{ $prisonUrl(route('calendar.index')) }}" class="btn btn-warning btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--wide" role="button">
-            <i class="far fa-calendar-alt"></i> Månedskalender – For utskrift
-        </a>
+        @unless ($promoteCalendar)
+            @include('tv.calendar-button')
+        @endunless
 
         <a href="{{ $prisonUrl(route('quiz.create')) }}" class="btn btn-lg btn-block front-page-btn front-page-btn--test" role="button">
             ❓ Lag en quiz

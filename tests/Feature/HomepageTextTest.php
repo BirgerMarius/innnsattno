@@ -105,6 +105,7 @@ class HomepageTextTest extends TestCase
 
     public function testHomepageMarksQuizAsUnderDevelopment(): void
     {
+        Carbon::setTestNow(Carbon::parse('2027-01-01 00:00:00', 'Europe/Oslo'));
         Cache::put(app(LocalNewsService::class)->cacheKey('ringerike'), [[
             'title' => 'Lokal sak for rekkefølgetest',
             'url' => 'https://www.ringblad.no/lokal-sak/s/5-45-600',
@@ -159,6 +160,36 @@ class HomepageTextTest extends TestCase
         $this->assertSame(0, preg_match('/href="\/ordjakt"[^>]*front-page-btn--wide/', $content));
         $this->assertSame(1, preg_match('/front-page-btn--wide" role="button">\s*<i class="far fa-calendar-alt">/s', $content));
         $this->assertSame(1, substr_count($content, 'Tidsfordriv'));
+    }
+
+    public function testCalendarPlacementChangesAtNewYearForEveryPrison(): void
+    {
+        try {
+            foreach (['2026-12-31 22:59:59 UTC' => true, '2026-12-31 23:00:00 UTC' => false, '2027-01-02 12:00:00 UTC' => false] as $time => $promoted) {
+                Carbon::setTestNow(Carbon::parse($time));
+                foreach (['ringerike', 'ilseng', 'kongsvinger'] as $prison) {
+                    $content = (string) $this->get('/'.$prison)->assertOk()->getContent();
+                    preg_match('/<section class="shared-actions".*?<\/section>/s', $content, $section);
+                    $this->assertNotEmpty($section);
+                    $html = $section[0];
+                    $this->assertSame(1, substr_count($html, 'Månedskalender – For utskrift'));
+                    $this->assertStringContainsString('href="'.route('calendar.index').'?prison='.$prison.'" class="btn btn-warning btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--wide" role="button"', $html);
+                    $labels = ['Fangenytt', 'Håndball-EM', 'Premier League', 'Carabao Cup', 'Eliteserien', 'OBOS-ligaen', 'La Liga', 'Bundesliga', 'Champions League', 'Europa League', 'Conference League', 'Nations League', 'Tidsfordriv', 'Lag en quiz', 'Lær noe nytt', 'Mat/oppskrifter'];
+                    if ($prison !== 'kongsvinger') {
+                        array_splice($labels, 1, 0, ['Fotball på TV']);
+                    }
+                    array_splice($labels, $promoted ? 0 : array_search('Lag en quiz', $labels), 0, ['Månedskalender – For utskrift']);
+                    $position = -1;
+                    foreach ($labels as $label) {
+                        $next = strpos($html, $label, $position + 1);
+                        $this->assertNotFalse($next, $prison.' '.$time.' '.$label);
+                        $position = $next;
+                    }
+                }
+            }
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function testHomepageShowsTheNationsLeagueNewBadgeOnlyDuringLaunchWeek(): void
