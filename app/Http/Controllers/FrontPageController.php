@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\ChangeHistoryService;
 use App\Services\FlagDayService;
+use App\Services\FangenyttBadgeService;
 use App\Services\FrontPageThemeResolver;
 use App\Services\NamedayService;
 use App\Services\LocalNewsService;
@@ -87,15 +88,14 @@ class FrontPageController extends Controller
             'showFangenyttNewBadge' => $this->showFangenyttBadge($today),
             'showWeeklyFootballTvNewBadge' => $this->showNewBadge($today, config('weekly_football_tv.published_at')),
             'showPodcastRecommendation' => $this->showPodcastRecommendation($today),
-            'showTrustRecommendation' => $this->timedVisibility->isVisible('2027-01-04 00:00:00', 15, $today)
+            'showTrustRecommendation' => $this->timedVisibility->isVisible(config('trust_recommendation.starts_at'), (int) config('trust_recommendation.duration_days'), $today)
                 || (app()->environment('local') && request()->query('forhandsvis') === 'tillit'),
         ]);
     }
 
     private function showFangenyttBadge(Carbon $now): bool
     {
-        $time = \App\FangenyttIssue::where('status', \App\FangenyttIssue::STATUS_PUBLISHED)->whereNotNull('published_locally_at')->max('published_locally_at');
-        return $this->timedVisibility->isVisible($time ? Carbon::parse($time, config('app.timezone'))->toIso8601String() : null, 7, $now);
+        return app(FangenyttBadgeService::class)->isVisible($now);
     }
 
     private function showActivitiesNewBadge(Carbon $now): bool
@@ -105,13 +105,13 @@ class FrontPageController extends Controller
 
     private function showNewBadge(Carbon $now, mixed $publishedAt): bool
     {
-        return $this->timedVisibility->isVisible($publishedAt, 14, $now);
+        return $this->timedVisibility->isVisible($publishedAt, (int) config('timed_visibility.new_badge_days'), $now);
     }
 
     private function showPodcastRecommendation(Carbon $now): bool
     {
         $publishedAt = config('podcast_recommendation.published_at');
 
-        return $this->timedVisibility->isVisible($publishedAt, 28, $now);
+        return $this->timedVisibility->isVisible($publishedAt, (int) config('timed_visibility.podcast_recommendation_days'), $now);
     }
 }

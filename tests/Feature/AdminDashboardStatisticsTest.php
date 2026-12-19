@@ -152,6 +152,14 @@ class AdminDashboardStatisticsTest extends TestCase
             ->assertSee('Grafisk tema endres');
     }
 
+    public function testDashboardListsRecommendationAndCalendarReturn(): void
+    {
+        Carbon::setTestNow('2026-12-19 12:00:00 Europe/Oslo');
+        $this->withSession(['admin_authenticated' => true])->get('/adm?planned_changes_display=all')
+            ->assertOk()
+            ->assertSeeInOrder(['01.01.2027', 'Kalenderknappen flyttes tilbake', '04.01.2027', 'Anbefalingen vises', 'Tillit er beredskap', '19.01.2027', 'Anbefalingen skjules', 'Tillit er beredskap']);
+    }
+
     public function testDashboardShowsOnlyTenPlannedChangesUntilExpanded(): void
     {
         Carbon::setTestNow('2026-09-08 12:00:00 Europe/Oslo');

@@ -13,6 +13,7 @@ class PlannedSiteChangesService
         private ClockChangeReminderService $clockChanges,
         private DailyWordService $dailyWords,
         private TimedVisibilityService $timedVisibility,
+        private FangenyttBadgeService $fangenyttBadge,
         private SportsNextSeasonSelectionService $seasons,
     ) {
     }
@@ -116,13 +117,17 @@ class PlannedSiteChangesService
      */
     private function timedVisibilityChanges(): array
     {
-        return array_merge(
+        $changes = array_merge(
             $this->calendarPlacementChanges(),
-            $this->windowChanges(config('activities.published_at'), 14, 'Spillforslag', 'Nyhet-merket'),
-            $this->windowChanges(config('weekly_football_tv.published_at'), 14, 'Fotball på TV', 'Nyhet-merket'),
-            $this->windowChanges(config('podcast_recommendation.published_at'), 28, 'Anbefalt podkast', 'Anbefalingen'),
-            $this->windowChanges(config('nations_league_badge.starts_at'), (int) config('nations_league_badge.duration_days', 7), 'Nations League', 'Nyhet-merket'),
+            $this->windowChanges($this->fangenyttBadge->startsAt(), FangenyttBadgeService::DURATION_DAYS, 'Fangenytt', 'Nyhet-merket'),
         );
+
+        foreach (config('planned_timed_elements', []) as $element) {
+            $days = (int) config($element['days_config']);
+            $changes = array_merge($changes, $this->windowChanges(config($element['start']), $days, $element['name'], $element['element']));
+        }
+
+        return $changes;
     }
 
     private function calendarPlacementChanges(): array

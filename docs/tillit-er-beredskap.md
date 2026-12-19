@@ -1,6 +1,6 @@
 # Anbefaling: Tillit er beredskap
 
-Forsidene for Ringerike, Ilseng og Kongsvinger viser anbefalingen fra 4. januar 2027 kl. 00.00 til 19. januar 2027 kl. 00.00, eksklusiv sluttidspunktet. Tidssonen er Europe/Oslo. Den bruker samme kort og datostyring som podkastanbefalingen.
+Forsidene for Ringerike, Ilseng og Kongsvinger viser anbefalingen fra 4. januar 2027 kl. 00.00 til 19. januar 2027 kl. 00.00, eksklusiv sluttidspunktet. Tidssonen er Europe/Oslo. Den bruker samme kort og datostyring som podkastanbefalingen. Start og varighet er definert i `config/trust_recommendation.php` og brukes både av forsiden og administrasjonens planlagte endringer.
 
 I lokalmiljø kan forslaget vurderes før perioden på `/ringerike?forhandsvis=tillit`, `/ilseng?forhandsvis=tillit` eller `/kongsvinger?forhandsvis=tillit`. Parameteren overstyrer ikke datostyringen utenfor Laravel-miljøet `local`.
 

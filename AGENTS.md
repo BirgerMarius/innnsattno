@@ -40,3 +40,14 @@ offentlig teaserdata, avdupliser flere innganger på normalisert artikkellenke,
 og bruk bare offentlig publiseringsdato ved sortering. Sørg for at cache, lås
 og driftskontroll inneholder fengselssluggen. Et fengsel må aldri vise en annen
 kildes reservecache.
+
+# Tidsstyrte synlige endringer
+
+Alle nye tidsstyrte, synlige endringer skal som del av implementeringen
+registreres automatisk under /adm → Automatikk → Planlagte endringer. Dette
+omfatter anbefalinger og informasjonskort, knapper og plasseringer,
+sesongfunksjoner, aktivering og deaktivering av innhold og andre datostyrte
+endringer. Visningslogikk og oversikt skal bruke samme kilde for datoer og
+vilkår, uten duplisering. Kontroller oversikten og relevante grenseverdier som
+fast akseptansekriterium, og legg til regresjonstester. Se
+`docs/planned-site-changes.md` for registrering og regelbaserte endringer.

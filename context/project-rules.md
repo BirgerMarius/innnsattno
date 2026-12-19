@@ -80,3 +80,13 @@ Bruk `app/Services/ExternalDataFailureNotifier.php` som standardmekanisme for re
 - Koble ikke notifieren blindt på alt: automatiske/systemkritiske produksjonsintegrasjoner varsles normalt; brukerutløste mindre kritiske tjenester vurderes ut fra signal/støy. Normale tomme resultater, bruker-/valideringsfeil og rene CLI-/diagnoseverktøy skal normalt ikke varsles som ekstern driftsfeil.
 
 Notifieren er felles driftsovervåking, mens tjenesten fortsatt har ansvar for kontrollert feil- og fallbackhåndtering.
+
+## Tidsstyrte synlige endringer
+
+Alle nye tidsstyrte, synlige endringer skal registreres automatisk under
+/adm → Automatikk → Planlagte endringer som del av implementeringen. Dette
+omfatter midlertidige anbefalinger og informasjonskort, knapper og plasseringer,
+sesongfunksjoner, aktivering og deaktivering og andre datostyrte endringer.
+Visning og oversikt skal bruke samme kilde for datoer og vilkår. Kontroll av
+oversikten og grenseverdiene er et fast akseptansekriterium; legg til relevante
+regresjonstester. Se `docs/planned-site-changes.md` for registreringsmåten.
