@@ -1,14 +1,26 @@
 # Undersøkelse av bønnetider ved årsskiftet 2026–2027
 
-Undersøkt 26. desember 2026. Dette er en undersøkelse, ikke en endring av kilde, metode eller varsling. Observasjoner av offentlige sider er øyeblikksbilder. Det lokale miljøet hadde ikke konfigurert Bønnetid-token og ga ikke tilgang til produksjonens cache, logger eller hendelsesdatabase.
+Undersøkt 26. desember 2026, med påfølgende resultater fra produksjonsserveren samme dag. Dette er en undersøkelse, ikke en endring av kilde, metode eller varsling. Observasjonene er øyeblikksbilder.
 
 ## Konklusjon og konsekvens
 
 Januar 2027 var utilgjengelig på de offentlige bønnetidssidene for alle tre fengslene: hver side viste «Bønnetider kunne ikke hentes akkurat nå» og ingen januardatoer. Desembersidene svarte HTTP 200 og inneholdt 31 datoer og fem klokkeslett per dato for hvert fengsel. Dette bekrefter visning, ikke at alle tidene er riktige, eller at dataene kom direkte fra kilden fremfor cache. Når januar blir inneværende måned, vil mangel på januarcache innebære at også dagens bønnetider og utskrift mangler. Manglende tilgang til neste måned rammer allerede planlegging og utskrift.
 
-**Årsaken til kildesvikten er ikke bekreftet.** De seks direkte forespørslene til Bønnetid for ID 146, 153 og 181 i desember 2026 og januar 2027 returnerte alle HTTP 403 med «Manglende autentiseringsinformasjon» uten token. Dette er en autentiseringsobservasjon fra undersøkelsesmiljøet, ikke bevis for at produksjonens token er feil, at leverandøren blokkerer produksjonen, eller at januar ikke er publisert. Det kan heller ikke utelukke endret API, ugyldig dato, mangelfull JSON eller parserfeil. At alle tre feiler samtidig er forenlig med en felles kilde-, autentiserings- eller publiseringsfeil, men skiller ikke mellom dem. 84 feilkontroller er antall kontroller per dato, ikke nødvendigvis 84 separate hendelser eller e-poster. «Siste vellykkede kildehenting: ukjent» gjelder den aktuelle dekningsraden, ikke nødvendigvis hele måneden eller tjenesten.
+**Produksjonskontrollen bekrefter at API-autentiseringen fungerer og at leverandøren returnerer tomme lister for januar 2027 for alle tre steds-ID-er. Årsaken til de tomme listene er ikke bekreftet.** Manglende publisering er en mulig forklaring, men kan ikke fastslås uten bekreftelse fra leverandøren. 84 feilkontroller er antall kontroller per dato, ikke nødvendigvis 84 separate hendelser eller e-poster. «Siste vellykkede kildehenting: ukjent» gjelder den aktuelle dekningsraden, ikke nødvendigvis hele måneden eller tjenesten.
 
-Neste undersøkelsessteg er en **autentisert, lesende** sammenligning fra samme nettverk og med samme konfigurasjon som produksjonen: registrer HTTP-status, responstype, antall rader og validerte datoer for desember og januar for hver ID, uten å skrive ut token eller rå hemmeligheter. Undersøk samtidig saniterte logger for `failure_kind`, status og payload-diagnostikk og de relevante dekningsradene. Spør IRN om publiseringshorisont, stedsnavn og eventuelle endringer dersom svarene ikke avklarer dette. Ikke bruk andres funnede API-nøkler. En 200 med tom liste er forskjellig fra 401/403, 404, 5xx, nettverksfeil og 200 med feil format; ingen av disse bør antas uten måling.
+## Produksjonskontroll 26. desember 2026
+
+Alle seks autentiserte API-kall fra produksjonsserveren returnerte HTTP 200. Følgende resultater er rapportert fra kontrollen:
+
+| Fengsel og steds-ID | Desember 2026 | Januar 2027 |
+|---|---|---|
+| Ringerike (146) | Alle 31 datoer, fem utfylte bønnefelt per dato | Tom liste |
+| Ilseng (181) | Alle 31 datoer, fem utfylte bønnefelt per dato | Tom liste |
+| Kongsvinger (153) | Alle 31 datoer, fem utfylte bønnefelt per dato | Tom liste |
+
+Både fresh- og stale-cache inneholdt komplette desemberdata for alle tre. Det fantes ingen cacheoppføringer for januar, og overvåkingsdatabasen bekreftet den manglende datadekningen. HTTP 200 og de komplette desemberresultatene bekrefter at autentisering og tilgang fungerte ved kontrollen. En tom liste er gyldig JSON, men avvises av den eksisterende tjenesten som manglende bønnetider. Kontrollen fastslår ikke hvorfor leverandøren returnerer tomme lister, eller om og når januar blir publisert.
+
+De tidligere, uautentiserte kallene fra undersøkelsesmiljøet returnerte HTTP 403 fordi token manglet der; disse svarene beskriver ikke produksjonens tilgang. Vi avventer foreløpig publisering og vurderer kontakt med leverandøren 28. desember dersom situasjonen fortsatt er uavklart.
 
 ## Eksisterende løsning
 
