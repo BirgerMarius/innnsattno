@@ -8,6 +8,12 @@ Databasen `/root/innsatt-clarity/history.sqlite3` er separat fra eksisterende st
 
 En gruppe uten rad er ukjent, ikke automatisk null. 1000 eller flere URL-trafikkrader avvises som mulig trunkering; ugyldig respons og manglende nødvendige felter avvises. Sist gyldige snapshot overskrives ikke. `attempts` viser status, også avbrutte kall som `started`. Kallene for prosjekt og URL behandles separat: én kan lykkes når den andre feiler. En ny kjøring samme lokale dag forsøker bare scopes som mangler gyldige data. Ingen automatisk retry; lås hindrer samtidige kjøringer. Maks ti registrerte forsøk per rullerende 24 timer håndheves lokalt før nettverkskall. Andre klienter kan bruke samme prosjektkvote, så Microsoft kan svare 429 tidligere; respekter dette og stopp andre kall. HTTP 401, 403 og 429 stanser også resten av kjøringen. Status og feilmeldinger inneholder ikke API-svar eller nøkler. Feil er synlig i systemd/journal; overvåk selv tjenestefeil og vedvarende manglende data.
 
+## Bekreftet produksjonsinstallasjon 28.12.2026
+
+Ifølge bekreftet produksjonskontroll er commit `7f0bc0e` deployet via ordinær deployprosedyre. API-tokenet ligger i `/root/innsatt-clarity/api-token` med eier `root:root` og modus `0600`. Scriptet kjøres fra den root-eide kopien `/usr/local/libexec/innsatt-clarity.py`; overstyringen `/etc/systemd/system/innsatt-clarity.service.d/10-exec.conf` setter `ExecStart` til `/usr/bin/python3 -I` med denne kopien.
+
+Manuell innhenting ble gjennomført med `0/SUCCESS`. Begge scopes, `project` og `url`, ble lagret med `valid_window_estimated`, og SQLite-databasen ble opprettet med modus `0600`. Timeren er bekreftet `enabled` og `active`. Første planlagte automatiske kjøring er 29.12.2026 kl. 00.05 Europe/Oslo; **den automatiske kjøringen er ennå ikke verifisert**. Evaluering planlegges etter 14 og 30 dager som beskrevet nedenfor.
+
 ## Installasjon på produksjonsserveren
 
 Kommandoene nedenfor utføres manuelt av administrator etter separat beslutning om produksjonsinstallasjon. De installerer kun denne innsamleren og endrer ikke eksisterende statistikkjobb. Sjekk først at korrekt, godkjent revisjon finnes på serveren; `git pull` er ikke inkludert. Opprett katalog og tokenfil:
@@ -25,16 +31,48 @@ Lim token inn i editoren, lagre og lukk. Ikke legg token i shellhistorikk, komma
 ```bash
 sudo install -o root -g root -m 0644 /home/forge/innsatt.no/innnsattno/deploy/systemd/innsatt-clarity.service /etc/systemd/system/innsatt-clarity.service
 sudo install -o root -g root -m 0644 /home/forge/innsatt.no/innnsattno/deploy/systemd/innsatt-clarity.timer /etc/systemd/system/innsatt-clarity.timer
+sudo install -d -o root -g root -m 0755 /usr/local/libexec /etc/systemd/system/innsatt-clarity.service.d
+sudo install -o root -g root -m 0644 /home/forge/innsatt.no/innnsattno/scripts/collect_clarity_statistics.py /usr/local/libexec/innsatt-clarity.py
+sudo tee /etc/systemd/system/innsatt-clarity.service.d/10-exec.conf >/dev/null <<'SYSTEMD'
+[Service]
+ExecStart=
+ExecStart=/usr/bin/python3 -I /usr/local/libexec/innsatt-clarity.py
+SYSTEMD
+sudo chown root:root /etc/systemd/system/innsatt-clarity.service.d/10-exec.conf
+sudo chmod 0644 /etc/systemd/system/innsatt-clarity.service.d/10-exec.conf
 sudo systemd-analyze verify /etc/systemd/system/innsatt-clarity.service /etc/systemd/system/innsatt-clarity.timer
 sudo systemctl daemon-reload
+sudo systemctl cat innsatt-clarity.service
 sudo systemctl start innsatt-clarity.service
 sudo systemctl status --no-pager innsatt-clarity.service
 sudo journalctl -u innsatt-clarity.service -n 30 --no-pager
+```
+
+Kontroller `0/SUCCESS` og at begge scopes er lagret før timeren aktiveres:
+
+```bash
+sudo sqlite3 -readonly /root/innsatt-clarity/history.sqlite3 'SELECT local_run_date, scope, collected_at_utc, quality FROM snapshots ORDER BY id DESC LIMIT 10;'
 sudo systemctl enable --now innsatt-clarity.timer
 sudo systemctl list-timers --all innsatt-clarity.timer
 ```
 
 Manuell test bruker faktiske API-kall og kvote. Ved første installasjon vil eventuell timerkjøring samme lokale dato gjenbruke eksisterende snapshots, og neste automatiske innhenting skjer neste lokale dag. Se etter `status=0/SUCCESS` og begge scopes i databasen før timeren aktiveres. I tilfelle feil, rett årsaken og start tjenesten manuelt på nytt; vellykket scope beholdes. Merk at en vellykket manuell test senere på dagen forskyver det dagens vindu og kan gi stor overlapp med neste vindu. Den lokale kvoten kjenner ikke kall utført utenfor innsamleren.
+
+## Oppdatering av innsamleren
+
+Tjenestens `ExecStart` bruker den root-eide kopien, ikke scriptet direkte fra repositoryet. **Ved hver fremtidig endring i innsamleren må scriptkopien oppdateres separat** etter ordinær deploy av den godkjente revisjonen; en vanlig deploy eller `git pull` oppdaterer ikke kopien automatisk. Kontroller først endringene og at ingen innsamling kjører. Oppdater deretter kopien atomisk:
+
+```bash
+sudo systemctl stop innsatt-clarity.timer
+sudo systemctl is-active innsatt-clarity.service
+sudo install -o root -g root -m 0644 /home/forge/innsatt.no/innnsattno/scripts/collect_clarity_statistics.py /usr/local/libexec/innsatt-clarity.py.new
+sudo mv -f /usr/local/libexec/innsatt-clarity.py.new /usr/local/libexec/innsatt-clarity.py
+sudo systemctl cat innsatt-clarity.service
+sudo systemctl start innsatt-clarity.timer
+sudo systemctl list-timers --all innsatt-clarity.timer
+```
+
+Fortsett ikke med kopieringen hvis `is-active` viser `active` eller `activating`; vent til tjenesten er ferdig og kontroller på nytt. `is-active` gir normalt en ikke-null avslutningskode når tjenesten er inaktiv. Manuell tjenestestart etter oppdatering er valgfri og bruker API-kvote hvis dagens scope mangler; eksisterende snapshots for samme lokale dato blir ikke hentet på nytt. Ved endring av systemd-enhetene eller overstyringen må disse også installeres separat, kontrolleres med `systemd-analyze verify` og lastes inn med `systemctl daemon-reload`. Kontroller at overstyringen fortsatt peker på kopien med `-I`.
 
 ## Driftskontroll og sikkerhetskopi
 
