@@ -89,6 +89,23 @@ egne sidekopier.
 
 ## Historikk – manuelle produksjonsendringer
 
+## 2026-12-28 – Ny signeringsnøkkel for Redis APT-kilde
+
+Siste vellykkede automatiske APT-status før rettelsen var 16.12.2026.
+Deretter feilet kontrollen med `NO_PUBKEY 1DAFBC586C45B649` fordi Redis
+hadde byttet GPG-signeringsnøkkel etter sikkerhetshendelsen i desember 2026.
+Redis beskriver hendelsen og nøkkelbyttet i sin [offisielle sikkerhetsmelding](https://redis.io/blog/security-incident-redis-development-systems-122026/).
+
+28.12.2026 ble den gamle nøkkelen erstattet i
+`/usr/share/keyrings/redis-archive-keyring.gpg`. Den nye nøkkelen ble hentet
+fra `https://packages.redis.io/keys/deb`, og fingeravtrykket ble verifisert:
+`7D18B3118601AE8E7164060C1DAFBC586C45B649`. Dette samsvarer med [Redis sin
+APT-dokumentasjon](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/apt/).
+
+APT Update ble deretter gjennomført uten advarsler og med exitkode 0, og
+vedlikeholdstjenesten fungerer igjen. Ingen pakker ble oppgradert, og Redis ble
+ikke restartet.
+
 ## 2026-12-01 – PHP-utvidelser og servervedlikehold
 
 ### Utførte endringer
