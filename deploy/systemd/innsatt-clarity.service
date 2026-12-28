@@ -1,0 +1,17 @@
+[Unit]
+Description=Hent aggregert Microsoft Clarity-statistikk
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+LoadCredential=api-token:/root/innsatt-clarity/api-token
+ExecStart=/usr/bin/python3 /home/forge/innsatt.no/innnsattno/scripts/collect_clarity_statistics.py
+TimeoutStartSec=90
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/root/innsatt-clarity

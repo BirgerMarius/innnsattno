@@ -1,0 +1,10 @@
+[Unit]
+Description=Daglig innhenting av Microsoft Clarity-statistikk
+
+[Timer]
+OnCalendar=*-*-* 00:05:00 Europe/Oslo
+Persistent=true
+Unit=innsatt-clarity.service
+
+[Install]
+WantedBy=timers.target

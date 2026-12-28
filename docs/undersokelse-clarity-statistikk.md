@@ -74,3 +74,9 @@ Sammenlign sidevisninger og økter side om side, med dekning og avvik, ikke som 
 5. Utvid eventuelt det lokale, validerte sammendraget eller lag et separat sammendrag; vis Clarity under Statistikk på `/adm` ved siden av Nginx med kilde, tidsvindu, ferskhet, forbehold og dekning. I ukentlig e-post inkluderes tall bare når deres tidsvinduer faktisk samsvarer med rapportuken og alle relevante data er komplette; ellers vis «mangler» eller utelat med forklaring. Kontroller også vektede gjennomsnitt og nevnere fremfor å snitte dagsprosenter.
 
 Dette er et løsningsforslag, ikke en godkjenning av endret datainnsamling eller en implementering.
+
+## Bekreftet produksjonstest og oppfølging
+
+Brukeren opplyser at begge forespørsler `numOfDays=1` og `numOfDays=1&dimension1=URL` ga HTTP 200 på produksjonsserveren 28.12.2026. Oppgitte verdier var `totalSessionCount=116`, `totalBotSessionCount=1`, `distinctUserCount=116`, `pagesPerSessionPercentage=1`, `averageScrollDepth=63.02`, `totalTime=69` og `activeTime=42`. Ved URL-gruppering ble felles/øvrige sider 35, Ilseng 37, Kongsvinger 10 og Ringerike 34; dimensjonsfeltet heter `Url`. Dette bekrefter ikke at gruppene er unike personer eller at botfeltet skal trekkes fra totalen. Kallene kan dekke forskjellige rullerende vinduer. Verdiene er oppgitt av brukeren; rårespons og kontoinnstillinger er ikke undersøkt her.
+
+Det er nå laget en separat innsamler for prosjektaggregater og personvernbegrensede URL-grupper. Se [driftsbeskrivelsen](clarity-statistikk-drift.md) for faktisk lagring, grenseverdier, installasjon og sammenligning etter 14 og 30 dager. Tidligere forslag over er undersøkelsens anbefalinger og må leses i lys av denne implementeringen. Samtykke, presis API-tidsavgrensning og botdefinisjon er fortsatt uavklart.
