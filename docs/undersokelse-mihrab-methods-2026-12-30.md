@@ -2,7 +2,9 @@
 
 F2g · 30. desember 2026 · docker01 · Innsatt.no ved `fa65fea`
 
-**Oppfølging.** [Arkiv og tre inaktive januarark](#11-permanent-arkiv-og-januarkandidater) er klargjort på docker01. En separat, avgrenset Laravel-integrasjon er testet lokalt. Se [driftsrutinen](server-changes.md#januarreserve-2027) og [kildevalg i admin](automatic-data-status.md#januarreserve-2027). Svar fra IRN, avklaring av viderebruk og faglig godkjenning gjenstår. Ingen produksjonsaktivering.
+**Status etter undersøkelsen.** Resultatene er [permanent lagret på docker01](#11-permanent-arkiv-og-januarkandidater). Etter deploy til `aaefc61` ble de tre januarfilene [lokalt godkjent og aktivert i produksjon](server-changes.md#produksjon-2026-12-30). Prosjekteier besluttet midlertidig bruk mens svar fra IRN avventes. Viderebruk og særskilt faglig godkjenning er fortsatt uavklart. Se [kildevalg i admin](automatic-data-status.md#januarreserve-2027).
+
+Del 1–10 beskriver undersøkelsen og anbefalingene før denne beslutningen.
 
 ## 1. Sammendrag og anbefaling
 
@@ -37,7 +39,7 @@ JavaScript ga `certified` i 2026 og 2027 og `method-only` i 2028. Statusen tilh�
 - docker01, Debian 13, Python 3.13.5 i egen `venv`, systemets tzdata 2026f, Node.js 22.24.0. Kalenderen ble åpnet i separat Playwright-container. Ingen global installasjon eller lasting av Laravel. Ingen endringer i produksjon, konfigurasjon, cache eller aktive ID-er.
 - [PyPI](https://pypi.org/project/mihrab-methods/1.40.1/) og [npm](https://www.npmjs.com/package/mihrab-methods/v/1.40.1), begge **1.40.1**, norsk metoderevisjon **1**. [Utgivelsestaggen](https://github.com/MihrabHQ/mihrab-methods/tree/v1.40.1) peker på `89236b8532f006c5a0988e3ce53c10675513dd9c`. npm oppga `gitHead` `f5a7ba0897bb96ec1a43a4c2aa37aa3d0b2e40a6`. Undersøkt kilde og register ved [7d239d4c4916da43d4c3b8419396deaa0b147611](https://github.com/MihrabHQ/mihrab-methods/tree/7d239d4c4916da43d4c3b8419396deaa0b147611). Mellom tagg og denne revisjonen var metode, Python-kode, register og liste uendret. Norsk kontrolldato i `certification.json` gikk fra 26. til 30. desember.
 - Python-pakken krever Python ≥3.9 og tidssonedata (egen `tzdata`-avhengighet på Windows). Prototypen bruker Python ≥3.10. Pakken inneholder listen, mens stedsregisteret leses fra samme utgivelses kildekode. JavaScript har ESM, CommonJS og TypeScript-typer, Node ≥18, ingen eksterne kjøretidsavhengigheter. `mihrab-methods/norway` inneholder også stedene. HTTP-tjenesten og valgfri oppdatering av korreksjoner er unødvendige her.
-- Filene ligger midlertidig under `/tmp/innsatt-mihrab.TTU2lL` på docker01. `verified/` inneholder sluttkontrollen for 2027, `references/` lokale referanser, `run2026/` tilleggskontrollen og `leap/` skuddårstesten. Mappen er privat og kan forsvinne ved opprydding. Ingen datasett er lagt i Git.
+- Arbeidsfilene lå opprinnelig under `/tmp/innsatt-mihrab.TTU2lL` på docker01. `verified/` inneholder sluttkontrollen for 2027, `references/` lokale referanser, `run2026/` tilleggskontrollen og `leap/` skuddårstesten. Mappen er privat og kan forsvinne ved opprydding. Ingen datasett er lagt i Git.
 
 | Kontrollert fil | SHA-256 |
 | --- | --- |
@@ -186,11 +188,11 @@ For **hver av NO3305, NO3413 og NO3401** mangler alle fem bønner hver dag **1. 
 3. Ved separat bestilling av pilot, bruk en egen forhåndsvisning og isolert lagring med fengselsslugg, kommunekode, API-ID, år/måned, metodeversjon og kontrollsum. Tilpass `dhuhr` til `duhr` og datoformat til `dd-mm-yyyy` før eksisterende månedsvalidering. Bevar faktisk dato ved Isha etter midnatt. Avvis feil sted, delvis måned, avvik og manglende godkjenning. Ingen blanding av flere kilder i ett ark.
 4. Bruk samme godkjente grunnlag på skjerm og utskrift. Merk beregnet reserve tydelig med Mihrab Methods, sted, periode, versjon og kontrolltid. Test bortfall, rettet IRN-svar, tilbaketrekking og utløp i isolasjon. Registrer eventuelle nye tidsstyrte synlige endringer under Automatikk etter [prosjektregelen](planned-site-changes.md). Krev separat beslutning før produksjon.
 
-Den opprinnelige leveransen omfattet bare undersøkelse, dokumentasjon og en frittstående prototype. Ingen import, ny kilde i applikasjonen eller deploy er utført.
+Den opprinnelige leveransen omfattet bare undersøkelse, dokumentasjon og en frittstående prototype. Laravel-integrasjonen og produksjonsdeployen fulgte senere som del av F2h.
 
 ## 11. Permanent arkiv og januarkandidater
 
-Oppfølging 30. desember 2026. Den opprinnelige undersøkelsen over beskriver situasjonen før klargjøring. Privat arkiv på docker01 ligger i **`/home/aiworker/workspace/projects/innsatt-data/mihrab/2026-12-30`**, utenfor Git og webrot. Eier `aiworker`, mapper `0700` og filer `0600`. Originalene i `/tmp/innsatt-mihrab.TTU2lL` ble beholdt.
+Det permanente arkivet på docker01 inneholder **84 filer på omtrent 19 MB** under `/home/aiworker/workspace/projects/innsatt-data/mihrab/2026-12-30/`, utenfor Git og webrot. Eier er `aiworker`. Katalogene har rettighet `0700` og filene `0600`. Originalene i `/tmp/innsatt-mihrab.TTU2lL` ble beholdt.
 
 | Innhold | Formål |
 | --- | --- |
@@ -200,10 +202,12 @@ Oppfølging 30. desember 2026. Den opprinnelige undersøkelsen over beskriver si
 | `upstream/`, `release/`, `revisions.txt` | Utvalgte kilder, lisens, metode, register, liste og kontrollmetadata, taggens kontrollgrunnlag og versjoner. Koordinatene finnes også i `verified/metadata.json`. |
 | `*.whl`, `*.tgz`, `mihrab-source-v1.40.1.tar.gz` | Python- og npm-pakkene og fullstendig kildearkiv fra taggen. Ingen avhengighet av det opprinnelige virtuelle miljøet. |
 | `*.py`, `js-check.cjs` og rapportkopi | Prototypen, test, hjelpere fra kontrollen og [klargjøringsskriptet](../tools/mihrab/prepare_january.py). Historiske hjelpere kan ha opprinnelige filstier. Kjør i arbeidskopi. |
-| `candidates/` | `ringerike-2027-01.json`, `ilseng-2027-01.json` og `kongsvinger-2027-01.json`. Kun beregnede januarrader med kilde- og kontrollmetadata. Alle er inaktive med `approval=pending`. |
+| `candidates/` | `ringerike-2027-01.json`, `ilseng-2027-01.json` og `kongsvinger-2027-01.json`. Kun beregnede januarrader med kilde- og kontrollmetadata. Arkivfilene beholder `approval=pending`. Separate markører styrer godkjenning og aktivering i produksjon. |
 | `ORIGINALS.sha256` og `SHA256SUMS` | 73 originale filer kontrollert byte for byte. Det samlede manifestet dekker 83 filer pluss selve manifestet som har SHA-256 `3d6635ff2b3ab725472c655978dd04b673741c42bac3ca3deb92b8138a196ddf`. Totalt 84 filer. |
 
 Ingen avvik ved rekursiv sammenligning med kopieringsgrunnlaget og ny sumkontroll både mot originalene og i arkivet. En ny kjøring uten nett fra arkivet ga identiske fire CSV-filer. Klargjøringen leste `verified/adjusted.csv`, kontrollerte begge CSV-summene, alle 465 minutter og tre uavhengige månedssummer fra kontroll C. Ingen manuell redigering. Den gjentatte klargjøringen ga identiske data unntatt nytt kontrolltidspunkt. En ny fil får derfor ny filsum og krever ny gjennomgang.
+
+Før SCP-overføringen fra docker01 ble SHA-256 kontrollert for hver av de tre januarfilene. [Driftsloggen](server-changes.md#produksjon-2026-12-30) viser de samme kontrollsummene før og etter endelig flytting i produksjon. Disse gjelder hele JSON-filen, mens kontroll C sammenligner normaliserte klokkeslett.
 
 ### Gjenta uten nettverk fra det private arkivet
 

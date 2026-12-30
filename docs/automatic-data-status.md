@@ -36,7 +36,21 @@ I admin er hovedstatus og tidspunkt for siste vellykkede kildehenting fortsatt I
 - **Sperret** betyr avvik mellom komplett IRN-måned og godkjente minutter. Administrator ser rødt varsel. Ingen av de to månedsseriene vises eller skrives ut. IRN-svaret kan være teknisk komplett og gi kildehenting med suksess selv om utdeling er sperret. Sammenligningen gjentas også på lagrede svar, etter nye kildefeil og med deaktivert visning så lenge godkjenningsmarkøren består. Se [manuell avklaring](server-changes.md#januarreserve-2027).
 - **Planlagte endringer** viser gyldige, godkjente og aktiverte reservers tidsvindu per fengsel. Januar kan forhåndsutskrives fra 1. desember 2026 og reservevisningen utløper 1. februar 2027 kl. 00.00 i Oslo. Bare fremtidige hendelser vises. En oppføring er en mulighet for reserve ved bortfall. Den overstyrer aldri komplett, samsvarende IRN.
 
-Kildevalget skjer etter lagring, datokontroller og varsling. Mihrab setter aldri IRNs suksess, dekning eller «usable». Kritisk varsel og nye forsøk for IRN fortsetter som før. Ingen ny cache, e-postmekanisme eller endring i steds-ID-er. Produksjonsaktivering avventer viderebruksavklaring og faglig godkjenning.
+Kildevalget skjer etter lagring, datokontroller og varsling. Mihrab setter aldri IRNs suksess, dekning eller «usable». Kritisk varsel og nye forsøk for IRN fortsetter som før. Reserven bruker ingen egen cache eller e-postmekanisme.
+
+### Produksjonskontroll 30. desember 2026
+
+Prosjekteier bekreftet **5 av 5 kontrollpunkter** etter [aktivering på `aaefc61`](server-changes.md#produksjon-2026-12-30).
+
+1. Januarreserven var godkjent og aktiv for alle tre fengsler.
+2. Manglende IRN-data ble fortsatt vist som kildefeil.
+3. Automatisk utløp var registrert for Ringerike under `/adm` → Automatikk → Planlagte endringer.
+4. Automatisk utløp var registrert for Ilseng i samme oversikt.
+5. Automatisk utløp var registrert for Kongsvinger i samme oversikt.
+
+«Godkjent» viser prosjekteiers lokale beslutning. Svar fra IRN, faglig godkjenning og avklaring av viderebruk gjenstår. Alle tre reserver utløper automatisk **1. februar 2027 kl. 00.00 norsk tid**. Kontroller da at reservevisningen er borte for alle tre, og at utløpene ikke lenger står som kommende.
+
+Automatisk retur til IRN ved komplett samsvar er implementert og testet lokalt med simulerte svar. Faktisk gjenoppretting i produksjon gjenstår å verifisere. Kontroller også ordinær desemberhenting for 199, aktive kildehendelser, fravær av nye hendelser for 181 og faktisk e-postmottak.
 
 ## Hvorfor 1 424 feil?
 

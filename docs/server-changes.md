@@ -25,7 +25,9 @@ brukbare eksterne dataene.
 
 ## Januarreserve 2027
 
-**Kun klargjort på docker01. Produksjon er ikke endret.** Vi avventer IRN. Før eventuell overføring må eier ha avklart viderebruk på nett og papir, lagring og faglig godkjenning for det aktuelle stedet. Registrer beslutning, ansvarlig, klokkeslett, filsum, periode og eventuell tidligere sluttdato i driftsloggen. Vanlig deploy av godkjent kode er en separat beslutning. Ingen Mihrab-installasjon, databaseendring, ny miljøvariabel eller tømming av cache.
+**Aktiv for Ringerike, Ilseng og Kongsvinger fra 30. desember 2026.** Se [driftsloggen for deploy og aktivering](#produksjon-2026-12-30). Prosjekteier godkjente midlertidig bruk lokalt mens svar fra IRN avventes. Særskilt faglig godkjenning og vilkår for viderebruk er fortsatt uavklart.
+
+Nedenfor står den opprinnelige prosedyren for klargjøring, kontroll og tilbaketrekking. Overførings- og aktiveringsstegene gjelder et nytt oppsett. Bevar eksisterende filer og markører. Før en ny overføring må eier avklare viderebruk på nett og papir, lagring og faglig godkjenning for stedet. Registrer beslutning, ansvarlig, klokkeslett, filsum, periode og eventuell tidligere sluttdato. Kode deployes separat. Aktivering krever ingen Mihrab-installasjon, databaseendring, ny miljøvariabel eller tømming av cache.
 
 ### Kontroller og overfør bare det godkjente arket
 
@@ -68,7 +70,7 @@ printf '%s  %s\n' "$sum" "$base.json" | sha256sum -c -
 
 ### Godkjenning og aktivering er to forskjellige handlinger
 
-Ved fil alene skal admin vise manglende godkjenning. JSON-feltet `approval=pending` er opprinnelig status ved klargjøring og skal aldri redigeres. Hver markør må inneholde nøyaktig filens SHA-256 som små bokstaver etterfulgt av ett LF-tegn. Kun eier skal ha tilgang. Opprett den første etter dokumentert faglig og rettslig avklaring. Den aktiverer sammenligningssperren for komplett IRN, men kan ikke vise lokale tider alene.
+Ved fil alene skal admin vise manglende godkjenning. JSON-feltet `approval=pending` er opprinnelig status ved klargjøring og skal aldri redigeres. Hver markør må inneholde nøyaktig filens SHA-256 som små bokstaver etterfulgt av ett LF-tegn. Kun eier skal ha tilgang. Den opprinnelige planen var å avklare faglig godkjenning og rettigheter før første markør. For januar dokumenterer `.approved` prosjekteiers lokale beslutning. Den aktiverer sammenligningssperren for komplett IRN, men kan ikke vise lokale tider alene.
 
 ```bash
 ( set -C; printf '%s\n' "$sum" > "$base.approved" )
@@ -106,7 +108,7 @@ Senere måneder krever [ny verifikasjon og egen leveranse](bonnetider-kilder-og-
 
 ## Etterkontroll av F2b
 
-Prosjekteier bruker vanlig deploy. Ingen datamigrering, endring av leverandør eller tømming av cache er nødvendig. Ved tilbakeføring til en versjon med ID 181 må utdeling for Ilseng stanses inntil Stange igjen er bekreftet.
+Prosjekteier bekreftet ordinær deploy til `fa65fea` og ID 199 i aktiv produksjonskonfigurasjon. I sjekklisten nedenfor gjenstår særlig kontroll av ordinær desemberhenting for 199 og fravær av nye kildehendelser og varsler for 181. Ved tilbakeføring til en versjon med ID 181 må utdeling for Ilseng stanses inntil Stange igjen er bekreftet.
 
 1. Noter tidspunktet for deploy og aktiv commit. Kontroller at aktiv konfigurasjon har `prisons.all.ilseng.prayer_location_id` lik 199, registrert på `ilseng` med Stange og NO3413. Behold 146 og 153 for Ringerike og Kongsvinger. Bruk [kontroll A](oppfolging-s1-f2-2026-12-30.md#kontroll-a) før og etter en ordinær kjøring.
 2. **Vent med å åpne publikumssidene.** La `external-data:check-others` kjøre som normalt. Den vurderer behov hvert femte minutt. Se etter nytt tidspunkt i `last_check_at` for `199-`, og for komplett desember også `last_success_at` etter deploy og `usable=1` for de kontrollerte datoene. Sjekk at 181 ikke får nye forsøk. Ved årsskiftet går ordinær jobb over til januar. Da kan desember kontrolleres separat som forrige måned, men en sidehenting i desembervisningen er ikke bevis for en planlagt desemberkontroll.
@@ -124,7 +126,7 @@ Kontroll A viser sist registrerte forsøk for gammel og ny ID separat og antall 
 
 ## Kontroll av S1 og F2 etter deploy
 
-Prosjekteier gjennomfører ordinær deploy separat. Dette er en sjekkliste, ingen registrering av utført deploy. Før start, bekreft at deploy-skriptet ikke uventet installerer Laravel 9.34.0 fra låsefilen over 9.52.20. Ved slik risiko må driftsansvarlig avklare bygg og tilbakeføring først. Bevar alle eksisterende datacacher. Ingen ny migrering, avhengighet eller serverinnstilling kreves av disse kodeendringene.
+Se [utførte deployer](#produksjon-2026-12-30) og [prosjekteiers kontrollresultater](oppfolging-s1-f2-2026-12-30.md#etter-deploy). Sjekklisten nedenfor beskriver den planlagte kontrollen. Før start, bekreft at deploy-skriptet ikke uventet installerer Laravel 9.34.0 fra låsefilen over 9.52.20. Ved slik risiko må driftsansvarlig avklare bygg og tilbakeføring først. Bevar alle eksisterende datacacher. Ingen ny migrering, avhengighet eller serverinnstilling kreves av disse kodeendringene.
 
 1. Sammenlign aktiv commit og versjoner med den godkjente leveransen på alle instanser. Bruk [kontroll A](oppfolging-s1-f2-2026-12-30.md#kontroll-a). Forvent standard `web`, ingen token-guard og ingen `auth:api` eller brukersti. Kontroller eventuell kompilert konfigurasjon og ruter fra aktiv release. Eldre rutecache eller prosesser med gammel kode krever oppfølging i deployprosedyren.
 2. Kontroller ordinær tilgang til alle tre forsider. Prøv admininnlogging, tilgang til `/adm`, utlogging og at admin deretter krever innlogging. Kontroller vanlig utgående trafikk via eksisterende kildestatus for TV, sport og bønnetider. Undersøk eventuelle nye feil. Unngå aktive sikkerhetstester.
@@ -209,6 +211,43 @@ egne sidekopier.
 - Resten av denne filen: bekreftet historikk for manuelle serverendringer.
 
 ## Historikk – manuelle produksjonsendringer
+
+<a id="produksjon-2026-12-30"></a>
+
+## 2026-12-30 – Tre deployer og aktivering av januarreserven
+
+Alle tre leveransene fulgte ordinær deployprosedyre. Gjennomgangen av `innsatt-deploy` viste ingen Composer-oppdatering, generell cachetømming eller databasemigrering.
+
+| Revisjon | Leveranse | Bekreftet i produksjon |
+| --- | --- | --- |
+| `bc60ef6` | Laravel-sikkerhet, validering av bønnetider og overvåking | Ren arbeidskopi, fast-forward, vellykket tømming av konfigurasjons-, rute-, visnings- og hendelsescache og HTTP 200. |
+| `fa65fea` | Ilseng fra Oslo (181) til Stange (199, NO3413) | Prosjekteier bekreftet deploy og riktig steds-ID i aktiv konfigurasjon. |
+| `aaefc61` | Lokal januarreserve og kildevalg | Prosjekteier bekreftet deploy. Aktiv commit ble også kontrollert direkte på produksjonsserveren. |
+
+Etter `bc60ef6` ble PHP 8.3.37 og Laravel 9.52.20 bekreftet. Ny versjonskontroll etter de to neste deployene er ikke dokumentert. Avviket fra Laravel 9.34.0 i låsefilen følges opp i T1a.
+
+### Overføring og lokal godkjenning
+
+Prosjekteier besluttet å bruke de lokalt beregnede og verifiserte januartidene midlertidig mens svar fra IRN avventes. Beslutningen gjelder januar 2027. Formell godkjenning fra IRN og særskilt faglig godkjenning er ikke mottatt. Vilkårene for viderebruk er fortsatt uavklart.
+
+SHA-256 for alle tre filer ble kontrollert i [arkivet på docker01](undersokelse-mihrab-methods-2026-12-30.md#11-permanent-arkiv-og-januarkandidater) før overføring via SCP. Produksjonskatalogen `/home/forge/innsatt.no/innnsattno/storage/app/prayer-reserve/` ble opprettet med rettighet `0700`. Alle tre kontrollsummene stemte både før og etter endelig flytting på produksjonsserveren.
+
+| Fengsel | Aktiv fil | SHA-256 |
+| --- | --- | --- |
+| Ringerike | `ringerike-2027-01.json` | `71fc1fce7aaa50d2664686ef50d091276356fd4043aa9fc7bf7c0b4511a4e0a7` |
+| Ilseng | `ilseng-2027-01.json` | `14b723c0388b1bb26fbc136a9d1c1f789a7d98fbb18cf6736978362806a999fb` |
+| Kongsvinger | `kongsvinger-2027-01.json` | `83baaa4e2f25c432b08799f8ef56d1d8f0e580db3e5272dddc17f92668b0455e` |
+
+Serverens `ls`-utskrift viser følgende tidspunkter 30. desember 2026. Serverens tidssone er ubekreftet.
+
+- **Kl. 20.58** ble filoverføringen registrert. Alle tre JSON-filer hadde eier `forge:forge` og rettighet `0600`.
+- **Kl. 21.00** ble lokal godkjenning og aktivering registrert. Det ble opprettet én `.approved` og én `.active` per fengsel. Alle seks markørene hadde eier `forge:forge`, rettighet `0600` og størrelse 65 byte hver.
+
+Aktiveringen medførte ingen cachetømming eller databaseendring.
+
+### Resultat og oppfølging
+
+Prosjekteier bekreftet [15 av 15 kontroller av skjerm og utskriftsvisning](oppfolging-s1-f2-2026-12-30.md#etter-aktivering) og [5 av 5 i admin og Automatikk](automatic-data-status.md#produksjonskontroll-30-desember-2026). Alle tre viste 31 komplette dager med Mihrab Methods som kilde. IRN er fortsatt primærkilde og kildefeilen var synlig. Kontroller automatisk retur ved faktisk gjenoppretting og følg opp utløpet for alle tre 1. februar 2027 kl. 00.00 norsk tid.
 
 ## 2026-12-28 – Ny signeringsnøkkel for Redis APT-kilde
 

@@ -10,7 +10,7 @@ Undersøkt 26. desember 2026, med påfølgende resultater fra produksjonsservere
 
 [Prosjekteiers oppslag](bonnetider-kilder-og-reserve.md#korrigering-for-ilseng) bekreftet at 181 er Oslo (NO0301) og 199 er Stange (NO3413). Historiske målinger for «Ilseng (181)» nedenfor gjelder derfor Oslo. Riktig desemberoppslag for 199 ga 31 komplette dager og samsvar med Stange på alle fem tider 15. desember. Januaroppslaget for 199 ga fortsatt HTTP 200 og tom liste. [Utkastet til IRN](bonnetider-kilder-og-reserve.md#utkast-til-henvendelse-til-irn) gjelder nå januarpublisering.
 
-[Validering, cache og overvåking](automatic-data-status.md) ble innført etter undersøkelsen. Selve byttet til 199 er klart for separat deploy. Resten av dokumentet beskriver situasjonen 26. desember.
+[Validering, cache og overvåking](automatic-data-status.md) ble innført etter undersøkelsen. Byttet til 199 ble deployet med `fa65fea` og bekreftet i aktiv konfigurasjon. Etter deploy til `aaefc61` ble [januarreserven aktivert for alle tre fengsler](server-changes.md#produksjon-2026-12-30). Resten av dokumentet beskriver situasjonen 26. desember.
 
 ## Konklusjon og konsekvens 26. desember
 

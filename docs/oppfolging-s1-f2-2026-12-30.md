@@ -1,13 +1,15 @@
 # Oppfølging av S1 og F2 den 30. desember 2026
 
-Grunnlag er [prosjektgjennomgangen](prosjektgjennomgang-2026-12-30.md) ved `fedf400`. Den opprinnelige analysen gjelder før endring. Prosjekteier har senere utført produksjonskontrollene. Prosjekteier har meldt at den første leveransen er deployet. F2b med byttet til Stange venter på egen deploy. Se [utviklingsplanen](utviklingsplan-2027.md) og [kontrollene etter deploy](server-changes.md#kontroll-av-s1-og-f2-etter-deploy).
+Grunnlaget er [prosjektgjennomgangen](prosjektgjennomgang-2026-12-30.md) ved `fedf400`. Etter den opprinnelige kontrollen på `8492e07` fulgte [tre produksjonsdeployer og separat aktivering av januarreserven](server-changes.md#produksjon-2026-12-30). Aktiv commit `aaefc61` ble kontrollert direkte på serveren. Se [utviklingsplanen](utviklingsplan-2027.md) for videre oppfølging.
 
-| Prioritet | Beslutning nå | Kontroll for drift |
+| Prioritet | Status etter deploy | Kontroll for drift |
 | --- | --- | --- |
-| S1 · Kritisk | Kontroller aktiv release etter deploy. | [A – installasjon, ruter og skjema](#kontroll-a) og [B – trafikk](#kontroll-b). |
-| F2 · Høy, før første januarutdeling | API-et ga tom januar. [Avklar januarpublisering med IRN](bonnetider-kilder-og-reserve.md). | [A – driftsstatus](#kontroll-a) og [C – cache, sted og måned](#kontroll-c). |
+| S1 · Kritisk | [Tilgang og ruteregister verifisert](#etter-deploy). Versjonsavviket følges separat i T1a. | [A – installasjon, ruter og skjema](#kontroll-a) og [B – trafikk](#kontroll-b). |
+| F2 · Høy | [Lokal januarreserve aktiv og teknisk verifisert](#etter-aktivering). Svar fra IRN avventes. | [A – driftsstatus](#kontroll-a) og [C – cache, sted og måned](#kontroll-c). |
 
 ## Produksjonsresultater 30. desember 2026
+
+### Før første deploy
 
 Prosjekteier gjennomførte A, B og C på produksjonscommit `8492e07`. Resultatene nedenfor erstatter åpne spørsmål om produksjonsstatus i den opprinnelige analysen. De beskriver tilstanden før endringer i applikasjonen.
 
@@ -23,17 +25,48 @@ Prosjekteier gjennomførte A, B og C på produksjonscommit `8492e07`. Resultaten
 | Ilseng 181 (historisk) | Avvik fra Stange, senere bekreftet Oslo | 0 av 31 | 475 |
 | Kongsvinger 153 | Kongsvinger | 0 av 31 | 468 |
 
-**Overvåking.** Alle 1 424 feilene var klassifisert som `invalid-payload`. De 485 vellykkede kildehendelsene i samme tidsrom gjelder alle måneder samlet. Ingen brukbare data var registrert for 1.–6. januar. Én åpen hendelse omfattet 18 nøkler, seks datoer per sted. Siste registrerte varsling var 30. desember 2026 kl. 01:40:19. Mottak av e-post er ikke bekreftet. Avklar leveransen i e-postsystemet og manglende januar med IRN før utdeling.
+**Overvåking.** Alle 1 424 feilene var klassifisert som `invalid-payload`. De 485 vellykkede kildehendelsene i samme tidsrom gjelder alle måneder samlet. Ingen brukbare data var registrert for 1.–6. januar. Én åpen hendelse omfattet 18 nøkler, seks datoer per sted. Siste registrerte varsling var 30. desember 2026 kl. 01:40:19. Mottak av e-post er ikke bekreftet. Den opprinnelige anbefalingen var å avklare leveransen i e-postsystemet og manglende januar med IRN før utdeling.
 
-## F2b etter første deploy
+### Etter deploy
+
+Prosjekteier bekreftet følgende i produksjon etter første deploy til `bc60ef6`.
+
+- **S1.** PHP 8.3.37 og Laravel 9.52.20 ble bekreftet ved denne kontrollen. Standardguard var `web`. API-guarden og bruken av TokenGuard var fjernet, og Laravel-ruteregisteret inneholdt ikke lenger `/api/user`. Innlogging og tilgang til `/adm` fungerte. Etter utlogging krevde admin ny innlogging.
+- **Forsider og TV.** Alle tre fengselsforsidene, TV-guiden, TV-utskriftene og Fotball på TV fungerte.
+- **F2c.** Ringerike og Kongsvinger hadde komplette, fungerende desemberutskrifter. Før reserveaktivering ga manglende januardata riktig feilmelding uten automatisk utskrift.
+
+### F2b etter første deploy
 
 [Oppslagene fra prosjekteier](bonnetider-kilder-og-reserve.md#korrigering-for-ilseng) fastslår at 181 er Oslo og 199 er Stange. For 199 svarte desember med 31 komplette dager og januar med tom liste. De 475 tidligere januarfeilene for 181 tilhører Oslo. De skal ikke tilskrives Stange. Kontrollene A og C nedenfor er oppdatert for [etterkontroll av F2b](server-changes.md#etterkontroll-av-f2b).
+
+Alle fem tidene fra ID 199 for 15. desember stemte med IRNs offentlige Stange-kalender. Etter deploy til `fa65fea` bekreftet prosjekteier ID 199 (Stange, NO3413) i aktiv produksjonskonfigurasjon. Det direkte API-oppslaget dokumenterer ikke at scheduler hentet desember for 199.
+
+### Etter aktivering
+
+Etter deploy til `aaefc61` og lokal godkjenning og aktivering av alle tre januarfilene bekreftet prosjekteier **15 av 15 kontrollpunkter** i produksjon. Hver rad viser fem kontroller for januar 2027.
+
+| Fengsel | Komplette dager | Kilde på skjerm | 15. januar mot IRN | Utskriftsvisning | Kilde på arket |
+| --- | --- | --- | --- | --- | --- |
+| Ringerike | 31 av 31 | Mihrab Methods | 5 av 5 stemte | 31 datoer på én A4-side | Synlig |
+| Ilseng | 31 av 31 | Mihrab Methods | 5 av 5 stemte | 31 datoer på én A4-side | Synlig |
+| Kongsvinger | 31 av 31 | Mihrab Methods | 5 av 5 stemte | 31 datoer på én A4-side | Synlig |
+
+Stikkprøven gjaldt Fajr, Dhuhr, Asr, Maghrib og Isha i kolonnen [15. januar i referansetabellen](#hva-er-publisert). Den [tidligere lokale sammenligningen](undersokelse-mihrab-methods-2026-12-30.md#5-januar-2027) ga 465 av 465 treff mot IRNs offentlige kalender. Produksjonskontrollen omfattet filsummer, månedsdekning og stikkprøver på skjerm og i utskriftsvisning. En ny manuell kontroll av alle 465 klokkeslett i produksjon og fysisk utskrift er ikke dokumentert.
+
+I [admin og Automatikk](automatic-data-status.md#produksjonskontroll-30-desember-2026) bekreftet prosjekteier **5 av 5 kontrollpunkter**. Alle reserver var lokalt godkjent og aktive. IRN-feilen var fortsatt synlig, og hvert fengsel hadde registrert automatisk utløp 1. februar 2027 kl. 00.00 norsk tid.
+
+### Åpne produksjonskontroller
+
+- Bekreft ordinær desemberhenting for 199, aktive kildehendelser og fravær av nye hendelser for 181. Kontroller faktisk mottak av varsel og melding om gjenoppretting hos mottaker.
+- IRN er primærkilden. Automatisk retur ved komplett samsvar er implementert og testet lokalt med simulerte svar. Bekreft byttet når produksjons-API-et faktisk leverer en komplett, samsvarende måned. Følg også opp utløpet.
 
 ## Gjennomførte tiltak i repositoryet
 
 - `1175897` fjerner bare brukerendepunktet og den ubrukte guarden. Generell API-gruppe, websesjon, admin og utgående integrasjoner består. Sårbar kode finnes fortsatt i installert rammeverk. Se T1a om versjonsavviket i utviklingsplanen.
 - `bfa341f` validerer dato, periode, stedsbinding, klokkeslett og full måned. Kun komplett, godkjent måned eller en slik reserve åpner automatisk utskrift.
 - `8431f27` skiller tom måned, delvis måned og avvist tilgang i hendelsene og knytter femminutterskontrollen til dagens dato. Se [cache, administrasjon og hendelsestall](automatic-data-status.md).
+- `5ffd85a` bytter Ilseng til Stange og utelater utgåtte steder fra varsling.
+- `962e66f` innfører separat januarreserve, kildevalg og sperre ved avvik fra IRN.
 
 ## S1 · Laravel og TokenGuard før tiltaket
 
@@ -68,7 +101,7 @@ Prosjekteier gjennomførte A, B og C på produksjonscommit `8492e07`. Resultaten
 
 ### Hva er publisert?
 
-**Bekreftet offentlig 30. desember.** I [IRNs kalender på Bønnetid](https://bonnetid.no/) ble riktig kommune og januar 2027 valgt. For hver kommune ble 31 unike datoer, riktige ukedager og 155 gyldige bønnetider kontrollert, totalt 465 klokkeslett. Soloppgang er utelatt. Tabellen viser lokal tid i rekkefølgen fajr, duhr, asr, maghrib og isha. C sammenligner samtlige minutter mot dette øyeblikksbildet.
+**Bekreftet offentlig 30. desember.** I [IRNs kalender på Bønnetid](https://bonnetid.no/) ble riktig kommune og januar 2027 valgt. For hver kommune ble 31 unike datoer, riktige ukedager og 155 gyldige bønnetider kontrollert, totalt 465 klokkeslett. Soloppgang er utelatt. Tabellen viser lokal tid i rekkefølgen Fajr, Dhuhr, Asr, Maghrib og Isha. C sammenligner samtlige minutter mot dette øyeblikksbildet.
 
 | Fengsel · ID i `config/prisons.php` | Offentlig kommune | 1. januar | 15. januar | 31. januar |
 | --- | --- | --- | --- | --- |
@@ -78,7 +111,7 @@ Prosjekteier gjennomførte A, B og C på produksjonscommit `8492e07`. Resultaten
 
 [Kriminalomsorgen plasserer Ilseng i Stange kommune](https://www.kriminalomsorgen.no/fengsel/innlandet-kriminalomsorgen-innlandet-avd-lavere-sikkerhet-ilseng). [Korrigert sammenligning](bonnetider-kilder-og-reserve.md#korrigering-for-ilseng) viser at Ringerike og Kongsvinger stemte 15. desember. De tidligere Ilseng-tidene sammenfalt med Oslo og avvek fra Stange. Alle tre offentlige januarreferanser er kontrollert på nytt. Den offentlige visningen bruker `disp-api.bonnetider.eu` og andre stedsidentifikatorer. Samme tider i desember bekrefter ikke alene navn, koordinater eller tilgang for de tre numeriske ID-ene i `api.bonnetid.no`.
 
-**Tidligere lokal kontroll før prosjekteiers kontroll C.** 26. desember svarte produksjonens autentiserte forespørsler HTTP 200 med tom januarliste for alle tre og full desember. Begge lag av januarcachen manglet da. Ved ny kontroll her manglet lokal nøkkel. Ordinære forespørsler uten nøkkel mot `/locations/{id}/`, `/prayertimes/{id}/2027/1/` og `/meta/prayertimes/{id}/2027/1/` ga 403 for alle tre. Svarene sier ingenting om innholdet bak autentisering. Det er derfor for tidlig å friskmelde utskriftene eller konkludere med fortsatt tomt API.
+**Tidligere lokal kontroll før prosjekteiers kontroll C.** 26. desember svarte produksjonens autentiserte forespørsler HTTP 200 med tom januarliste for alle tre og full desember. Begge lag av januarcachen manglet da. Ved ny kontroll her manglet lokal nøkkel. Ordinære forespørsler uten nøkkel mot `/locations/{id}/`, `/prayertimes/{id}/2027/1/` og `/meta/prayertimes/{id}/2027/1/` ga 403 for alle tre. Svarene sier ingenting om innholdet bak autentisering. Den lokale kontrollen ga derfor ikke grunnlag for å friskmelde utskriftene eller konkludere med fortsatt tomt API.
 
 ### Cache og feilsignaler før endringen
 

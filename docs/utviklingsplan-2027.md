@@ -9,17 +9,29 @@ Oppdater en rad ved ny beslutning, commit og produksjonskontroll. Behold ID-en. 
 | ID | Oppgave | Prioritet | Nytte | Status | Avhengighet | Nødvendig verifikasjon | Commit |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | A–C · S1/F2 | Dokumenter prosjekteiers kontroller | Høy | Etterprøvbart grunnlag | ferdig/verifisert | Produksjon `8492e07` | A–C og summer avstemt mot mottatt rapport. E-postmottak følges separat | `199aa57` |
-| S1 | Fjern bruker-API og TokenGuard | Kritisk | Fjerner kjent bruk av berørt guard | klar for deploy | Godkjent release, sjekk T1a | [Etterkontroll](server-changes.md#kontroll-av-s1-og-f2-etter-deploy), websesjon og admin, ingen gjenværende rute eller guard | `1175897` |
-| T1a · S1/S2 | Avklar hvorfor installert Laravel 9.52.20 avviker fra låst 9.34.0 | Høy | Unngår utilsiktet nedgradering | avventer avklaring | Bygglogg, deploy-skript og pakkeopphav | Sammenlign aktiv vendor, lås og godkjent bygg i isolert kopi. Dokumenter beslutning før eventuell samkjøring | — |
-| F2a | Avklar tom januar, riktig endepunkt, lisens og publiseringshorisont | Høy | Får godkjente tider til ansatte | avventer avklaring | [Svar fra IRN](bonnetider-kilder-og-reserve.md#utkast-til-henvendelse-til-irn) | Bekreft alle datoer og fem tider på riktig sted mot godkjent tabell | — |
-| F2b | Bruk Stange (199, NO3413) for Ilseng og utelat tidligere Oslo-ID 181 fra varsling | Høy | Riktige lokale tider og uavhengig reserve | klar for deploy | [Sted bekreftet av prosjekteier](bonnetider-kilder-og-reserve.md#korrigering-for-ilseng) | [Kontroller ordinær henting av 199](server-changes.md#etterkontroll-av-f2b), admin, desemberark, tom januar og fravær av nye kontroller for 181 | `5ffd85a` |
-| F2c · F3/F9 | Valider bønnetider, vern reserve og styr utskrift etter dekning | Høy | Hindrer utdeling av mangelfulle ark | klar for deploy | Eksisterende cache. F2a og F2b før utdeling | Kontroller begge måneder i admin og riktig A4, retur og feilmelding per sted | `bfa341f` |
-| F2d · D4 | Skill feiltyper og korriger nye forsøk ved datoskifte | Høy | Mindre unødig trafikk og bedre feilsøking | klar for deploy | F2c | Kontroller kildestatus, aktive datoer, femminuttersbehov og bedring | `8431f27` |
-| D3a · F2 | Bekreft at varsel og gjenoppretting når mottaker | Høy | Hindrer at feil forblir ubemerket | avventer avklaring | Mottaker og leveringsstatus | Avstem lagret varsling med faktisk mottak uten å dele meldingsinnhold | — |
+| S1 | Fjern bruker-API og TokenGuard | Kritisk | Fjerner kjent bruk av berørt guard | ferdig/verifisert | Deploy `bc60ef6` | [Produksjonskontroll](oppfolging-s1-f2-2026-12-30.md#etter-deploy) bekreftet `web`, fjernet API-guard og TokenGuard, ingen `/api/user` og fungerende adminsesjon | `1175897` |
+| T1a · S1/S2 | Avklar hvorfor installert Laravel 9.52.20 avviker fra låst 9.34.0 | Høy | Unngår utilsiktet nedgradering | avventer avklaring | Bygglogg og pakkeopphav | 9.52.20 bekreftet etter `bc60ef6`. Deploy-skriptet oppdaterer ikke Composer-pakker. Sammenlign aktiv vendor, lås og godkjent bygg i isolert kopi | — |
+| F2a | Avklar tom januar, riktig endepunkt, lisens og publiseringshorisont | Høy | Tilgang til komplette IRN-tider | avventer avklaring | [Svar fra IRN](bonnetider-kilder-og-reserve.md#utkast-til-henvendelse-til-irn) | API-et ga fortsatt tom januar for 199. Bekreft alle datoer og fem tider per dag og sted ved publisering | — |
+| F2b | Bruk Stange for Ilseng og utelat Oslo fra varsling | Høy | Riktig sted og overvåking | pågår | Deploy `fa65fea` | ID 199 (NO3413) verifisert i aktiv konfigurasjon. [Kontroller](server-changes.md#etterkontroll-av-f2b) ordinær desemberhenting for 199, admin, desemberark og fravær av nye kildehendelser og varsler for 181 | `5ffd85a` |
+| F2c · F3/F9 | Valider bønnetider, vern reserve og styr utskrift etter dekning | Høy | Hindrer utdeling av mangelfulle ark | ferdig/verifisert | Deploy `bc60ef6` | I produksjon fungerte komplette desemberark for Ringerike og Kongsvinger. Manglende januar ga feilmelding uten automatisk utskrift før aktivering | `bfa341f` |
+| F2d · D4 | Skill feiltyper og korriger nye forsøk ved datoskifte | Høy | Mindre unødig trafikk og bedre feilsøking | pågår | Deploy `bc60ef6` | IRN-feil vises fortsatt med aktiv reserve. Kontroller aktive kildehendelser, datoer, femminuttersintervall, faktisk varsling (D3a) og gjenoppretting | `8431f27` |
+| D3a · F2 | Bekreft at varsel og gjenoppretting når mottaker | Høy | Hindrer at feil forblir ubemerket | avventer avklaring | Mottaker og leveringsstatus | Registrert varsling er ikke bekreftet mottatt. Avstem med mottaker uten å dele meldingsinnhold | — |
 | F2e | Vurder godkjent manuelt reserveark og eventuell import | Høy | Sikrer utdeling ved bortfall | avventer avklaring | F2a, F2b og faglig godkjenning | Kontroller rettigheter, dobbeltsjekk, utløp og tilbaketrekking uten å skjule kildefeil | — |
 | F2f | Vurder tidlig kontroll av neste måned | Middels | Mer tid til å skaffe ark | avventer avklaring | F2a, måling av feil og kvote | Simuler månedsskifte og bekreft at antall kall og varsler er forsvarlig | — |
-| F2g | [Undersøk Mihrab Methods og bevar resultatene](undersokelse-mihrab-methods-2026-12-30.md#11-permanent-arkiv-og-januarkandidater) | Middels | 465/465 treff i januar. Listen endret ingen av 5 475 tider. Privat arkiv verifisert på docker01 | avventer avklaring | IRN-referanser for februar–desember (5 010 tider) og bekreftet sikkerhetskopi | Gjenta kontrollen mot IRN for resten av året. Prøv gjenoppretting fra sikkerhetskopi | `cc4fe66`, `b893429` |
-| F2h | [Klargjør separat januarreserve](server-changes.md#januarreserve-2027) | Høy | Tre inaktive filer. IRN først. Sperre ved avvik | avventer avklaring | Svar fra IRN, rettigheter, faglig godkjenning og egen beslutning om deploy og aktivering | [Kontroller](automatic-data-status.md#januarreserve-2027) sted, markører, kilde, papir, varsel, tilbaketrekking og retur til IRN | `962e66f` |
+| F2g | [Undersøk Mihrab Methods og bevar resultatene](undersokelse-mihrab-methods-2026-12-30.md#11-permanent-arkiv-og-januarkandidater) | Middels | 465 av 465 januartider stemte | ferdig/verifisert | Permanent arkiv på docker01 | Arkiv og beregning uten nett verifisert. Korreksjonslisten endret ingen av 5 475 tider. Full referansekontroll for februar–desember og separat sikkerhetskopi følges opp nedenfor | `cc4fe66`, `b893429` |
+| F2h | [Aktiver januarreserve for alle tre fengsler](server-changes.md#produksjon-2026-12-30) | Høy | Komplette januarark ved kildefeil | ferdig/verifisert | Deploy `aaefc61` og prosjekteiers lokale godkjenning | Aktivert og teknisk verifisert i produksjon. [15 av 15 på skjerm og i utskriftsvisning](oppfolging-s1-f2-2026-12-30.md#etter-aktivering) og [5 av 5 i admin og Automatikk](automatic-data-status.md#produksjonskontroll-30-desember-2026) | `962e66f` |
+
+### Åpne avklaringer og driftsoppfølging for F2g og F2h
+
+Prosjekteiers beslutning gjelder midlertidig reserve for januar 2027. IRN er primærkilden. F2a står åpen mens vi avventer svar fra IRN.
+
+- [ ] **Faglig godkjenning.** Avklar og dokumenter særskilt faglig godkjenning av metode og tider. Formell godkjenning fra IRN foreligger ikke.
+- [ ] **Viderebruk.** Avklar vilkår for lagring, visning på nett, papirutdeling, kildeangivelse, rettelser og sletting.
+- [ ] **Sikkerhetskopiering.** Bekreft separat sikkerhetskopi av arkivet på docker01. Prøv gjenoppretting med manifestkontroll.
+- [ ] **Automatisk retur til IRN.** Ved faktisk gjenoppretting av produksjons-API-et, bekreft kildebytte ved 155 av 155 samsvarende tider per sted. Retur er implementert og testet lokalt med simulerte svar.
+- [ ] **Utløpskontroll i drift.** Alle tre utløp er registrert under Automatikk → Planlagte endringer. Ved automatisk utløp **1. februar 2027 kl. 00.00 norsk tid**, kontroller at reservevisningen opphører på skjerm og i utskriftsvisning og at oppføringene forsvinner fra planlisten.
+- [ ] **Fysisk utskrift.** Kontroller lesbarhet, kilde og siste dato på et fysisk A4-ark per fengsel.
+- [ ] **Referansekontroll for februar–desember 2027.** Sammenlign de [5 010 gjenstående klokkeslettene](undersokelse-mihrab-methods-2026-12-30.md#nøyaktig-gjenstående-omfang) mot IRN. Senere måneder er sperret i reserveløsningen.
 
 ## Sikkerhet, personvern og drift
 
@@ -72,24 +84,27 @@ Oppdater en rad ved ny beslutning, commit og produksjonskontroll. Behold ID-en. 
 | T6 | Kontroller trafikkgrenser på aktive lagruter | Middels | Stabil tjeneste bak delte adresser | planlagt | Rutekart | Prøv vanlig bruk og grenseverdier i isolasjon | — |
 | T7 · T8 | Forenkle duplisert kode og mål CSS, bilde- og skriptbruk | Middels | Mindre vedlikehold og raskere lasting | planlagt | Q2 og bruksoversikt | Sammenlign ressursstørrelser og skjermbilder før og etter | — |
 
-## Verifikasjon av F2g og F2h
+## Tidligere lokale tester og arkivkontroller
 
-30. desember 2026 på docker01. Alle 73 kopierte originalfiler var identiske. Manifestet dekker 83 filer i arkivet. Ny kjøring uten nett ga identiske CSV-resultater. De tre januarfilene ga 155 av 155 eksakte treff hver. Ingen tidsdata eller markører i Git.
+Se [driftsloggen](server-changes.md#produksjon-2026-12-30) for de tre deployene og [etterkontrollen](oppfolging-s1-f2-2026-12-30.md#etter-deploy) for prosjekteiers produksjonsresultater.
+
+### Verifikasjon av F2g og F2h
+
+30. desember 2026 på docker01. Alle 73 kopierte originalfiler var identiske. Manifestet dekker 83 filer, totalt 84 med manifestet. Ny kjøring uten nett ga identiske CSV-resultater. De tre januarfilene ga 155 av 155 eksakte treff hver. Ingen tidsfiler eller markører i Git.
 
 Hele PHP-pakken i isolert Docker-kopi med SQLite i minnet besto med 853 tester og 7 237 påstander. Fengselsregister, fem Python-tester og seks nye regresjonstester besto. Med kompilert konfigurasjon og rutecache besto også kontrollen med de faktiske filene og simulerte IRN-svar. Chromium bekreftet alle 465 tider på skjerm og utskrift, én dialog, én A4-side, riktig retur og sperre ved avvik. Tekstkontroll av seks PDF-er bekreftet kilde og alle 31 datoer. Aktivering og tilbaketrekking ble prøvd i midlertidige mapper.
 
-Ingen produksjonsdeploy, filoverføring til produksjon eller aktivering. Faktiske IRN-svar ved gjenoppretting og fysisk utskrift gjenstår. Ingen senere måneder kan åpnes med denne løsningen.
+Testene ble gjennomført før overføring og aktivering i produksjon.
 
-## Verifikasjon av F2b
+### Verifikasjon av F2b
 
-Prosjekteier meldte at den foregående leveransen var deployet. F2b venter på separat deploy og etterkontroll. Byttet til 199 gir ingen friskmelding av F2a. Januaroppslaget mot 199 ga fortsatt en tom liste.
+Følgende tester ble kjørt lokalt før deploy til `fa65fea`. Se [prosjekteiers direkte API-oppslag](bonnetider-kilder-og-reserve.md#korrigering-for-ilseng) for resultatene fra Stange.
 
 - Lokalt besto 847 PHP-tester med 7 134 påstander. Avgrenset ny kjøring med kompilert konfigurasjon ga 45 beståtte tester. Fengselsregisteret besto kontrollen.
 - Isolert schedulerprøve viste at 199 ble hentet og vist uten ny kildehenting ved sidebesøk. Egne prøver dekker feil stedsnavn, kommune, kommunekode, ID, tidligere cachenøkler og hendelser med aktive og utgåtte steder.
-- Chromium med isolert filcache og syntetiske data ga ett A4-ark og riktig retur for komplett desember ved alle tre fengsler. Delvis måned og tom januar åpnet ingen dialog. Fysisk skriver og produksjonens ordinære oppdatering må kontrolleres etter deploy.
+- Chromium med isolert filcache og syntetiske data ga ett A4-ark og riktig retur for komplett desember ved alle tre fengsler. Delvis måned og tom januar åpnet ingen dialog.
 
-## Verifikasjon av den opprinnelige S1- og F2-leveransen
+### Verifikasjon av den opprinnelige S1- og F2-leveransen
 
 - Lokalt Docker-miljø med Laravel 9.34.0, nettverk av, SQLite i minnet, syntetiske svar og `APP_URL=http://localhost:8086`. Hele den ordinære pakken besto med 842 tester og 7 066 påstander. Fengselsregisteret besto kontrollen. I tillegg besto 26 tester for S1 og F2 med kompilert konfigurasjon og rutecache. De oppdaterte kontrollblokkene ble syntakssjekket uten bruk av produksjonsnøkkel.
 - Python besto 46 tester og Node besto begge JavaScript-testfilene. Midlertidig Chromium-prøve med isolert filcache dekket tom, delvis og full måned ved hvert fengsel. Bare komplett måned ga dialog, én A4-side og retur til riktig måned. Prøven simulerte dialogen og brukte nettleserens PDF-utskrift.
-- Produksjon på Laravel 9.52.20, fysisk skriver, autentiserte svar etter kodeendringen og faktisk mottak av e-post står igjen. Se [driftssjekklisten](server-changes.md#kontroll-av-s1-og-f2-etter-deploy).

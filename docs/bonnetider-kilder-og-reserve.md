@@ -1,17 +1,17 @@
-# Bønnetider, stedsavklaring og mulig reserve
+# Bønnetider, stedsavklaring og januarreserve
 
 Undersøkelse 30. desember 2026. Se [produksjonskontrollene](oppfolging-s1-f2-2026-12-30.md#produksjonsresultater-30-desember-2026) og [metodebeskrivelsen fra desember](undersokelse-bonnetider-2026-12.md#faktisk-sammenligning).
 
 ## Beslutning før utdeling
 
-**Ilseng skal bruke Stange, ID 199.** Prosjekteier bekreftet at den tidligere ID-en 181 tilhører Oslo. Etter [kontroll av ordinær oppdatering](server-changes.md#etterkontroll-av-f2b) kan verifiserte desemberark fra Stange deles ut. Ta tidligere Oslo-ark ut av bruk. Januar 2027 mangler fortsatt i siste autentiserte kontroll, også for 199. Be IRN avklare publiseringen. Leverandør og beregningsmetode er uendret.
+**Ilseng bruker Stange, ID 199 (NO3413).** Prosjekteier bekreftet byttet fra Oslo (181) i aktiv produksjonskonfigurasjon etter deploy til `fa65fea`. Ta tidligere Oslo-ark ut av bruk. [Ordinær desemberhenting for 199](server-changes.md#etterkontroll-av-f2b) og kontroll av desemberarket for Ilseng gjenstår. Januar manglet i siste autentiserte API-kontroll, også for 199. Alle tre fengslene har nå en [aktiv lokal januarreserve](#kontrollert-lokal-januarreserve).
 
 | Tjeneste | Hva er bekreftet | Hva gjenstår |
 | --- | --- | --- |
 | [Bønnetid/Zebra v1](https://api.bonnetid.no/) | Dokumenterte GET-endepunkter for sted og måned med numerisk ID. På produksjonsserveren svarte tjenesten 200 med tom liste for januar både 26. og 30. desember. | Er tjenesten fortsatt støttet, og når blir januar tilgjengelig for denne tilgangen? |
 | [Offentlig IRN-kalender](https://bonnetid.no/) | Nettleseren bruker `disp-api.bonnetider.eu` og kommunevalg som NO3413. Ved ny kontroll ga alle tre januartabeller samme 31 datoer og samme 155 klokkeslett per kommune som i referansegrunnlaget for kontroll C. | Ingen offentlig integrasjonsavtale, dokumentert alternativt API for tredjepart eller garanti for samme publiseringsløp funnet i de undersøkte kildene. At kalenderen kan vises og lastes ned gir ikke tilstrekkelig grunnlag for automatisk innhenting. |
 
-[IRNs erklæring om felles bønnetider](https://irn.no/kontrakt/) omtaler API-nøkler og lisens for moskeer som har sluttet seg til avtalen. Den avklarer ikke vilkårene for Innsatt.no. MIT-henvisningen i API-dokumentasjonen avklarer heller ikke alene retten til videreformidling av tabellene. Finn eventuell eksisterende avtale og be IRN bekrefte tillatt bruk på offentlig web, papir til innsatte, varighet på lokal reserve, kildeangivelse, korreksjoner, forespørselsgrenser og manuell import. Ingen alternativ kilde er aktivert i produksjon.
+[IRNs erklæring om felles bønnetider](https://irn.no/kontrakt/) omtaler API-nøkler og lisens for moskeer som har sluttet seg til avtalen. Den avklarer ikke vilkårene for Innsatt.no. MIT-henvisningen i API-dokumentasjonen avklarer heller ikke alene retten til videreformidling av tabellene. Finn eventuell eksisterende avtale og be IRN bekrefte tillatt bruk på offentlig web, papir til innsatte, varighet på lokal reserve, kildeangivelse, korreksjoner, forespørselsgrenser og manuell import.
 
 ## Korrigering for Ilseng
 
@@ -22,7 +22,7 @@ Undersøkelse 30. desember 2026. Se [produksjonskontrollene](oppfolging-s1-f2-20
 | Innsatt.no Ilseng og offentlig IRN Oslo | 06:45 | 12:17 | 13:23 | 15:15 | 17:30 |
 | Offentlig IRN Stange | 06:44 | 12:14 | 13:15 | 15:06 | 17:25 |
 
-**Bekreftet av prosjekteier etter forrige deploy.** Det autentiserte oppslaget mot `/locations/` returnerte 359 steder uten neste side. Søk etter Ilseng, Stange og NO3413 ga ett entydig treff. Tabellen viser både den tidligere feilkoblingen og den godkjente erstatningen.
+**Bekreftet av prosjekteier etter første deploy til `bc60ef6`.** Det autentiserte oppslaget mot `/locations/` returnerte 359 steder uten neste side. Søk etter Ilseng, Stange og NO3413 ga ett entydig treff. Tabellen viser både den tidligere feilkoblingen og den godkjente erstatningen.
 
 | Bruk | pk | name | kommune | district_code |
 | --- | --- | --- | --- | --- |
@@ -42,13 +42,15 @@ Nedenfor står IRNs offentlige tider på nytt kontrollert i kalenderen, i samme 
 | Stange | 06:44 12:14 13:15 15:06 17:25 | 03:12 13:30 17:56 22:33 23:13 | −16 −4 −16 −6 +18 | −111 −9 +2 −3 +128 |
 | Kongsvinger | 06:40 12:11 13:16 15:07 17:23 | 03:13 13:27 17:52 22:25 23:05 | −16 −4 −16 −4 +19 | −115 −9 +2 −4 +133 |
 
-[AlAdhan](https://aladhan.com/prayer-times-api) med disse parameterne er uegnet som direkte reserve. Avvikene kan påvirkes av både koordinater og metode. [Mihrab](https://mihrabhq.github.io/mihrab-methods/norway-prayer-times/) beskriver en norsk metode. [Egen verifikasjon](https://mihrabhq.github.io/mihrab-methods/verification/) erstatter ikke kontroll mot godkjente tider for våre steder. En lokal beregning med eksempelvis [Adhan](https://github.com/batoulapps/Adhan) krever også valg av høybredderegler, asr, koordinater og tidssone. Mihrab er senere testet lokalt som beskrevet nedenfor. Faglig godkjenning gjenstår. Før eventuell pilot, avtal referanse og toleranse med fagansvarlig og IRN. Mål per bønn og dato over et helt år, inkludert begge klokkeomstillinger, skuddår og midnatt. Registrer mangler, største avvik, versjon og rettigheter.
+[AlAdhan](https://aladhan.com/prayer-times-api) med disse parameterne er uegnet som direkte reserve. Avvikene kan påvirkes av både koordinater og metode. [Mihrab](https://mihrabhq.github.io/mihrab-methods/norway-prayer-times/) beskriver en norsk metode. [Egen verifikasjon](https://mihrabhq.github.io/mihrab-methods/verification/) erstatter ikke kontroll mot godkjente tider for våre steder. En lokal beregning med eksempelvis [Adhan](https://github.com/batoulapps/Adhan) krever også valg av høybredderegler, asr, koordinater og tidssone. Mihrab er senere testet lokalt som beskrevet nedenfor. Faglig godkjenning gjenstår. Før eventuell utvidelse, avtal referanse og toleranse med fagansvarlig og IRN. Mål per bønn og dato over et helt år, inkludert begge klokkeomstillinger, skuddår og midnatt. Registrer mangler, største avvik, versjon og rettigheter.
 
 ## Kontrollert lokal januarreserve
 
-**Vi avventer svar fra IRN.** Den [lokale undersøkelsen](undersokelse-mihrab-methods-2026-12-30.md) viste eksakt samsvar for 155 av 155 klokkeslett hvert sted. Sammenligningen gjelder IRNs offentlige kalender i januar 2027. Mihrab Methods er en uavhengig metode. Avklar viderebruk, lagring, offentlig visning, papir og rettelser, og dokumenter faglig godkjenning før eventuell aktivering. Ved akutt behov prioriteres godkjent ark direkte fra IRN.
+**Prosjekteier besluttet 30. desember 2026 å bruke Mihrab Methods som midlertidig reserve for januar 2027 mens svar fra IRN avventes.** Den [lokale undersøkelsen](undersokelse-mihrab-methods-2026-12-30.md) viste eksakt samsvar med IRNs offentlige kalender for 155 av 155 klokkeslett per sted. Mihrab Methods er en uavhengig metode. Godkjenningen gjelder lokalt. Det foreligger verken formell godkjenning fra IRN eller særskilt faglig godkjenning. Avklar viderebruk, lagring, offentlig visning, papir og rettelser.
 
-Tre separate JSON-filer er klargjort i [privat arkiv på docker01](undersokelse-mihrab-methods-2026-12-30.md#11-permanent-arkiv-og-januarkandidater). [Driftsrutinen](server-changes.md#januarreserve-2027) beskriver kontroll, sikker overføring, to separate beslutninger og tilbaketrekking. Webserveren trenger bare den aktuelle, ferdigberegnede månedsfilen og kontrollmarkørene. IRN forblir primærkilde. Full måned fra IRN må stemme med godkjent reserve på alle minutter. Avvik sperrer publisering og utskrift i påvente av vurdering. [Admin viser kilden og eventuelle avvik](automatic-data-status.md#januarreserve-2027).
+Etter deploy til `aaefc61` ble de tre kontrollerte januarfilene fra [arkivet på docker01](undersokelse-mihrab-methods-2026-12-30.md#11-permanent-arkiv-og-januarkandidater) [overført via SCP, lokalt godkjent og aktivert](server-changes.md#produksjon-2026-12-30). Prosjekteier bekreftet [full månedsdekning, kilde og utskriftsvisning](oppfolging-s1-f2-2026-12-30.md#etter-aktivering) ved alle tre fengsler. Reservene utløper automatisk 1. februar 2027 kl. 00.00 norsk tid.
+
+**IRN er fortsatt primærkilden.** Ved komplett samsvar for alle 155 klokkeslett per sted velger løsningen automatisk IRN igjen. Dette er implementert og testet lokalt med simulerte svar. Retur ved faktisk gjenoppretting av produksjons-API-et gjenstår å verifisere. Avvik sperrer publisering og utskrift i påvente av vurdering. [Admin viser kilden og eventuelle avvik](automatic-data-status.md#januarreserve-2027).
 
 **Senere måneder er sperret i kode.** Februar–desember mangler 5 010 uavhengige referansetider. Be om filer med entydig kommune og periode. Gjenta hele kontrollen med låst metode og rett punkt, noter referansekilde og SHA-256, og krev full dekning og manuell avklaring av alle avvik, inkludert eventuell ny døgnplassering. En ny periode krever egen rettighets- og fagbeslutning, egne kontrollsummer, ny kodegjennomgang og tester av både tidsgrensene og planlisten. Å gi en fil nytt navn åpner ingen perioder.
 
