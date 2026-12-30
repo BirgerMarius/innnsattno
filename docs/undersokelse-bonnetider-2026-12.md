@@ -4,7 +4,7 @@ Undersøkt 26. desember 2026, med påfølgende resultater fra produksjonsservere
 
 ## Oppfølging 30. desember 2026
 
-[Den nye kontrollen](oppfolging-s1-f2-2026-12-30.md) fant 31 januardager med fem bønnetider per dag i IRNs offentlige kalender for Ringerike, Stange (Ilseng) og Kongsvinger. Kalenderen bruker en annen tjeneste enn applikasjonen. Siste autentiserte kontroll av ID-ene 146, 181 og 153 er fortsatt fra 26. desember. Bruk [kontroll A for overvåking](oppfolging-s1-f2-2026-12-30.md#kontroll-a) og [kontroll C for cache og API](oppfolging-s1-f2-2026-12-30.md#kontroll-c) før utdeling. Ingen kilde eller metode er endret.
+[Den nye kontrollen](oppfolging-s1-f2-2026-12-30.md) fant 31 januardager med fem bønnetider per dag i IRNs offentlige kalender for Ringerike, Stange (Ilseng) og Kongsvinger. Kalenderen bruker en annen tjeneste enn applikasjonen. [Produksjonskontroll C 30. desember](oppfolging-s1-f2-2026-12-30.md#produksjonsresultater-30-desember-2026) bekreftet fortsatt tomme januarlister og manglende lesbar januarcache alle tre steder. ID 181 ble bekreftet, men kommunefeltet avvek fra Stange. Avklar faktisk navn og kommune med IRN før eventuell endring. Ingen kilde eller metode er endret.
 
 ## Konklusjon og konsekvens 26. desember
 

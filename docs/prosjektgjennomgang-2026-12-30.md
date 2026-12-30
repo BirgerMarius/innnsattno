@@ -34,7 +34,7 @@ Gjennomgangen omfatter prosjektregler, README, fag- og driftsdokumentasjonen i `
 
 ### S1 · Kritisk · Risiko · Avklar API og låst rammeverk straks
 
-`composer.lock` og lokal `vendor/composer/installed.json` viser Laravel **9.34.0**. Driftsloggen 24. oktober oppgir **9.52.20**. Begge omfattes av [Laravels varsel om TokenGuard, CVE-2026-114509](https://github.com/laravel/framework/security/advisories/GHSA-f9x3-7vq9-cph6). `routes/api.php:17` registrerer `/api/user` med `auth:api` og `config/auth.php:44–48` velger token. Jeg fant ingen tilsvarende tokenkolonne i prosjektets migreringer. Faktisk skjema, brukere, eksponering og eventuell separat rettelse er ukjent. Admin bruker egen sesjonskontroll. Det er ingen påvisning av innbrudd eller omgåelse av admin.
+`composer.lock` og lokal `vendor/composer/installed.json` viser Laravel **9.34.0**. Driftsloggen 24. oktober oppgir **9.52.20**. Begge omfattes av [Laravels varsel om TokenGuard, CVE-2026-114509](https://github.com/laravel/framework/security/advisories/GHSA-f9x3-7vq9-cph6). `routes/api.php:17` registrerer `/api/user` med `auth:api` og `config/auth.php:44–48` velger token. Jeg fant ingen tilsvarende tokenkolonne i prosjektets migreringer. Senere produksjonskontroll bekreftet 9.52.20, ingen tokenkolonne eller brukerrader og ingen observerte kall til ruten 16.–30. desember. Admin bruker egen sesjonskontroll. Det er ingen påvisning av innbrudd eller omgåelse av admin.
 
 **Tiltak og gevinst** (0,5–1 dag for avklaring, deretter 1–3 dager for avgrensning). Sammenhold installert versjon, publiserte ruter, avhengige klienter og eventuelle leverandørrettelser med godkjent release. Fjern eller steng ubenyttet API etter avklaring. Er det i bruk, prioriter støttet, rettet autentisering, eksplisitt tillatte svarfelt og tester for avvist og godkjent tilgang. Reduserer risiko for uautorisert tilgang og for å gjeninnføre eldre kode ved neste installasjon.
 
@@ -107,7 +107,7 @@ En innsatt som får et løst ark kan verken se en advarsel på forsiden eller f�
 
 ### F2 · Høy · Feil og risiko · Tomme eller feilaktige bønnetider kan nå papir
 
-[Kontrollen 26. desember](undersokelse-bonnetider-2026-12.md) dokumenterte gyldig tilgang, full desember og tom januar for alle tre steder. Den 30. desember hadde IRNs offentlige kalender full januar for de tre kommunene. [Integrasjonen og cachen må fortsatt bekreftes](oppfolging-s1-f2-2026-12-30.md#kontroll-c). `CheckOtherExternalData` tar med neste måned først innen sju dager før månedsskiftet. Det gir kort frist til å skaffe ark før helg og høytid.
+[Kontrollen 26. desember](undersokelse-bonnetider-2026-12.md) dokumenterte gyldig tilgang, full desember og tom januar for alle tre steder. Den 30. desember hadde IRNs offentlige kalender full januar for de tre kommunene. [Produksjonskontrollen viste fortsatt tom januar og ingen lesbar reserve](oppfolging-s1-f2-2026-12-30.md#produksjonsresultater-30-desember-2026). `CheckOtherExternalData` tar med neste måned først innen sju dager før månedsskiftet. Det gir kort frist til å skaffe ark før helg og høytid.
 
 `PrayerTimeService::normaliseDay` validerer datoformat og tegnmønster. En lokal simulering av januar godtok en desemberrad med klokkeslettet `28:76` og en januarrad uten tider. `recordCoverage` undersøker om datoen finnes. Ved fletting erstatter sist mottatte rad hele datoen, også når felt mangler. Nyankomne eldre datoer kan komme sist. `PrayerController` viser feil først når listen er tom. Dette er funn med konstruerte data, ingen påstand om at leverandøren har sendt slike tider.
 

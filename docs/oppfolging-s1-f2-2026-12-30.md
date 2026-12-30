@@ -7,6 +7,24 @@ Grunnlag er [prosjektgjennomgangen](prosjektgjennomgang-2026-12-30.md) ved `fedf
 | S1 · Kritisk | Behandle API-ruten som mulig eksponert inntil den er avklart. Forbered midlertidig sperre og avtal avvikling hvis ingen trenger den. | [A – installasjon, ruter og skjema](#kontroll-a) og [B – trafikk](#kontroll-b). |
 | F2 · Høy, før første januarutdeling | IRN viser januar i sin offentlige kalender for alle tre kommunene. Bekreft integrasjonen og arkene per fengsel før utdeling. | [A – driftsstatus](#kontroll-a) og [C – cache, sted og måned](#kontroll-c). |
 
+## Produksjonsresultater 30. desember 2026
+
+Prosjekteier gjennomførte A, B og C på produksjonscommit `8492e07`. Resultatene nedenfor erstatter åpne spørsmål om produksjonsstatus i den opprinnelige analysen. De beskriver tilstanden før endringer i applikasjonen.
+
+**A · Installasjon.** PHP CLI 8.3.37. Både Laravel og installert Composer-pakke viste 9.52.20. Kravet var `^9.0`, mens `composer.lock` viste v9.34.0. Ingen kompilert konfigurasjon eller rutecache. Standardguard var `web`. Guarden `api` brukte TokenGuard og `users`. Eneste treff på `auth:api` var i `routes/api.php`. Tabellen `users` hadde åtte kolonner, ingen `api_token` og ingen rader. Avviket mellom installasjon og låsefil må håndteres separat. Ikke installer på nytt fra gjeldende låsefil for å løse S1.
+
+**B · Bruk.** Alle 15 loggfiler fra 16.–30. desember kunne leses. Av 618 180 tolkede linjer gjaldt ingen `/api/user` eller `/index.php/api/user`. Seks linjer falt utenfor parseren. Sammen med A og kodesøket gir dette grunnlag for å avvikle standardruten og guarden. Utvalget utelukker ikke all tidligere eller sporadisk bruk.
+
+**C · Bønnetider.** Aktiv driver var `file`. Både steds- og månedsendepunktene svarte HTTP 200 for alle tre ID-er. ID-ene ble bekreftet. Hver januarliste var `[]`. Ingen lesbar fresh- eller stale-cache for perioden. IRNs offentlige kalender hadde 465 gyldige klokkeslett ved den separate kontrollen.
+
+| Fengsel og ID | Kommune i stedskontroll | Datoer i API for januar | Mislykkede kildehendelser for januar siste sju dager |
+| --- | --- | --- | --- |
+| Ringerike 146 | Ringerike | 0 av 31 | 481 |
+| Ilseng 181 | Avvik fra Stange. Faktisk navn og kommune ukjent | 0 av 31 | 475 |
+| Kongsvinger 153 | Kongsvinger | 0 av 31 | 468 |
+
+**Overvåking.** Alle 1 424 feilene var klassifisert som `invalid-payload`. De 485 vellykkede kildehendelsene i samme tidsrom gjelder alle måneder samlet. Ingen brukbare data var registrert for 1.–6. januar. Én åpen hendelse omfattet 18 nøkler, seks datoer per sted. Siste registrerte varsling var 30. desember 2026 kl. 01:40:19. Mottak av e-post er ikke bekreftet. Avklar leveransen i e-postsystemet og manglende januar med IRN før utdeling.
+
 ## S1 · Laravel og TokenGuard
 
 ### Bekreftede versjoner og risikovurdering
@@ -50,11 +68,11 @@ Grunnlag er [prosjektgjennomgangen](prosjektgjennomgang-2026-12-30.md) ved `fedf
 
 [Kriminalomsorgen plasserer Ilseng i Stange kommune](https://www.kriminalomsorgen.no/fengsel/innlandet-kriminalomsorgen-innlandet-avd-lavere-sikkerhet-ilseng). Kontroll mot 15. desember i [forrige undersøkelse](undersokelse-bonnetider-2026-12.md) ga samsvar på alle 15 klokkeslett. Det støtter kommunevalget. Den offentlige visningen bruker `disp-api.bonnetider.eu` og andre stedsidentifikatorer. Samme tider i desember bekrefter ikke alene navn, koordinater eller tilgang for de tre numeriske ID-ene i `api.bonnetid.no`.
 
-**Uavklart i integrasjonen.** 26. desember svarte produksjonens autentiserte forespørsler HTTP 200 med tom januarliste for alle tre og full desember. Begge lag av januarcachen manglet da. Ved ny kontroll her manglet lokal nøkkel. Ordinære forespørsler uten nøkkel mot `/locations/{id}/`, `/prayertimes/{id}/2027/1/` og `/meta/prayertimes/{id}/2027/1/` ga 403 for alle tre. Svarene sier ingenting om innholdet bak autentisering. Det er derfor for tidlig å friskmelde utskriftene eller konkludere med fortsatt tomt API.
+**Tidligere lokal kontroll før prosjekteiers kontroll C.** 26. desember svarte produksjonens autentiserte forespørsler HTTP 200 med tom januarliste for alle tre og full desember. Begge lag av januarcachen manglet da. Ved ny kontroll her manglet lokal nøkkel. Ordinære forespørsler uten nøkkel mot `/locations/{id}/`, `/prayertimes/{id}/2027/1/` og `/meta/prayertimes/{id}/2027/1/` ga 403 for alle tre. Svarene sier ingenting om innholdet bak autentisering. Det er derfor for tidlig å friskmelde utskriftene eller konkludere med fortsatt tomt API.
 
 ### Cache og feilsignaler
 
-- **Lokalt.** Ingen lesbare fresh- eller stale-oppføringer for desember og januar i filcachen for disse ID-ene. Ingen januarregistreringer i `external_data_checks`, åpen hendelse eller kildehendelser siste sju dager for `bonnetid-no`. Den lokale Laravel-loggen var sist oppdatert 19. desember og ga ingen aktuell januarfeil. Nåværende produksjonsstatus krever A og C.
+- **Lokalt.** Ingen lesbare fresh- eller stale-oppføringer for desember og januar i filcachen for disse ID-ene. Ingen januarregistreringer i `external_data_checks`, åpen hendelse eller kildehendelser siste sju dager for `bonnetid-no`. Den lokale Laravel-loggen var sist oppdatert 19. desember og ga ingen aktuell januarfeil. Se produksjonsresultatene over for A og C.
 - **Lagring.** `app/Services/PrayerTimeService.php` lagrer fresh i seks timer og stale med `Cache::forever` per steds-ID og måned. Konstanten for sju dager brukes ikke. En tom liste gir «Bønnetid.no mangler nødvendige bønnetider.» og forsøk på reserve for samme nøkkel. `PrayerController` viser «Bønnetider kunne ikke hentes akkurat nå» ved tomt resultat. En ikke-tom liste kan fortsatt ha hull. `resources/views/prayer/print.blade.php` kan åpne dialog også ved feil.
 - **Kontroll.** `app/Console/Kernel.php` kjører `external-data:check-others` hvert femte minutt. `CheckOtherExternalData` bruker normalt 60 minutter mellom oppslag, 15 ved feil og fem når nødvendige data for i dag mangler. `recordCoverage` ser etter dagens dato og de neste sju lokale dagene samt tidligere varslede datoer. Den 30. desember forventes normalt 1.–6. januar per sted, ikke 31 kontrollrader. `AdminExternalDataStatusService` kan også telle utløpte rader. Les `active_until` og tidspunkt per nøkkel.
 - **Varsling.** `ExternalDataFailureNotifier` logger og registrerer kildehendelser. Parametere for e-post og ventetid i tjenesten utløser ikke i seg selv e-post. `external-data:evaluate` og `ExternalDataMonitor` behandler hendelser per tjeneste. Standardgrenser i `config/external_data.php` er minst tre feil over minst ti minutter for manglende nødvendige data, ellers fem over minst 60 minutter. Gyldighetstid og opphold i kontrollene spiller inn. `usable` stanser kritisk varsel, også når bare datoen er kontrollert.
