@@ -90,6 +90,63 @@ class OtherExternalDataMonitoringTest extends TestCase
         Mail::assertSent(ExternalDataIncidentMail::class, fn ($mail) => $mail->service === 'bonnetid-no' && $mail->state === 'critical');
     }
 
+    public function test_one_empty_month_produces_one_source_event_and_six_date_checks_then_recovers(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-30 12:00', 'Europe/Oslo'));
+        $rows = $this->days(31);
+        foreach ($rows as $index => $day) {
+            $rows[$index]['date'] = sprintf('%02d-01-2027', $index + 1);
+        }
+        $partial = $rows;
+        $partial[0]['isha'] = null;
+        Http::fakeSequence()->push([])->push([], 403)->push($partial)->push($rows);
+        $service = app(PrayerTimeService::class);
+        $service->refreshMonth(146, 2027, 1);
+        // Ordinary visits must not rerun a failing check, nor suppress the scheduler.
+        $this->assertSame([], $service->getMonth(146, 2027, 1));
+        Http::assertSentCount(1);
+        $this->assertDatabaseCount('external_data_source_events', 1);
+        $this->assertDatabaseHas('external_data_source_events', ['failure_kind' => 'empty-month']);
+        $this->assertSame(6, DB::table('external_data_checks')->where('usable', false)->count());
+
+        $service->refreshMonth(146, 2027, 1);
+        $this->assertDatabaseHas('external_data_source_events', ['failure_kind' => 'access-denied', 'status' => 403]);
+        $service->refreshMonth(146, 2027, 1);
+        $this->assertDatabaseHas('external_data_source_events', ['failure_kind' => 'incomplete-month']);
+        $this->assertDatabaseHas('external_data_checks', ['coverage_key' => '146-2027-01-01', 'usable' => false, 'failure_count' => 3]);
+        $this->assertSame(5, DB::table('external_data_checks')->where('usable', true)->count());
+
+        $service->refreshMonth(146, 2027, 1);
+        $this->assertSame(6, DB::table('external_data_checks')->where('usable', true)->where('failure_count', 0)->count());
+        $this->assertDatabaseCount('external_data_source_events', 4);
+        Http::assertSentCount(4);
+    }
+
+    public function test_expired_essential_day_does_not_accelerate_checks_but_new_missing_today_does(): void
+    {
+        Http::fake(['*' => Http::response([], 404)]);
+        $service = app(PrayerTimeService::class);
+        $service->refreshMonth(146, 2026, 10);
+        $start = Carbon::parse(self::TEST_NOW)->addDay();
+        Carbon::setTestNow($start);
+        // The previous day's missing row stays in history. Today is covered.
+        $rows = DB::table('external_data_checks')->where('coverage_key', 'like', '146-2026-10-%');
+        (clone $rows)->where('coverage_key', '!=', '146-2026-10-19')->update([
+            'failure_count' => 0, 'usable' => true, 'last_check_at' => now(),
+        ]);
+        Carbon::setTestNow($start->copy()->addMinutes(15));
+        $this->artisan('external-data:check-others')->assertExitCode(0);
+        $this->assertDatabaseHas('external_data_checks', ['coverage_key' => '146-2026-10-20', 'failure_count' => 0]);
+
+        // The first check after midnight may still have yesterday's non-essential flag.
+        (clone $rows)->where('coverage_key', '146-2026-10-20')->update([
+            'failure_count' => 1, 'usable' => false, 'last_check_at' => now(), 'essential' => false,
+        ]);
+        Carbon::setTestNow($start->copy()->addMinutes(20));
+        $this->artisan('external-data:check-others')->assertExitCode(0);
+        $this->assertDatabaseHas('external_data_checks', ['coverage_key' => '146-2026-10-20', 'failure_count' => 2, 'essential' => true]);
+    }
+
     public function test_weather_source_checks_continue_while_cached_forecast_is_used(): void
     {
         config()->set('external_data.max_age_minutes.weather', 60);

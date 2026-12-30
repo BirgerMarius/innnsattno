@@ -41,8 +41,15 @@ class CheckOtherExternalData extends Command
                 $prefix = $location.'-'.$month->format('Y-m').'-';
                 $rows = DB::table('external_data_checks')->where('service', 'bonnetid-no')->where('coverage_key', 'like', $prefix.'%')->get();
                 $last = $rows->max('last_check_at');
-                $failed = $rows->contains(fn ($row) => $row->failure_count > 0);
-                $missingToday = $rows->contains(fn ($row) => $row->essential && ! $row->usable && $row->failure_count > 0);
+                // Yesterday's essential flag must not keep a healthy month on the five-minute retry.
+                // Keep unresolved incident dates in the retry set until recovery.
+                $failures = $rows->filter(fn ($row) => $row->failure_count > 0 && (
+                    ! $row->active_until || Carbon::parse($row->active_until)->gte(now())
+                    || in_array($row->coverage_key, $alerted, true)
+                ));
+                $failed = $failures->isNotEmpty();
+                $todayKey = $location.'-'.$today->toDateString();
+                $missingToday = $failures->contains(fn ($row) => $row->coverage_key === $todayKey && ! $row->usable);
                 if (! $last || Carbon::parse($last)->lte(now()->subMinutes($missingToday ? 5 : ($failed ? 15 : 60)))) {
                     app(PrayerTimeService::class)->refreshMonth($location, $month->year, $month->month);
                 }

@@ -54,10 +54,11 @@ class PrayerTimeService
             $failure = null;
             try {
                 $source = $period->normalise($this->fetch($period->id, $period->start->year, $period->start->month));
+                if ($source === []) {
+                    throw new PrayerTimePayloadException('Leverandøren returnerte en tom liste.', kind: 'empty_month');
+                }
                 if (! $period->complete($source)) {
-                    throw new PrayerTimePayloadException($source === []
-                        ? 'Leverandøren returnerte en tom liste.'
-                        : 'Leverandøren returnerte ufullstendige bønnetider.');
+                    throw new PrayerTimePayloadException('Leverandøren returnerte ufullstendige bønnetider.', kind: 'incomplete_month');
                 }
             } catch (Throwable $e) {
                 $failure = $e;
@@ -253,7 +254,11 @@ class PrayerTimeService
         }
 
         if ($exception instanceof RequestException) {
-            return 'http_status';
+            return in_array($exception->response?->status(), [401, 403], true) ? 'access_denied' : 'http_status';
+        }
+
+        if ($exception instanceof PrayerTimePayloadException) {
+            return $exception->failureKind();
         }
 
         if ($exception instanceof UnexpectedValueException && $exception->getPrevious() instanceof JsonException) {
