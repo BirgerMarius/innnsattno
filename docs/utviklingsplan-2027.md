@@ -18,7 +18,7 @@ Oppdater en rad ved ny beslutning, commit og produksjonskontroll. Behold ID-en. 
 | D3a · F2 | Bekreft at varsel og gjenoppretting når mottaker | Høy | Hindrer at feil forblir ubemerket | avventer avklaring | Mottaker og leveringsstatus | Avstem lagret varsling med faktisk mottak uten å dele meldingsinnhold | — |
 | F2e | Vurder godkjent manuelt reserveark og eventuell import | Høy | Sikrer utdeling ved bortfall | avventer avklaring | F2a, F2b og faglig godkjenning | Kontroller rettigheter, dobbeltsjekk, utløp og tilbaketrekking uten å skjule kildefeil | — |
 | F2f | Vurder tidlig kontroll av neste måned | Middels | Mer tid til å skaffe ark | avventer avklaring | F2a, måling av feil og kvote | Simuler månedsskifte og bekreft at antall kall og varsler er forsvarlig | — |
-| F2g | Sammenlign alternativ kilde eller lokal metode | Middels | Avklarer om varig reserve er forsvarlig | avventer avklaring | Godkjent årsserie, lisens og toleranse | Mål avvik per bønn, tidsskifter og midnatt før valg | — |
+| F2g | [Undersøk Mihrab Methods som lokal reserve](undersokelse-mihrab-methods-2026-12-30.md) | Middels | 465/465 treff i januar 2027. Listen endret ingen av 5 475 beregnede tider | avventer avklaring | IRN-referanser for februar–desember (5 010 tider), rettigheter og faglig godkjenning | Gjenta kontrollen mot IRN for resten av året. Behold IRN som primærkilde. Ingen reserve aktivert | `cc4fe66` |
 
 ## Sikkerhet, personvern og drift
 
