@@ -31,12 +31,25 @@ final class PrayerMonth
         return $period->approvedFor($prison) ? $period : new self(0, $year, $month);
     }
 
+    /** @return array<int, string> Approved provider ID to active prison slug. */
+    public static function activeLocations(): array
+    {
+        $locations = [];
+        foreach (config('prisons.prayer_locations', []) as $id => $location) {
+            $slug = $location['prison'];
+            $config = config("prisons.all.$slug");
+            if (($config['features']['prayer'] ?? false)
+                && (string) ($config['prayer_location_id'] ?? '') === (string) $id) {
+                $locations[$id] = $slug;
+            }
+        }
+
+        return $locations;
+    }
+
     public function approvedFor(string $prison): bool
     {
-        $config = config("prisons.all.$prison");
-        return $this->prison !== '' && $this->prison === $prison
-            && ($config['features']['prayer'] ?? false)
-            && (string) ($config['prayer_location_id'] ?? '') === (string) $this->id;
+        return $this->prison === $prison && (self::activeLocations()[$this->id] ?? null) === $prison;
     }
 
     public function normalise(mixed $rows): array
@@ -77,6 +90,10 @@ final class PrayerMonth
         $matched = false;
         if (isset($row['location_id']) && ! in_array($row['location_id'], [$this->id, (string) $this->id], true)) {
             throw new PrayerTimePayloadException('Feil steds-ID i bønnetidene.');
+        }
+        if (isset($this->location['district_code'], $row['district_code'])
+            && $row['district_code'] !== $this->location['district_code']) {
+            throw new PrayerTimePayloadException('Feil kommunekode i bønnetidene.');
         }
         foreach (['location', 'kommune'] as $field) {
             $name = $row[$field] ?? '';

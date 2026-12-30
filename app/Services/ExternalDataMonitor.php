@@ -70,9 +70,20 @@ class ExternalDataMonitor
         foreach ($services as $service) {
             $rows = DB::table('external_data_checks')->where('service', $service)->get()->keyBy('coverage_key');
             $incident = DB::table('external_data_incidents')->where('service', $service)->first();
-            $critical = $rows->filter(fn ($row) => $this->isCritical($row));
             $keys = $incident ? json_decode($incident->affected_keys, true) : [];
             $keys = is_array($keys) ? $keys : [];
+            if ($service === 'bonnetid-no') {
+                // A retired location must neither page nor block recovery for active locations.
+                $locations = PrayerMonth::activeLocations();
+                $active = static fn ($key) => is_string($key) && isset($locations[explode('-', $key, 2)[0]]);
+                $rows = $rows->filter(fn ($row) => $active($row->coverage_key));
+                $keys = array_values(array_filter($keys, $active));
+                if ($keys === []) {
+                    // Preserve history, but do not inherit a retired incident's reminder cooldown.
+                    $incident = null;
+                }
+            }
+            $critical = $rows->filter(fn ($row) => $this->isCritical($row));
             if ($incident && $critical->isEmpty()) {
                 // A recovery is about the availability that triggered the email.
                 // The primary source may still be failing while a validated reserve

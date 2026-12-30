@@ -6,11 +6,10 @@
  */
 return [
     'default' => 'ringerike',
-    // Provider IDs and expected names. Require explicit place evidence for
-    // Ilseng while the municipality returned by the location API is disputed.
+    // Provider IDs and expected place names, independent of prison display names.
     'prayer_locations' => [
         146 => ['prison' => 'ringerike', 'names' => ['ringerike']],
-        181 => ['prison' => 'ilseng', 'names' => ['ilseng', 'stange'], 'require_name' => true],
+        199 => ['prison' => 'ilseng', 'names' => ['stange'], 'require_name' => true, 'district_code' => 'NO3413'],
         153 => ['prison' => 'kongsvinger', 'names' => ['kongsvinger']],
     ],
     /*
@@ -91,7 +90,7 @@ return [
                 'v-sport-1', 'v-sport-2', 'v-sport-3', 'v-film-premiere', 'v-film-action', 'v-series',
                 'bbc-nordic', 'disney-channel', 'history', 'tlc',
             ],
-            'prayer_location_id' => 181,
+            'prayer_location_id' => 199,
             'official_url' => 'https://www.kriminalomsorgen.no/fengsel/innlandet-kriminalomsorgen-innlandet-avd-lavere-sikkerhet-ilseng',
             'local_news' => [
                 'source_name' => 'Hamar Arbeiderblad',

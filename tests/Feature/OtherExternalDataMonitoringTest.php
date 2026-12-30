@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\ExternalDataIncidentMail;
+use App\Services\AdminExternalDataStatusService;
 use App\Services\ExternalDataMonitor;
 use App\Services\PrayerTimeService;
 use App\Services\WeatherForecastService;
@@ -145,6 +146,67 @@ class OtherExternalDataMonitoringTest extends TestCase
         Carbon::setTestNow($start->copy()->addMinutes(20));
         $this->artisan('external-data:check-others')->assertExitCode(0);
         $this->assertDatabaseHas('external_data_checks', ['coverage_key' => '146-2026-10-20', 'failure_count' => 2, 'essential' => true]);
+    }
+
+    private function prayerFailure(string $key): void
+    {
+        $monitor = app(ExternalDataMonitor::class);
+        $start = now()->copy()->subMinutes(10);
+        foreach ([0, 5, 10] as $minutes) {
+            Carbon::setTestNow($start->copy()->addMinutes($minutes));
+            $monitor->checked('bonnetid-no', $key, 'prayer', $key, true, false, false, 'Mangler');
+        }
+    }
+
+    public function test_retired_prayer_incident_cannot_trigger_a_reminder_or_delay_a_new_stange_alert(): void
+    {
+        $monitor = app(ExternalDataMonitor::class);
+        $old = '181-2026-10-19';
+        $current = '199-2026-10-19';
+        $this->prayerFailure($old);
+        $ilseng = fn () => collect(app(AdminExternalDataStatusService::class)->dashboard())
+            ->where('service', 'Bønnetider')->firstWhere('prison', 'Ilseng fengsel');
+        $this->assertSame('Ikke registrert', $ilseng()['status']);
+        DB::table('external_data_incidents')->insert([
+            'service' => 'bonnetid-no', 'affected_keys' => json_encode([$old]),
+            'last_notified_at' => now()->subDays(2),
+        ]);
+        $monitor->evaluate();
+        Mail::assertNothingSent();
+        $this->assertDatabaseHas('external_data_checks', ['coverage_key' => $old, 'failure_count' => 3]);
+        $this->assertDatabaseHas('external_data_incidents', ['service' => 'bonnetid-no', 'affected_keys' => json_encode([$old])]);
+
+        DB::table('external_data_incidents')->where('service', 'bonnetid-no')->update(['last_notified_at' => now()]);
+        $this->prayerFailure($current);
+        $this->assertSame('Data mangler', $ilseng()['status']);
+        $this->assertSame([$current], $ilseng()['checks']->pluck('coverage_key')->all());
+        $monitor->evaluate();
+        Mail::assertSent(ExternalDataIncidentMail::class, fn ($mail) => $mail->state === 'critical'
+            && array_column($mail->coverages, 'coverage_key') === [$current]);
+        $this->assertDatabaseHas('external_data_incidents', ['service' => 'bonnetid-no', 'affected_keys' => json_encode([$current])]);
+    }
+
+    public function test_mixed_prayer_incident_can_recover_without_oslo_and_ignores_disabled_locations(): void
+    {
+        $monitor = app(ExternalDataMonitor::class);
+        $keys = ['181-2026-10-19', '146-2026-10-19', '199-2026-10-19', '153-2026-10-19'];
+        foreach ($keys as $key) {
+            $this->prayerFailure($key);
+        }
+        config()->set('prisons.all.kongsvinger.features.prayer', false);
+        DB::table('external_data_incidents')->insert([
+            'service' => 'bonnetid-no', 'affected_keys' => json_encode($keys), 'last_notified_at' => now(),
+        ]);
+
+        $monitor->checked('bonnetid-no', $keys[1], 'prayer', 'Ringerike', true, true, true);
+        $monitor->evaluate();
+        Mail::assertNothingSent();
+        $monitor->checked('bonnetid-no', $keys[2], 'prayer', 'Stange', true, true, true);
+        $monitor->evaluate();
+        Mail::assertSent(ExternalDataIncidentMail::class, fn ($mail) => $mail->state === 'recovered'
+            && array_column($mail->coverages, 'coverage_key') === [$keys[1], $keys[2]]);
+        $this->assertDatabaseMissing('external_data_incidents', ['service' => 'bonnetid-no']);
+        $this->assertDatabaseHas('external_data_checks', ['coverage_key' => $keys[0], 'usable' => false]);
     }
 
     public function test_weather_source_checks_continue_while_cached_forecast_is_used(): void

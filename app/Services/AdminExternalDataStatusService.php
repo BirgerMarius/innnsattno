@@ -21,6 +21,7 @@ class AdminExternalDataStatusService
             : collect();
 
         $rows = [];
+        $prayerLocations = PrayerMonth::activeLocations();
         foreach (config('prisons.all', []) as $slug => $prison) {
             $name = $prison['name'] ?? $slug;
             $rows[] = $this->row('Værvarsel', $name, (bool) ($prison['features']['weather'] ?? false), $checks->where('service', 'met-weather')->where('coverage_key', $slug));
@@ -29,7 +30,7 @@ class AdminExternalDataStatusService
             $location = $prison['prayer_location_id'] ?? null;
             $enabled = $prison['features']['prayer'] ?? false;
             $active = $checks->where('service', 'bonnetid-no')->filter(fn ($check) =>
-                config("prisons.prayer_locations.$location.prison") === $slug
+                ($prayerLocations[$location] ?? null) === $slug
                 && str_starts_with($check->coverage_key, $location.'-')
                 && (! $check->active_until || Carbon::parse($check->active_until)->gte(now())));
             $row = $this->row('Bønnetider', $name, $enabled, $active);

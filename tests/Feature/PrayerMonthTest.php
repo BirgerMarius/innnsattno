@@ -31,7 +31,7 @@ class PrayerMonthTest extends TestCase
     {
         return [
             ['ringerike', 146, 'Ringerike'],
-            ['ilseng', 181, 'Stange'],
+            ['ilseng', 199, 'Stange'],
             ['kongsvinger', 153, 'Kongsvinger'],
         ];
     }
@@ -93,7 +93,7 @@ class PrayerMonthTest extends TestCase
             ['date', '31-01-2026'], ['date', '01-12-2026'], ['date', '32-01-2027'],
             ['date', '02-01-2027'], ['date', '2027-01-01'], ['fajr', '28:76'],
             ['duhr', '24:00'], ['isha', '23:60'], ['asr', '14:00:60'], ['maghrib', []],
-            ['location_id', 181], ['kommune', 'Kongsvinger'], ['location', 'Ilseng'],
+            ['location_id', 199], ['kommune', 'Kongsvinger'], ['location', 'Ilseng'],
         ];
     }
 
@@ -128,7 +128,7 @@ class PrayerMonthTest extends TestCase
         $key = 'prayer-times.stale.2027-01.location-146';
         Cache::forever($key, $rows);
         Cache::forever('prayer-times.fresh.2027-01.location-146', [$rows[0]]);
-        Cache::forever('prayer-times.fresh.2027-01.location-181', $rows);
+        Cache::forever('prayer-times.fresh.2027-01.location-199', $rows);
         Cache::forever('prayer-times.stale.2026-12.location-146', $rows);
         Http::fakeSequence()->push([], 403);
         $service = app(PrayerTimeService::class);
@@ -138,7 +138,7 @@ class PrayerMonthTest extends TestCase
         $this->assertSame($rows, Cache::get($key));
         $this->assertNull($month['updated']);
         $this->assertStringContainsString('avvist', $month['error']);
-        $this->assertSame([], $service->cachedMonth(new PrayerMonth(181, 2027, 1))['days']);
+        $this->assertSame([], $service->cachedMonth(new PrayerMonth(199, 2027, 1))['days']);
         $this->assertSame([], $service->cachedMonth(new PrayerMonth(146, 2026, 12))['days']);
     }
 
@@ -154,13 +154,100 @@ class PrayerMonthTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_scheduler_fetches_stange_for_ilseng_and_displays_december_but_blocks_empty_january(): void
+    {
+        $this->assertEquals([146 => 'ringerike', 199 => 'ilseng', 153 => 'kongsvinger'], PrayerMonth::activeLocations());
+        $this->assertSame(199, config('prisons.all.ilseng.prayer_location_id'));
+        $this->assertNull(config('prisons.prayer_locations.181'));
+
+        $rows = $this->rows('Stange', '12-2026');
+        $rows[14] = [
+            'date' => '15-12-2026', 'location_id' => 199, 'location' => 'Stange',
+            'kommune' => 'Stange', 'district_code' => 'NO3413',
+            'fajr' => '06:44', 'duhr' => '12:14', 'asr' => '13:15', 'maghrib' => '15:06', 'isha' => '17:25',
+        ];
+        Http::fake([
+            'api.bonnetid.no/prayertimes/199/2026/12/' => Http::response($rows),
+            'api.bonnetid.no/prayertimes/*/2027/1/' => Http::response([]),
+            '*' => Http::response([], 404),
+        ]);
+
+        $this->artisan('external-data:check-others')->assertExitCode(0);
+        foreach ([146, 199, 153] as $id) {
+            foreach (['2026/12', '2027/1'] as $period) {
+                Http::assertSent(fn ($request) => $request->url() === "https://api.bonnetid.no/prayertimes/$id/$period/");
+            }
+        }
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), '/prayertimes/181/'));
+        $this->assertDatabaseHas('external_data_checks', ['coverage_key' => '199-2026-12-30', 'usable' => true]);
+        $this->assertDatabaseHas('external_data_checks', ['coverage_key' => '199-2027-01-01', 'usable' => false]);
+        $this->assertDatabaseMissing('external_data_checks', ['coverage_key' => '181-2026-12-30']);
+        $calls = Http::recorded()->count();
+
+        foreach (['/ilseng/bonnetider', '/ilseng/bonnetider/utskrift'] as $path) {
+            $december = $this->get($path.'?year=2026&month=12')->assertOk()
+                ->assertSee('Ilseng fengsel')->assertSee('31 av 31')
+                ->assertSeeInOrder(['15-12-2026', '06:44', '12:14', '13:15', '15:06', '17:25', '16-12-2026']);
+            if (str_ends_with($path, '/utskrift')) {
+                $december->assertSee('window.print();', false);
+            }
+            $this->get($path.'?year=2027&month=1')->assertOk()
+                ->assertSee('0 av 31')->assertSee('tom liste')->assertSee('ikke klar for utdeling')
+                ->assertDontSee('15-12-2026')->assertDontSee('window.print')->assertDontSee('afterprint');
+        }
+        Http::assertSentCount($calls);
+    }
+
+    public function test_retired_location_and_oslo_metadata_are_rejected_independently(): void
+    {
+        $service = app(PrayerTimeService::class);
+        $this->assertSame([], $service->getMonth(181, 2026, 12));
+        Http::assertNothingSent();
+
+        $sequence = Http::fakeSequence();
+        $conflicts = ['location_id' => 181, 'location' => 'Oslo', 'kommune' => 'Oslo', 'district_code' => 'NO0301'];
+        foreach ($conflicts as $field => $value) {
+            $rows = $this->rows('Stange', '12-2026');
+            $rows[0][$field] = $value;
+            $sequence->push($rows);
+        }
+        foreach ($conflicts as $field => $value) {
+            $month = $service->month(new PrayerMonth(199, 2026, 12), true);
+            $this->assertSame([], $month['days'], $field);
+            $this->assertFalse($month['printable']);
+        }
+    }
+
+    public function test_retired_cache_keys_are_never_read_as_a_reserve_even_if_rows_look_valid(): void
+    {
+        $rows = $this->rows('Stange', '12-2026');
+        $old = [
+            'prayer-times.irn.ilseng.181.2026-12' => [
+                'days' => $rows, 'approved' => true, 'success' => now()->timestamp, 'error' => null,
+            ],
+            'prayer-times.fresh.2026-12.location-181' => $rows,
+            'prayer-times.stale.2026-12.location-181' => $this->rows('Oslo', '12-2026'),
+        ];
+        foreach ($old as $key => $data) {
+            Cache::forever($key, $data);
+        }
+        Http::fakeSequence()->push([]);
+        $this->get('/ilseng/bonnetider/utskrift?year=2026&month=12')
+            ->assertOk()->assertSee('0 av 31')->assertDontSee('window.print');
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/prayertimes/199/2026/12/'));
+        $this->assertSame([], Cache::get('prayer-times.irn.ilseng.199.2026-12')['days']);
+        foreach ($old as $key => $data) {
+            $this->assertSame($data, Cache::get($key));
+        }
+    }
+
     public function test_ilseng_requires_place_evidence_and_rejects_conflicting_municipality(): void
     {
         $rows = $this->rows('Oslo');
-        $rows[0]['location'] = 'Ilseng';
+        $rows[0]['location'] = 'Stange';
         Http::fakeSequence()->push($rows)->push([array_diff_key($rows[1], ['kommune' => 1])]);
         $service = app(PrayerTimeService::class);
-        $period = new PrayerMonth(181, 2027, 1);
+        $period = new PrayerMonth(199, 2027, 1);
         foreach ([1, 2] as $attempt) {
             $this->assertSame([], $service->month($period, true)['days']);
         }

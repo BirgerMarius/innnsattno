@@ -94,16 +94,18 @@ class PrayerTimeServiceTest extends TestCase
                 'date' => '01-10-2026',
                 'location' => 'Ringerike',
             ]), ['isha' => true])],
-            '181/2026/9' => [$this->bonnetidDay([
+            '199/2026/9' => [$this->bonnetidDay([
                 'date' => '01-09-2026',
-                'location' => 'Ilseng',
+                'location' => 'Stange',
+                'district_code' => 'NO3413',
                 'kommune' => 'Stange',
                 'fajr' => null,
                 'isha' => null,
             ])],
-            '181/2026/10' => [$this->bonnetidDay([
+            '199/2026/10' => [$this->bonnetidDay([
                 'date' => '01-10-2026',
-                'location' => 'Ilseng',
+                'location' => 'Stange',
+                'district_code' => 'NO3413',
                 'kommune' => 'Stange',
             ])],
         ];
@@ -118,7 +120,7 @@ class PrayerTimeServiceTest extends TestCase
             return Http::response([], 404);
         });
 
-        foreach ([[146, 2026, 9], [146, 2026, 10], [181, 2026, 9], [181, 2026, 10]] as [$locationId, $year, $month]) {
+        foreach ([[146, 2026, 9], [146, 2026, 10], [199, 2026, 9], [199, 2026, 10]] as [$locationId, $year, $month]) {
             $result = $this->service()->getMonth($locationId, $year, $month);
 
             $this->assertNotSame([], $result, "Expected a result for {$locationId}/{$year}/{$month}.");
@@ -228,7 +230,7 @@ class PrayerTimeServiceTest extends TestCase
         Http::fake(['api.bonnetid.no/*' => Http::response([], 500)]);
 
         $this->assertSame([], $this->service()->getMonth(self::LOCATION_ID, self::YEAR, self::MONTH + 1));
-        $this->assertSame([], $this->service()->getMonth(181, self::YEAR, self::MONTH));
+        $this->assertSame([], $this->service()->getMonth(199, self::YEAR, self::MONTH));
     }
 
     public function test_notifier_cooldown_suppresses_repeated_failures(): void

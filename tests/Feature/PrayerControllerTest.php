@@ -153,7 +153,7 @@ class PrayerControllerTest extends TestCase
 
     public function test_ilseng_print_returns_to_the_same_month_view(): void
     {
-        Http::fake(['api.bonnetid.no/*' => Http::response($this->month('Ilseng'))]);
+        Http::fake(['api.bonnetid.no/*' => Http::response($this->month('Stange'))]);
 
         $this->get('/bonnetider-ilseng/utskrift?year=2026&month=9')
             ->assertOk()
@@ -202,7 +202,7 @@ class PrayerControllerTest extends TestCase
     /** @dataProvider prisonPrayerRoutes */
     public function test_prefixed_prayer_pages_and_prints_keep_their_prison_and_handle_missing_data(string $prison, string $name, bool $hasProviderLocation): void
     {
-        Http::fake(['api.bonnetid.no/*' => Http::response($this->month(ucfirst($prison)))]);
+        Http::fake(['api.bonnetid.no/*' => Http::response($this->month($prison === 'ilseng' ? 'Stange' : ucfirst($prison)))]);
 
         $page = $this->get('/'.$prison.'/bonnetider?year=2026&month=9')
             ->assertOk()

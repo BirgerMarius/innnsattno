@@ -8,6 +8,7 @@ use App\Services\NamedayService;
 use App\Services\OnThisDayService;
 use App\Services\TodayContentService;
 use App\Services\News\NewsFeedService;
+use App\Services\PrayerMonth;
 use App\Services\PrayerTimeService;
 use App\Services\LocalNewsService;
 use App\Services\WeatherForecastService;
@@ -30,7 +31,7 @@ class CheckOtherExternalData extends Command
         $today = now('Europe/Oslo')->startOfDay();
         $incident = DB::table('external_data_incidents')->where('service', 'bonnetid-no')->first();
         $alerted = $incident ? (json_decode($incident->affected_keys, true) ?: []) : [];
-        foreach (collect(config('prisons.all'))->filter(fn (array $prison) => $prison['features']['prayer'] ?? false)->pluck('prayer_location_id')->filter(fn ($id) => is_int($id) || ctype_digit((string) $id)) as $location) {
+        foreach (array_keys(PrayerMonth::activeLocations()) as $location) {
             $months = [$today->copy()->startOfMonth()];
             if ($today->copy()->startOfMonth()->addMonth()->lte($today->copy()->addDays(7))) $months[] = $today->copy()->startOfMonth()->addMonth();
             foreach ($alerted as $key) {
