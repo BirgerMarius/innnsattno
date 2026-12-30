@@ -6,6 +6,8 @@ Undersøkt 26. desember 2026, med påfølgende resultater fra produksjonsservere
 
 [Den nye kontrollen](oppfolging-s1-f2-2026-12-30.md) fant 31 januardager med fem bønnetider per dag i IRNs offentlige kalender for Ringerike, Stange (Ilseng) og Kongsvinger. Kalenderen bruker en annen tjeneste enn applikasjonen. [Produksjonskontroll C 30. desember](oppfolging-s1-f2-2026-12-30.md#produksjonsresultater-30-desember-2026) bekreftet fortsatt tomme januarlister og manglende lesbar januarcache alle tre steder. ID 181 ble bekreftet, men kommunefeltet avvek fra Stange. Avklar faktisk navn og kommune med IRN før eventuell endring. Ingen kilde eller metode er endret.
 
+[Den korrigerte sammenligningen og utkastet til IRN](bonnetider-kilder-og-reserve.md) viser avviket mellom Ilseng og Stange. [Ny validering, cache og overvåking](automatic-data-status.md) er implementert etter undersøkelsen og avventer deploy. Resten av dette dokumentet beskriver situasjonen 26. desember.
+
 ## Konklusjon og konsekvens 26. desember
 
 Januar 2027 var utilgjengelig på de offentlige bønnetidssidene for alle tre fengslene: hver side viste «Bønnetider kunne ikke hentes akkurat nå» og ingen januardatoer. Desembersidene svarte HTTP 200 og inneholdt 31 datoer og fem klokkeslett per dato for hvert fengsel. Dette bekrefter visning, ikke at alle tidene er riktige, eller at dataene kom direkte fra kilden fremfor cache. Når januar blir inneværende måned, vil mangel på januarcache innebære at også dagens bønnetider og utskrift mangler. Manglende tilgang til neste måned rammer allerede planlegging og utskrift.

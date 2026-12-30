@@ -2,6 +2,8 @@
 
 **30. desember 2026 · Grunnlag `main` ved `8492e07` · Beslutningsgrunnlag for første kvartal**
 
+[Utviklingsplanen for 2027](utviklingsplan-2027.md) viser gjeldende prioritering og status. Denne gjennomgangen beskriver utgangspunktet før tiltakene.
+
 ## 1. Sammendrag
 
 Innsatt.no har et godt utgangspunkt for å betjene flere fengsler. En ansatt kan skrive ut dagens TV-guide med ett klikk fra riktig forside. Tjenesten har lokal reserve for flere eksterne kilder, en felles administrasjon og omfattende regresjonstester. Den største praktiske svakheten er at en tilsynelatende vellykket handling kan gi feil resultat. Utskriftsdialogen åpnes også for manglende data, Dagens ord kan bytte fengsel ved fanebytte, og statistikken kan telle et besøk på Ilseng-forsiden som en TV-utskrift.

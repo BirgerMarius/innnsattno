@@ -23,6 +23,28 @@ Vanlig deploy er tilstrekkelig for kode- og konfigurasjonsendringer. Ikke kjør
 er noe annet enn datacachene for eksterne kilder. Deployen skal bevare de siste
 brukbare eksterne dataene.
 
+## Kontroll av S1 og F2 etter deploy
+
+Prosjekteier gjennomfører ordinær deploy separat. Dette er en sjekkliste, ingen registrering av utført deploy. Før start, bekreft at deploy-skriptet ikke uventet installerer Laravel 9.34.0 fra låsefilen over 9.52.20. Ved slik risiko må driftsansvarlig avklare bygg og tilbakeføring først. Bevar alle eksisterende datacacher. Ingen ny migrering, avhengighet eller serverinnstilling kreves av disse kodeendringene.
+
+1. Sammenlign aktiv commit og versjoner med den godkjente leveransen på alle instanser. Bruk [kontroll A](oppfolging-s1-f2-2026-12-30.md#kontroll-a). Forvent standard `web`, ingen token-guard og ingen `auth:api` eller brukersti. Kontroller eventuell kompilert konfigurasjon og ruter fra aktiv release. Eldre rutecache eller prosesser med gammel kode krever oppfølging i deployprosedyren.
+2. Kontroller ordinær tilgang til alle tre forsider. Prøv admininnlogging, tilgang til `/adm`, utlogging og at admin deretter krever innlogging. Kontroller vanlig utgående trafikk via eksisterende kildestatus for TV, sport og bønnetider. Undersøk eventuelle nye feil. Unngå aktive sikkerhetstester.
+3. Etter ordinær planlagt oppdatering, kontroller institusjon, måned, antall hele dager, tidspunkt, feilkategori og eventuell reserve på `/adm`. [Kontroll C](oppfolging-s1-f2-2026-12-30.md#kontroll-c) gjelder januar 2027. Sammenlign riktig måned og sted med godkjent IRN-tabell. [Avklar Ilseng](bonnetider-kilder-og-reserve.md) særskilt. Del ikke ut ark fra et uavklart sted.
+4. Prøv ett komplett ark per bekreftet sted og kontroller siste rad, lesbarhet og retur etter avbrutt dialog. Ved manglende eller delvise data skal det vises en forklaring uten utskriftsdialog. Ikke fremprovoser feil ved å fjerne nøkkel eller cache. Kontroller mottak av tidligere varsel og eventuell senere gjenoppretting med mottaker.
+5. Ved avvik, stopp utdeling for berørt sted og følg tilbakeføringsrutinen. Gammel release kan gjeninnføre API-ruten og leser bare tidligere cachenøkler. Behold eventuell midlertidig sperre gjennom tilbakeføring. Oppdater [utviklingsplanen](utviklingsplan-2027.md) med aktiv commit og faktisk kontrollresultat.
+
+### Mulig midlertidig sperre før deploy
+
+Ved ventetid før S1 eller tilbakeføring til tidligere kode kan drift vurdere denne avgrensningen i relevante Nginx-serverblokker før omskriving til PHP. Den gjelder alle metoder, også varianten med `index.php` og avsluttende skråstrek. Ingen regel er lagt inn på serveren. Se [Nginx om normalisert URI](https://nginx.org/en/docs/http/ngx_http_core_module.html#var_uri) og [return](https://nginx.org/en/docs/http/ngx_http_rewrite_module.html#return).
+
+```nginx
+if ($uri ~ ^/(?:index[.]php/)?api/user/?$) {
+    return 404;
+}
+```
+
+Kontroller vertsnavn, alternativ inngang og omskrivinger i en isolert kopi av aktiv konfigurasjon. Verifiser syntaks, at begge stier stoppes før PHP, og at andre API-stier, forsider og admin beholder vanlig oppførsel. Endringen krever egen driftsbeslutning. Vurder å fjerne regelen når alle instanser er verifisert på ny kode og faren ved tilbakeføring er håndtert.
+
 ## Når eksterne data må oppdateres
 
 Velg **9 – Oppdater cache/data** i samme meny bare når data faktisk må fornyes.

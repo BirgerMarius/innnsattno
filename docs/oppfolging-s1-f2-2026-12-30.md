@@ -1,11 +1,11 @@
 # Oppfølging av S1 og F2 den 30. desember 2026
 
-Grunnlag er [prosjektgjennomgangen](prosjektgjennomgang-2026-12-30.md) ved `fedf400`. Her er beslutningsgrunnlaget før endring. Ingen produksjonstilgang, sikkerhetstest mot nettstedet, deploy, endring av kode, avhengigheter, database eller cache inngår.
+Grunnlag er [prosjektgjennomgangen](prosjektgjennomgang-2026-12-30.md) ved `fedf400`. Den opprinnelige analysen gjelder før endring. Prosjekteier har senere utført produksjonskontrollene. S1 og F2 er implementert og testet lokalt, og venter på separat deploy. Se [utviklingsplanen](utviklingsplan-2027.md) og [kontrollene etter deploy](server-changes.md#kontroll-av-s1-og-f2-etter-deploy).
 
 | Prioritet | Beslutning nå | Kontroll for drift |
 | --- | --- | --- |
-| S1 · Kritisk | Behandle API-ruten som mulig eksponert inntil den er avklart. Forbered midlertidig sperre og avtal avvikling hvis ingen trenger den. | [A – installasjon, ruter og skjema](#kontroll-a) og [B – trafikk](#kontroll-b). |
-| F2 · Høy, før første januarutdeling | IRN viser januar i sin offentlige kalender for alle tre kommunene. Bekreft integrasjonen og arkene per fengsel før utdeling. | [A – driftsstatus](#kontroll-a) og [C – cache, sted og måned](#kontroll-c). |
+| S1 · Kritisk | Kontroller aktiv release etter deploy. | [A – installasjon, ruter og skjema](#kontroll-a) og [B – trafikk](#kontroll-b). |
+| F2 · Høy, før første januarutdeling | API-et ga tom januar. [Avklar tjeneste og Ilseng med IRN](bonnetider-kilder-og-reserve.md). | [A – driftsstatus](#kontroll-a) og [C – cache, sted og måned](#kontroll-c). |
 
 ## Produksjonsresultater 30. desember 2026
 
@@ -25,7 +25,13 @@ Prosjekteier gjennomførte A, B og C på produksjonscommit `8492e07`. Resultaten
 
 **Overvåking.** Alle 1 424 feilene var klassifisert som `invalid-payload`. De 485 vellykkede kildehendelsene i samme tidsrom gjelder alle måneder samlet. Ingen brukbare data var registrert for 1.–6. januar. Én åpen hendelse omfattet 18 nøkler, seks datoer per sted. Siste registrerte varsling var 30. desember 2026 kl. 01:40:19. Mottak av e-post er ikke bekreftet. Avklar leveransen i e-postsystemet og manglende januar med IRN før utdeling.
 
-## S1 · Laravel og TokenGuard
+## Gjennomførte tiltak i repositoryet
+
+- `1175897` fjerner bare brukerendepunktet og den ubrukte guarden. Generell API-gruppe, websesjon, admin og utgående integrasjoner består. Sårbar kode finnes fortsatt i installert rammeverk. Se T1a om versjonsavviket i utviklingsplanen.
+- `bfa341f` validerer dato, periode, stedsbinding, klokkeslett og full måned. Kun komplett, godkjent måned eller en slik reserve åpner automatisk utskrift.
+- `8431f27` skiller tom måned, delvis måned og avvist tilgang i hendelsene og knytter femminutterskontrollen til dagens dato. Se [cache, administrasjon og hendelsestall](automatic-data-status.md).
+
+## S1 · Laravel og TokenGuard før tiltaket
 
 ### Bekreftede versjoner og risikovurdering
 
@@ -48,7 +54,7 @@ Prosjekteier gjennomførte A, B og C på produksjonscommit `8492e07`. Resultaten
 
 **Vurdering.** Ruten ser ut som en gjenstående Laravel-standardrute. Ingen kjent intern funksjon trenger den. Eksterne klienter, ad hoc-integrasjoner, trafikk utenfor loggperioden og andre aktive releaser kan fortsatt finnes. Det er ingen dokumentasjon her på innbrudd eller tilgang til `/adm` gjennom denne ruten.
 
-### Foreslått beslutning og gjennomføring
+### Opprinnelig vurdering før produksjonskontrollen
 
 - **Straks, etter godkjenning av drift.** Begrens eksponeringen ved å returnere 404 i Nginx eller foranliggende gateway før PHP for den normaliserte brukerbanen på alle relevante verter og metoder. Dekk også eventuell `index.php`-variant, avsluttende skråstrek og lokale omskrivinger. Avgrens regelen til denne ruten. Test konfigurasjon og ruting i isolert miljø først. Ved nødvendig klient, avtal stans eller midlertidig isolert tilgang for bekreftet klient med egen tilgangskontroll. Ikke la logginnsamling forsinke sikring i flere uker.
 - **Etter A og B samt avklaring med systemeier.** Uten avhengigheter, fjern ruten og `api`-guarden sammen i en liten endring. Behold websesjon, admin, brukerdata og API-gruppens øvrige infrastruktur. Oppdater eventuell kompilert rute- og konfigurasjonscache som del av en separat godkjent utrulling. Behold sperren gjennom verifisering og eventuell tilbakeføring. Hvis klienten er nødvendig, prioriter støttet, rettet autentisering og begrens svaret til avtalte felt før gjenåpning.
@@ -66,18 +72,18 @@ Prosjekteier gjennomførte A, B og C på produksjonscommit `8492e07`. Resultaten
 | Ilseng · 181 | Stange · NO3413 | 06:51 12:22 13:26 15:18 17:36 | 06:43 12:28 13:49 15:45 17:56 | 06:20 12:32 14:25 16:26 18:27 |
 | Kongsvinger · 153 | Kongsvinger · NO3401 | 06:46 12:19 13:26 15:18 17:34 | 06:39 12:25 13:49 15:45 17:54 | 06:17 12:29 14:25 16:25 18:24 |
 
-[Kriminalomsorgen plasserer Ilseng i Stange kommune](https://www.kriminalomsorgen.no/fengsel/innlandet-kriminalomsorgen-innlandet-avd-lavere-sikkerhet-ilseng). Kontroll mot 15. desember i [forrige undersøkelse](undersokelse-bonnetider-2026-12.md) ga samsvar på alle 15 klokkeslett. Det støtter kommunevalget. Den offentlige visningen bruker `disp-api.bonnetider.eu` og andre stedsidentifikatorer. Samme tider i desember bekrefter ikke alene navn, koordinater eller tilgang for de tre numeriske ID-ene i `api.bonnetid.no`.
+[Kriminalomsorgen plasserer Ilseng i Stange kommune](https://www.kriminalomsorgen.no/fengsel/innlandet-kriminalomsorgen-innlandet-avd-lavere-sikkerhet-ilseng). [Korrigert sammenligning](bonnetider-kilder-og-reserve.md#korrigering-for-ilseng) viser at Ringerike og Kongsvinger stemte 15. desember. De tidligere Ilseng-tidene sammenfalt med Oslo og avvek fra Stange. Alle tre offentlige januarreferanser er kontrollert på nytt. Den offentlige visningen bruker `disp-api.bonnetider.eu` og andre stedsidentifikatorer. Samme tider i desember bekrefter ikke alene navn, koordinater eller tilgang for de tre numeriske ID-ene i `api.bonnetid.no`.
 
 **Tidligere lokal kontroll før prosjekteiers kontroll C.** 26. desember svarte produksjonens autentiserte forespørsler HTTP 200 med tom januarliste for alle tre og full desember. Begge lag av januarcachen manglet da. Ved ny kontroll her manglet lokal nøkkel. Ordinære forespørsler uten nøkkel mot `/locations/{id}/`, `/prayertimes/{id}/2027/1/` og `/meta/prayertimes/{id}/2027/1/` ga 403 for alle tre. Svarene sier ingenting om innholdet bak autentisering. Det er derfor for tidlig å friskmelde utskriftene eller konkludere med fortsatt tomt API.
 
-### Cache og feilsignaler
+### Cache og feilsignaler før endringen
 
 - **Lokalt.** Ingen lesbare fresh- eller stale-oppføringer for desember og januar i filcachen for disse ID-ene. Ingen januarregistreringer i `external_data_checks`, åpen hendelse eller kildehendelser siste sju dager for `bonnetid-no`. Den lokale Laravel-loggen var sist oppdatert 19. desember og ga ingen aktuell januarfeil. Se produksjonsresultatene over for A og C.
 - **Lagring.** `app/Services/PrayerTimeService.php` lagrer fresh i seks timer og stale med `Cache::forever` per steds-ID og måned. Konstanten for sju dager brukes ikke. En tom liste gir «Bønnetid.no mangler nødvendige bønnetider.» og forsøk på reserve for samme nøkkel. `PrayerController` viser «Bønnetider kunne ikke hentes akkurat nå» ved tomt resultat. En ikke-tom liste kan fortsatt ha hull. `resources/views/prayer/print.blade.php` kan åpne dialog også ved feil.
 - **Kontroll.** `app/Console/Kernel.php` kjører `external-data:check-others` hvert femte minutt. `CheckOtherExternalData` bruker normalt 60 minutter mellom oppslag, 15 ved feil og fem når nødvendige data for i dag mangler. `recordCoverage` ser etter dagens dato og de neste sju lokale dagene samt tidligere varslede datoer. Den 30. desember forventes normalt 1.–6. januar per sted, ikke 31 kontrollrader. `AdminExternalDataStatusService` kan også telle utløpte rader. Les `active_until` og tidspunkt per nøkkel.
 - **Varsling.** `ExternalDataFailureNotifier` logger og registrerer kildehendelser. Parametere for e-post og ventetid i tjenesten utløser ikke i seg selv e-post. `external-data:evaluate` og `ExternalDataMonitor` behandler hendelser per tjeneste. Standardgrenser i `config/external_data.php` er minst tre feil over minst ti minutter for manglende nødvendige data, ellers fem over minst 60 minutter. Gyldighetstid og opphold i kontrollene spiller inn. `usable` stanser kritisk varsel, også når bare datoen er kontrollert.
 
-### Foreslått implementering etter avklaring
+### Opprinnelig forslag før implementering
 
 1. **Valider før lagring.** Krev liste med ekte kalenderdatoer i forespurt måned, uten duplikater. Sorter på dato, sammenlign mot hele måneden og rapporter hver manglende dag. Kontroller konfigurert sted mot godkjent ID og leverandørens metadata. Avvis motstridende sted. Manglende metadata krever separat verifikasjon. Ingen reserve fra annen periode eller annet fengsel.
 2. **Kontroller tidene.** Dagens mønster slipper gjennom `28:76`. Krev time 0–23, minutt og eventuelt sekund 0–59. Skill manglende felt, `null` og ugyldig verdi. [API-skjemaet](https://api.bonnetid.no/?format=openapi) tillater tomme verdier. Avtal hvilke som har en faglig forklaring. For disse januartabellene forventes fem tider per dag. Håndter eventuell isha etter midnatt og sommertid eksplisitt i Europe/Oslo.
@@ -96,12 +102,12 @@ PHP-blokkene bruker autolaster, applikasjonsobjekt og konfigurasjon uten full op
 
 ### A. Installasjon, ruter, brukerskjema og driftsstatus
 
-Git-søket viser bare filnavn. PHP leser konfigurasjon, ruteindikatorer og MySQL med en skrivebeskyttet transaksjon. Ved annen database, URL-oppsett eller tabellprefiks stopper databasekontrollen. Bruk i så fall de samme SELECT-spørringene via godkjent lesetilgang med riktig skjema.
+Git-søket viser bare filnavn og utelater regresjonstestene som nå omtaler den fjernede ruten. Ingen treff gir normalt returverdi 1. PHP leser konfigurasjon, ruteindikatorer og MySQL med en skrivebeskyttet transaksjon. Ved annen database, URL-oppsett eller tabellprefiks stopper databasekontrollen. Bruk i så fall de samme SELECT-spørringene via godkjent lesetilgang med riktig skjema.
 
 ```bash
 cd /home/forge/innsatt.no/innnsattno || exit 1
 sudo -u forge git rev-parse --short HEAD
-sudo -u forge git grep -l -E 'auth:api|guest:api|TokenGuard|/api/user' -- app routes config resources public/js scripts tests
+sudo -u forge git grep -l -E 'auth:api|guest:api|TokenGuard|/api/user' -- app routes config resources public/js scripts
 sudo -u forge /usr/bin/php -d display_errors=0 -d log_errors=0 <<'PHP'
 <?php
 ini_set('display_errors', '0');
@@ -240,7 +246,7 @@ Kontroller antall filer, lesefeil, loggformat, hull og faktisk tidsrom før tolk
 
 ### C. Januarcache og leverandørens autentiserte API
 
-`CHECK_IRN=1` gjør inntil seks GET-kall til den konfigurerte leverandøren med eksisterende tilgang. Kallene kan telle mot leverandørens kvote. Sett `CHECK_IRN=0` for bare å lese cache. Skriptet godtar bare den dokumenterte HTTPS-adressen, følger ingen omdirigeringer og stanser videre API-kall ved 401, 403 eller 429. Det bruker rå fillesing eller Redis GET for seks konkrete nøkler. Ingen fornying, sletting, lagring eller varsling.
+`CHECK_IRN=1` gjør inntil seks GET-kall til den konfigurerte leverandøren med eksisterende tilgang. Kallene kan telle mot leverandørens kvote. Sett `CHECK_IRN=0` for bare å lese cache. Skriptet godtar bare den dokumenterte HTTPS-adressen, følger ingen omdirigeringer og stanser videre API-kall ved 401, 403 eller 429. Det bruker rå fillesing eller Redis GET. Etter F2 leses den nye månedsoppføringen i tillegg til de tidligere nøklene. Gamle nøkler blir ikke oppdatert av den nye koden. Ingen fornying, sletting, lagring eller varsling.
 
 ```bash
 cd /home/forge/innsatt.no/innnsattno || exit 1
@@ -334,6 +340,15 @@ foreach ($refs as $slug => $ref) {
         echo "Avvik i konfigurert ID, hopper over\n";
         continue;
     }
+    try {
+        $state = readCopy($store, "prayer-times.irn.$slug.$id.2027-01", $app);
+        if (is_array($state)) {
+            echo 'Måned ', checkMonth($state['days'] ?? null, $ref),
+                ' godkjent ', (int)($state['approved'] ?? false),
+                ' sist komplett ', isset($state['success']) ? gmdate('c', $state['success']) : 'ukjent',
+                ' siste forsøk feilet ', (int)isset($state['error']), PHP_EOL;
+        } else echo "Ny månedsoppføring mangler eller er uleselig\n";
+    } catch (Throwable $e) { echo "Lesefeil for måned\n"; }
     foreach (['fresh','stale'] as $kind) {
         try {
             $rows = readCopy($store, "prayer-times.$kind.2027-01.location-$id", $app);
@@ -374,13 +389,13 @@ PHP
 | Resultat per fengsel | Beslutning |
 | --- | --- |
 | Sted svarer 200, `pk_ok` og `kommune_ok` er sanne | Kontroller mot kommunetabellen. Stedsnavn kan avvike fra kommunenavn. Ved manglende kommune, annet navn eller avvikende sted i radene, få ID, navn og geografisk tilknytning bekreftet av IRN. En tekstsammenligning alene avgjør ikke geografien. |
-| Måned svarer 200, 31 rader og dager, ingen hull, dato- eller tidsfeil, duplikater eller manglende tider | Kontroller også `sortert`, `lik_IRN_minutt` og stedsfeltene. Ved `uten_sted` eller `uten_kommunetreff` må tilknytningen avklares separat. Sammenlign fresh og stale med API-et. Bekreft riktig fengsel, måned og rekkefølge på et prøveark i testmiljø før utdeling. |
+| Måned svarer 200, 31 rader og dager, ingen hull, dato- eller tidsfeil, duplikater eller manglende tider | Kontroller også `sortert`, `lik_IRN_minutt` og stedsfeltene. Ved `uten_sted` eller `uten_kommunetreff` må tilknytningen avklares separat. Sammenlign API-et med den godkjente måneden i admin og cache. Bruk fresh og stale bare som historikk når ny oppføring finnes. Bekreft riktig fengsel, måned og rekkefølge på et prøveark i testmiljø før utdeling. |
 | API komplett, men avvikende eller manglende cache | Vent på ordinær kontroll og les A og C på nytt. Ved vedvarende avvik undersøk scheduler, cachetilgang, nøkkel og feilkategori. Unngå manuell tømming. En manglende fresh med gyldig reserve er forskjellig fra manglende data i begge lag. |
 | Tom liste, avvikende tider, delvis måned eller feil sted | Stans utdeling fra usikkert grunnlag for dette fengselet. Avklar med IRN. Et avvik kan også være en legitim rettelse av kalenderen etter 30. desember. |
 | 401/403, 429, 5xx eller ugyldig svar | Kontroller henholdsvis tilgang, kvote/ventetid eller leverandørfeil. Ingen av disse svarene bekrefter manglende publisering. Unngå gjentatte manuelle forsøk. |
 
 `lik_IRN_minutt` sammenligner SHA-256 av 31 datosorterte linjer på formen `DD|HH:MM|HH:MM|HH:MM|HH:MM|HH:MM` med LF mellom linjene og ingen avsluttende LF. Rekkefølgen er som i tabellen over. Referansene gjelder offentlige klokkeslett. Sekunder valideres, men utelates fra sammenligningen. Feltet sier ingenting om rekkefølgen i selve utskriften eller om stedsmetadata.
 
-### Hva er prøvd lokalt?
+### Hva ble prøvd lokalt i den opprinnelige undersøkelsen?
 
 A ga versjoner, ruteindikatorer og gyldige lesespørringer. Separat registrering av `routes/api.php` i en lokal Laravel-ruter med API-prefikset ga bare `api/user GET,HEAD api,auth:api`. B ble prøvd mot de fire lokale loggutdragene. C ble prøvd med lokalt fillager uten API-kall. En syntetisk komplett måned ga samsvar mot egen referanse. En endret måned ga to hull, fremmed dato, duplikat, sorteringsfeil, manglende tid, ugyldig klokkeslett, stedsavvik og avvist samsvar. Produksjonens konfigurasjon, Redis, autentiserte leverandørsvar og fysiske ark er ikke testet her. Ingen applikasjonstester som kan skrive cache eller database ble kjørt i oppfølgingen.

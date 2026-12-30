@@ -103,8 +103,10 @@ er ikke lagt til ennå, fordi de ikke har en verifisert VG-kanalidentitet.
 Utvalget er NRK1, NRK2, NRK3, TV 2 Direkte, TV 2 Zebra, TV 2 Livsstil,
 TV 2 Nyheter, TVNorge, BBC Nordic, Viasat Explore, History, Discovery Channel,
 Investigation Discovery, REX, MTV, SVT1, SVT2, Eurosport 1 og Al Jazeera English.
-Bønnetider bruker Bønnetid.no sine verifiserte steds-ID-er: Ringerike 146,
-Ilseng 181 og Kongsvinger 153. ID-ene ligger fast i `config/prisons.php`.
+Bønnetider bruker ID-ene 146 for Ringerike, 181 for Ilseng og 153 for Kongsvinger.
+I `config/prisons.php` må `prayer_location_id` stemme med fengselet i `prayer_locations`.
+[Stedet for Ilseng må avklares med IRN](docs/bonnetider-kilder-og-reserve.md).
+Se [dekning og utskrift](docs/automatic-data-status.md) og [utviklingsplanen](docs/utviklingsplan-2027.md).
 
 ## Felles header
 
@@ -184,7 +186,7 @@ eller for gamle data. Helt manglende sentrale data varsles etter tre feil over
 minst ti minutter. Standardgrensene for TV/fotball er seks timer, vær tre timer
 og nyheter ett døgn; de konfigureres i `config/external_data.php`. Bønnetider og
 kalenderdata vurderes etter datodekning: eldre data er brukbare for dagene de
-dekker. Bønnetider kontrolleres for i dag og sju dager frem for begge fengslene.
+dekker. Bønnetider kontrolleres for i dag og sju dager frem for alle aktive fengsler.
 VG, SportsNext, DW, MET, Bønnetid.no, lokale nyhetskilder, navnedager, Wikipedia/Wikimedia,
 Wikidata og aktive nyhetskilder kontrolleres uavhengig av sidebesøk. Et varslet utfall
 følges opp høyst én gang i døgnet og avsluttes først etter vellykket kontroll av

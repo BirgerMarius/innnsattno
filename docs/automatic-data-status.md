@@ -1,9 +1,38 @@
 # Automatiske dataoppdateringer i admin
 
-Adminoversikten på `/adm` leser bare lagrede rader i `external_data_checks`; den starter aldri planlagte jobber, kildehentinger eller nettverkskall. TV-programavvik er fortsatt i den eksisterende, detaljerte TV-seksjonen og gjentas ikke i tabellen.
+Adminoversikten på `/adm` leser lagrede rader i `external_data_checks` og lokal månedscache for bønnetider. Den starter aldri planlagte jobber, kildehentinger eller nettverkskall. TV-programavvik er fortsatt i den eksisterende, detaljerte TV-seksjonen og gjentas ikke i tabellen.
 
 «Siste kildeforsøk» er tidspunktet for den sist registrerte kontrollen. «Siste vellykkede kildehenting» oppdateres bare når den eksterne kilden svarte med et gyldig, brukbart resultat. Dette bekrefter ikke at innholdet er endret siden forrige henting.
 
 Statusen «Brukbare reservedata» betyr at siste kildeforsøk feilet, men at validert cache eller en tillatt reserve fortsatt dekker dataene. «Data mangler» betyr at minst én kontroll ikke har brukbare data. «Ikke registrert» er ukjent historikk, ikke en feil. Deaktiverte funksjoner fra `config/prisons.php` vises som «Deaktivert».
 
 Rytmen leses fra Laravel-schedulerens plan for `external-data:check-others`; den viser når scheduler kontrollerer om en kilde er klar for henting. Den er ikke et løfte om at innholdet endrer seg ved hver kjøring.
+
+## Bønnetider per fengsel
+
+Admin viser inneværende og neste måned i Europe/Oslo. Hver måned har en egen opptelling av komplette dager og tidspunkt for siste komplette kildeoppdatering. De generelle kolonnene gjelder schedulerens aktive datokontroller. Ett vellykket datooppslag i perioden betyr ikke at hele måneden er klar. Utløpte datokontroller påvirker ikke den samlede statusen for bønnetider.
+
+| Status | Tolkning og utskrift |
+| --- | --- |
+| Oppdatert | Full måned fra ett gyldig svar eller revalidert gammel fresh-cache. Vanlig utskrift. |
+| Eldre reserve | Samme måneds godkjente data ved kildefeil eller etter seks timer. Utskrift viser at reserve brukes. Kontroller dato og sted. |
+| Ufullstendig | Enkeltdager kan leses. Manglende felt merkes. Ingen automatisk utskrift, selv om flere delvise svar til sammen har fylt alle datoer. |
+| Mangler | Ingen validerte rader lokalt. Før første sjekk kan neste måned stå slik uten kildefeil. Les siste forsøk og feilmelding før konklusjon. Ingen automatisk utskrift. |
+
+`PrayerMonth` krever unike gyldige datoer i etterspurt periode og sorterer dagene. Fem tider per dato kreves for komplett dekning. Formatet er én eller to timesifre, to minuttsifre og eventuelt to sekundsifre med mulig desimaldel. Klokken må holde seg innen 00–23 og 00–59 for minutter og sekunder. Isha etter midnatt kan være gyldig. Fraværende eller null felt beholdes som hull, i tråd med leverandørens nullable felter. Ikke fyll inn null med midnatt. Dersom faglig godkjente unntak avklares, dokumenter dem eksplisitt før utskriftsregelen justeres.
+
+Steds-ID må passe med både fengselsregisteret og `prayer_locations`. Eventuell `location_id` i raden må stemme. Oppgitte navn og kommuner sammenlignes uten hensyn til store bokstaver og omkringliggende mellomrom. Navnevarianter utenfor listen krever avklaring før utvidelse. Ringerike og Kongsvinger kan bruke svar uten navn fra sitt bekreftede ID-endepunkt. For Ilseng kreves også en positiv navnematch mot Ilseng eller Stange. Avvikende kommune blokkerer raden selv ved riktig navn. Se [stedsavklaringen](bonnetider-kilder-og-reserve.md). Dette kan midlertidig holde tilbake eldre Ilseng-data inntil metadata er bekreftet.
+
+`prayer-times.irn.{fengsel}.{id}.{YYYY-MM}` inneholder dager, godkjenningsstatus, siste forsøk, siste komplette oppdatering og kontrollert feiltekst. Oppføringen lagres uten fast utløp som tidligere reserve. Ferskhet vurderes separat. Ved første lesing uten ny oppføring prøves de eksisterende fresh- og stale-nøklene for nøyaktig samme ID og periode. De valideres på nytt uten generell tømming. Ukjent hentetid vises som ukjent. Gamle versjoner av appen leser ikke nye nøkler ved tilbakeføring. Oppdateringer bruker en felles lås for siden og bakgrunnsjobben. En delvis liste kan supplere andre delvise lister, men aldri erstatte en godkjent måned.
+
+## Hvorfor 1 424 feil?
+
+[Produksjonsmålingen](oppfolging-s1-f2-2026-12-30.md#produksjonsresultater-30-desember-2026) teller **mislykkede henteoperasjoner** med registrerte kildehendelser. En tom HTTP 200-liste ble avvist som `invalid-payload`. Disse svarene prøves ikke om igjen i samme operasjon. Tilkoblingsfeil og 5xx kan gi to HTTP-forsøk i én operasjon. Detaljene i hver av de 1 424 historiske hendelsene er ikke kjent. Tomme lister er en bekreftet feil ved stikkprøvene.
+
+- En månedsoperasjon gir normalt én kildehendelse. En bakgrunnskontroll oppdaterer i tillegg én rad per aktuell dato. Den 30. desember var seks januardatoer aktuelle per sted. Tre månedsoperasjoner kan da oppdatere 18 nøkler i én felles hendelse. Statustellere og e-post har egne enheter.
+- `external-data:check-others` vurderer behovet hvert femte minutt. Ved vedvarende feil for fremtidig måned er intervallet 15 minutter. Fire forsøk i timen i fem døgn gir 480 per sted eller 1 440 til sammen. Fra 25. desember er januar innenfor horisonten. Dette forklarer størrelsesordenen. Sidebesøk, manuelle forsøk, nøyaktige klokkeslett og eventuelle avbrudd er ikke skilt i det oppgitte materialet.
+- Behold 60 minutter normalt, 15 ved feil og fem ved manglende nødvendige data i dag. Nå avgjøres «i dag» av datoen i Oslo. Utløpte feil uten åpen hendelse skal ikke gi ekstra forsøk. Tidligere varslede datoer følges fortsatt til gjenoppretting. I én kort periode på 60 sekunder etter et mislykket forsøk gjenbruker sidevisninger resultatet for å hindre repeterte oppslag. Planlagte kontroller går utenom denne pausen.
+- Tom liste registreres som `empty-month`, delvis liste som `incomplete-month`, 401/403 som `access-denied` og øvrige ugyldige data som `invalid-payload` eller `invalid-json`. Månedssuksess krever et komplett svar. Datokontroller kan fortsatt melde vellykkede enkeltdager. En brukbar reserve per dag hindrer kritisk tilgjengelighetsvarsel for den dagen.
+- `external-data:evaluate`, tersklene på 3 feil over 10 minutter eller 5 over 60 minutter og normal daglig påminnelse er beholdt. Bekreft faktisk mottak hos tiltenkt mottaker. En registrert utsending alene er utilstrekkelig.
+
+**Videre vurdering.** Avklar publiseringsfrist med IRN. Vurder én tidlig orienterende kontroll eksempelvis 14 dager før månedsskiftet, med egen status uten gjentatte feilvarsler før avtalt frist. Behold dagens sjudagerskontroll. Ikke bare flytt første oppslag tidligere uten å utvide datohorisonten eller registrere neste forsøk. Uten datokontrollrader kan scheduler ellers forsøke på hvert femminutterstreff. Skill planlagte og brukerutløste forsøk ved videre måling. Vurder aggregering av gjentatte identiske feil i rapporten, samtidig som første feil, varighet, antall og gjenoppretting beholdes.
