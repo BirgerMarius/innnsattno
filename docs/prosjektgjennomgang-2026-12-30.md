@@ -6,7 +6,7 @@
 
 Innsatt.no har et godt utgangspunkt for å betjene flere fengsler. En ansatt kan skrive ut dagens TV-guide med ett klikk fra riktig forside. Tjenesten har lokal reserve for flere eksterne kilder, en felles administrasjon og omfattende regresjonstester. Den største praktiske svakheten er at en tilsynelatende vellykket handling kan gi feil resultat. Utskriftsdialogen åpnes også for manglende data, Dagens ord kan bytte fengsel ved fanebytte, og statistikken kan telle et besøk på Ilseng-forsiden som en TV-utskrift.
 
-**Avklar to forhold straks.** Kartlegg den tokenbaserte API-ruten og versjonen som faktisk kjører, på grunn av et kritisk sikkerhetsvarsel. Kontroller også at januar har bønnetider for alle tre stedene før utdeling. Siste dokumenterte kontroll av bønnetidene 26. desember fant ingen januardata. Dagens leverandørstatus er ukjent.
+**Avklar to forhold straks.** Kartlegg den tokenbaserte API-ruten og versjonen som faktisk kjører, på grunn av et kritisk sikkerhetsvarsel. Kontroller også at januar har bønnetider for alle tre stedene før utdeling. [Oppfølgingen av S1 og F2](oppfolging-s1-f2-2026-12-30.md) dokumenterer rutebruk, offentlige januartider og skrivebeskyttede kontroller for drift.
 
 **Bruk deretter januar på tillit til tjenesten.** Sørg for at anonym innsending utelater kontaktfelt, avgrens analyse på følsomme sider, stopp utskrift av rene feilmeldinger og korriger målegrunnlaget. Forbered oppgradering og gjenoppretting samtidig. En større utvidelse bør vente til de viktigste utskriftsløpene er prøvd på utstyret ansatte bruker.
 
@@ -107,7 +107,7 @@ En innsatt som får et løst ark kan verken se en advarsel på forsiden eller f�
 
 ### F2 · Høy · Feil og risiko · Tomme eller feilaktige bønnetider kan nå papir
 
-[Kontrollen 26. desember](undersokelse-bonnetider-2026-12.md) dokumenterte gyldig tilgang, full desember og tom januar for alle tre steder. Årsak og status 30. desember er ikke dokumentert. `CheckOtherExternalData` tar med neste måned først innen sju dager før månedsskiftet. Det gir kort frist til å skaffe ark før helg og høytid.
+[Kontrollen 26. desember](undersokelse-bonnetider-2026-12.md) dokumenterte gyldig tilgang, full desember og tom januar for alle tre steder. Den 30. desember hadde IRNs offentlige kalender full januar for de tre kommunene. [Integrasjonen og cachen må fortsatt bekreftes](oppfolging-s1-f2-2026-12-30.md#kontroll-c). `CheckOtherExternalData` tar med neste måned først innen sju dager før månedsskiftet. Det gir kort frist til å skaffe ark før helg og høytid.
 
 `PrayerTimeService::normaliseDay` validerer datoformat og tegnmønster. En lokal simulering av januar godtok en desemberrad med klokkeslettet `28:76` og en januarrad uten tider. `recordCoverage` undersøker om datoen finnes. Ved fletting erstatter sist mottatte rad hele datoen, også når felt mangler. Nyankomne eldre datoer kan komme sist. `PrayerController` viser feil først når listen er tom. Dette er funn med konstruerte data, ingen påstand om at leverandøren har sendt slike tider.
 
