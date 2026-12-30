@@ -185,3 +185,41 @@ For **hver av NO3305, NO3413 og NO3401** mangler alle fem bønner hver dag **1. 
 4. Bruk samme godkjente grunnlag på skjerm og utskrift. Merk beregnet reserve tydelig med Mihrab Methods, sted, periode, versjon og kontrolltid. Test bortfall, rettet IRN-svar, tilbaketrekking og utløp i isolasjon. Registrer eventuelle nye tidsstyrte synlige endringer under Automatikk etter [prosjektregelen](planned-site-changes.md). Krev separat beslutning før produksjon.
 
 Denne leveransen omfatter bare undersøkelse, dokumentasjon og en frittstående prototype. Ingen import, ny kilde i applikasjonen eller deploy er utført.
+
+## 11. Permanent arkiv og januarkandidater
+
+Oppfølging 30. desember 2026. Den opprinnelige undersøkelsen over beskriver situasjonen før klargjøring. Privat arkiv på docker01 ligger i **`/home/aiworker/workspace/projects/innsatt-data/mihrab/2026-12-30`**, utenfor Git og webrot. Eier `aiworker`, mapper `0700` og filer `0600`. Originalene i `/tmp/innsatt-mihrab.TTU2lL` ble beholdt.
+
+| Innhold | Formål |
+| --- | --- |
+| `verified/`, `run2027/`, `tag-test/` | Endelig kontroll, første kjøring og kontroll med utgivelsestaggen. Hver mappe har rå og korrigerte beregninger, gruppeoversikt, detaljavvik og metadata. |
+| `references/`, `schema` | Tre private JSON-uttrekk, januar-CSV, 2026-stikkprøver og offentlig API-skjema. Ingen referansefil skal distribueres med applikasjonen. |
+| `run2026/`, `run2028/`, `leap/`, `leap.log` | Tilleggskontroll, skuddår med Stange alene og alle tre kommuner. |
+| `upstream/`, `release/`, `revisions.txt` | Utvalgte kilder, lisens, metode, register, liste og kontrollmetadata, taggens kontrollgrunnlag og versjoner. Koordinatene finnes også i `verified/metadata.json`. |
+| `*.whl`, `*.tgz`, `mihrab-source-v1.40.1.tar.gz` | Python- og npm-pakkene og fullstendig kildearkiv fra taggen. Ingen avhengighet av det opprinnelige virtuelle miljøet. |
+| `*.py`, `js-check.cjs` og rapportkopi | Prototypen, test, hjelpere fra kontrollen og [klargjøringsskriptet](../tools/mihrab/prepare_january.py). Historiske hjelpere kan ha opprinnelige filstier. Kjør i arbeidskopi. |
+| `candidates/` | `ringerike-2027-01.json`, `ilseng-2027-01.json` og `kongsvinger-2027-01.json`. Kun beregnede januarrader med kilde- og kontrollmetadata. Alle er inaktive med `approval=pending`. |
+| `ORIGINALS.sha256` og `SHA256SUMS` | 73 originale filer kontrollert byte for byte. Det samlede manifestet dekker 83 filer pluss selve manifestet som har SHA-256 `3d6635ff2b3ab725472c655978dd04b673741c42bac3ca3deb92b8138a196ddf`. Totalt 84 filer. |
+
+Ingen avvik ved rekursiv sammenligning med kopieringsgrunnlaget og ny sumkontroll både mot originalene og i arkivet. En ny kjøring uten nett fra arkivet ga identiske fire CSV-filer. Klargjøringen leste `verified/adjusted.csv`, kontrollerte begge CSV-summene, alle 465 minutter og tre uavhengige månedssummer fra kontroll C. Ingen manuell redigering. Den gjentatte klargjøringen ga identiske data unntatt nytt kontrolltidspunkt. En ny fil får derfor ny filsum og krever ny gjennomgang.
+
+### Gjenta uten nettverk fra det private arkivet
+
+```bash
+set -eu
+umask 077
+a=/home/aiworker/workspace/projects/innsatt-data/mihrab/2026-12-30
+cd "$a"
+sha256sum SHA256SUMS
+# Sammenhold med dokumentert sum før bruk.
+sha256sum --quiet -c SHA256SUMS
+tmp=$(mktemp -d /tmp/innsatt-kontroll.XXXXXX)
+python3 -m venv "$tmp/venv"
+py="$tmp/venv/bin/python"
+"$py" -m pip install --no-index --no-deps "$a"/*.whl
+"$py" -IB offline.py investigate.py --year 2027 --upstream upstream --reference references/january.csv --out "$tmp/year"
+for f in raw.csv adjusted.csv summary.csv comparison.csv; do cmp "verified/$f" "$tmp/year/$f"; done
+"$py" -IB prepare_january.py "$a" "$tmp/candidates"
+```
+
+**Sikkerhetskopi.** Arkivet ligger på docker01s varige disk. Ingen bekreftet separat sikkerhetskopi eller gjenoppretting av mappen foreligger. Ingen lokal timer eller oppføring i `/etc/cron.d` bekreftet dekning. Avklar om vertens VM-kopi omfatter disken, om viderebruk og oppbevaring tillater kopien og hvem som kan lese den. Inkluder mappen i tilgangsbegrenset, kryptert sikkerhetskopi etter avklaring, og prøv gjenoppretting i egen privat mappe med manifestkontroll. Ingen sikkerhetskopijobb er endret.
