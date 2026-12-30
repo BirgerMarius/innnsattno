@@ -6,6 +6,13 @@
  */
 return [
     'default' => 'ringerike',
+    // Provider IDs and expected names. Require explicit place evidence for
+    // Ilseng while the municipality returned by the location API is disputed.
+    'prayer_locations' => [
+        146 => ['prison' => 'ringerike', 'names' => ['ringerike']],
+        181 => ['prison' => 'ilseng', 'names' => ['ilseng', 'stange'], 'require_name' => true],
+        153 => ['prison' => 'kongsvinger', 'names' => ['kongsvinger']],
+    ],
     /*
      * Copy config/prisons.example.php when preparing a new prison.  A prison
      * is not active until it is added below and passes prisons:validate.

@@ -126,15 +126,7 @@ class PrayerControllerTest extends TestCase
 
     public function test_prayer_and_print_pages_render_the_existing_day_structure_for_a_valid_payload(): void
     {
-        Http::fake(['api.bonnetid.no/*' => Http::response([[
-            'location' => 'Ringerike',
-            'date' => '01-09-2026',
-            'fajr' => '03:39',
-            'duhr' => '13:29',
-            'asr' => '17:02',
-            'maghrib' => '20:30',
-            'isha' => '22:12',
-        ]])]);
+        Http::fake(['api.bonnetid.no/*' => Http::response($this->month('Ringerike'))]);
 
         $this->get('/bonnetider?year=2026&month=9')
             ->assertOk()
@@ -161,14 +153,7 @@ class PrayerControllerTest extends TestCase
 
     public function test_ilseng_print_returns_to_the_same_month_view(): void
     {
-        Http::fake(['api.bonnetid.no/*' => Http::response([[
-            'date' => '01-09-2026',
-            'fajr' => '03:39',
-            'duhr' => '13:29',
-            'asr' => '17:02',
-            'maghrib' => '20:30',
-            'isha' => '22:12',
-        ]])]);
+        Http::fake(['api.bonnetid.no/*' => Http::response($this->month('Ilseng'))]);
 
         $this->get('/bonnetider-ilseng/utskrift?year=2026&month=9')
             ->assertOk()
@@ -191,7 +176,7 @@ class PrayerControllerTest extends TestCase
 
     public function test_ringerike_front_page_prayer_print_flow_keeps_the_prefix_when_query_context_conflicts(): void
     {
-        Http::fake(['api.bonnetid.no/*' => Http::response([$this->bonnetidDay()])]);
+        Http::fake(['api.bonnetid.no/*' => Http::response($this->month('Ringerike'))]);
 
         $frontPage = $this->get('/ringerike')->assertOk();
         $this->assertStringContainsString('href="/ringerike/bonnetider"', $frontPage->getContent());
@@ -217,7 +202,7 @@ class PrayerControllerTest extends TestCase
     /** @dataProvider prisonPrayerRoutes */
     public function test_prefixed_prayer_pages_and_prints_keep_their_prison_and_handle_missing_data(string $prison, string $name, bool $hasProviderLocation): void
     {
-        Http::fake(['api.bonnetid.no/*' => Http::response([$this->bonnetidDay(['location' => $name])])]);
+        Http::fake(['api.bonnetid.no/*' => Http::response($this->month(ucfirst($prison)))]);
 
         $page = $this->get('/'.$prison.'/bonnetider?year=2026&month=9')
             ->assertOk()
@@ -245,9 +230,16 @@ class PrayerControllerTest extends TestCase
         ];
     }
 
-    private function bonnetidDay(): array
+    private function month(string $location): array
     {
-        return [
+        return array_map(fn ($day) => $this->bonnetidDay([
+            'date' => sprintf('%02d-09-2026', $day), 'location' => $location,
+        ]), range(1, 30));
+    }
+
+    private function bonnetidDay(array $overrides = []): array
+    {
+        return $overrides + [
             'location' => 'Ringerike',
             'date' => '01-09-2026',
             'fajr' => '03:39',

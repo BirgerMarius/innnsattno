@@ -7,9 +7,13 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/** Read-only summary of the source checks recorded by the scheduled jobs. */
+/** Source checks and cached prayer coverage. Never fetch external data here. */
 class AdminExternalDataStatusService
 {
+    public function __construct(private PrayerTimeService $prayerTimes)
+    {
+    }
+
     public function dashboard(): array
     {
         $checks = Schema::hasTable('external_data_checks')
@@ -23,8 +27,20 @@ class AdminExternalDataStatusService
             $rows[] = $this->row('Lokale nyheter', $name, (bool) ($prison['features']['local_news'] ?? false), $checks->filter(fn ($check) => str_starts_with($check->service, 'local-news-'.$slug.'-')));
 
             $location = $prison['prayer_location_id'] ?? null;
-            $hasLocation = is_int($location) || ctype_digit((string) $location);
-            $rows[] = $this->row('Bønnetider', $name, (bool) ($prison['features']['prayer'] ?? false) && $hasLocation, $checks->where('service', 'bonnetid-no')->filter(fn ($check) => str_starts_with($check->coverage_key, $location.'-')));
+            $enabled = $prison['features']['prayer'] ?? false;
+            $active = $checks->where('service', 'bonnetid-no')->filter(fn ($check) =>
+                config("prisons.prayer_locations.$location.prison") === $slug
+                && str_starts_with($check->coverage_key, $location.'-')
+                && (! $check->active_until || Carbon::parse($check->active_until)->gte(now())));
+            $row = $this->row('Bønnetider', $name, $enabled, $active);
+            if ($enabled) {
+                $current = now('Europe/Oslo')->startOfMonth();
+                foreach ([$current, $current->copy()->addMonth()] as $date) {
+                    $period = PrayerMonth::forPrison($slug, $date->year, $date->month);
+                    $row['months'][] = $this->prayerTimes->cachedMonth($period);
+                }
+            }
+            $rows[] = $row;
         }
 
         $rows[] = $this->row('Fotballdata', null, true, $checks->where('service', 'sportsnext'));

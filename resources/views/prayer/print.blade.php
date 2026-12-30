@@ -68,41 +68,21 @@ th {
     {{ $monthName }} {{ $year }}
 </h2>
 
-@if ($error)
-    <p style="text-align:center;">{{ $error }}</p>
-@endif
-
-<table>
-
-<tr>
-    <th>Dato</th>
-    <th>Fajr</th>
-    <th>Dhuhr</th>
-    <th>Asr</th>
-    <th>Maghrib</th>
-    <th>Isha</th>
-</tr>
-
-@foreach($days as $day)
-
-<tr>
-    <td>{{ $day['date'] }}</td>
-    <td>{{ $day['fajr'] }}</td>
-    <td>{{ $day['duhr'] }}</td>
-    <td>{{ $day['asr'] }}</td>
-    <td>{{ $day['maghrib'] }}</td>
-    <td>{{ $day['isha'] }}</td>
-</tr>
-
-@endforeach
-
-</table>
+@include('prayer.status')
+@if (! $status['printable'])
+    @if ($error)
+        <p style="text-align:center;">{{ $error }}</p>
+    @endif
+    <a href="{{ $returnUrl }}">Tilbake til bønnetidene</a>
+@else
+    @include('prayer.table')
 
 <div class="footer">
-    Kilde: Bonnetid.no • innsatt.no/bonnetider
+    Kilde: Bonnetid.no • innsatt.no{{ $returnUrl }}
 </div>
 
 @include('partials.print-redirect', ['fallbackUrl' => $returnUrl, 'autoPrint' => true])
 
+@endif
 </body>
 </html>

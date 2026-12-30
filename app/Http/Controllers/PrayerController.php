@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use App\Services\PrayerMonth;
 use App\Services\PrayerTimeService;
 
 class PrayerController extends Controller
@@ -76,28 +77,17 @@ class PrayerController extends Controller
 
         $location = $this->prisons()[$prison];
         abort_unless($location['available'], 404);
-        if (! is_int($location['id']) && ! ctype_digit((string) $location['id'])) {
-            return view($print ? 'prayer.print' : 'prayer.index', [
-                'days' => [], 'prison' => $location, 'year' => $year, 'month' => $month,
-                'monthName' => $monthNames[$month],
-                'error' => 'Bønnetider for Kongsvinger er under klargjøring. Leverandørens steds-ID må bekreftes før tjenesten kan åpnes.',
-                'returnUrl' => $print ? $this->returnUrl($prison, $year, $month) : null,
-                'prayerUrl' => fn (int $targetYear, int $targetMonth): string => $this->prayerUrl($prison, $targetYear, $targetMonth),
-                'prayerPrintUrl' => fn (int $targetYear, int $targetMonth): string => $this->prayerPrintUrl($prison, $targetYear, $targetMonth),
-            ]);
-        }
-
-        $days = $this->prayerTimes->getMonth(
-            $location['id'],
-            (int) $year,
-            (int) $month,
-            'prayer-times'
-        );
+        $period = PrayerMonth::forPrison($prison, $year, $month);
+        $status = $this->prayerTimes->month($period);
+        $days = $status['days'];
 
         $view = $print ? 'prayer.print' : 'prayer.index';
 
         return view($view, [
             'days' => $days,
+            'status' => $status,
+            'canAdvance' => $period->start->lte($currentMonth),
+            'canGoBack' => $period->start->gte($currentMonth),
             'prison' => $location,
             'year' => $year,
             'month' => $month,

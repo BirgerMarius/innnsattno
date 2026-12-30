@@ -97,12 +97,14 @@ class PrayerTimeServiceTest extends TestCase
             '181/2026/9' => [$this->bonnetidDay([
                 'date' => '01-09-2026',
                 'location' => 'Ilseng',
+                'kommune' => 'Stange',
                 'fajr' => null,
                 'isha' => null,
             ])],
             '181/2026/10' => [$this->bonnetidDay([
                 'date' => '01-10-2026',
                 'location' => 'Ilseng',
+                'kommune' => 'Stange',
             ])],
         ];
 
@@ -128,7 +130,7 @@ class PrayerTimeServiceTest extends TestCase
 
     public function test_http_failure_uses_stale_data_without_notifying_for_the_same_period_and_location(): void
     {
-        $stale = [$this->day('2026-09-02')];
+        $stale = [$this->day('02-09-2026')];
         Cache::put($this->staleKey(), $stale, now()->addDays(7));
         Http::fake(['api.bonnetid.no/*' => Http::response([], 500)]);
 
@@ -163,7 +165,7 @@ class PrayerTimeServiceTest extends TestCase
 
     public function test_connection_failure_uses_stale_data_without_notifying(): void
     {
-        $stale = [$this->day('2026-09-03')];
+        $stale = [$this->day('03-09-2026')];
         Cache::put($this->staleKey(), $stale, now()->addDays(7));
         Http::fake(fn () => throw new ConnectionException('Timed out'));
 
