@@ -18,7 +18,8 @@ Oppdater en rad ved ny beslutning, commit og produksjonskontroll. Behold ID-en. 
 | D3a · F2 | Bekreft at varsel og gjenoppretting når mottaker | Høy | Hindrer at feil forblir ubemerket | avventer avklaring | Mottaker og leveringsstatus | Avstem lagret varsling med faktisk mottak uten å dele meldingsinnhold | — |
 | F2e | Vurder godkjent manuelt reserveark og eventuell import | Høy | Sikrer utdeling ved bortfall | avventer avklaring | F2a, F2b og faglig godkjenning | Kontroller rettigheter, dobbeltsjekk, utløp og tilbaketrekking uten å skjule kildefeil | — |
 | F2f | Vurder tidlig kontroll av neste måned | Middels | Mer tid til å skaffe ark | avventer avklaring | F2a, måling av feil og kvote | Simuler månedsskifte og bekreft at antall kall og varsler er forsvarlig | — |
-| F2g | [Undersøk Mihrab Methods som lokal reserve](undersokelse-mihrab-methods-2026-12-30.md) | Middels | 465/465 treff i januar 2027. Listen endret ingen av 5 475 beregnede tider | avventer avklaring | IRN-referanser for februar–desember (5 010 tider), rettigheter og faglig godkjenning | Gjenta kontrollen mot IRN for resten av året. Behold IRN som primærkilde. Ingen reserve aktivert | `cc4fe66` |
+| F2g | [Undersøk Mihrab Methods og bevar resultatene](undersokelse-mihrab-methods-2026-12-30.md#11-permanent-arkiv-og-januarkandidater) | Middels | 465/465 treff i januar. Listen endret ingen av 5 475 tider. Privat arkiv verifisert på docker01 | avventer avklaring | IRN-referanser for februar–desember (5 010 tider) og bekreftet sikkerhetskopi | Gjenta kontrollen mot IRN for resten av året. Prøv gjenoppretting fra sikkerhetskopi | `cc4fe66`, `b893429` |
+| F2h | [Klargjør separat januarreserve](server-changes.md#januarreserve-2027) | Høy | Tre inaktive filer. IRN først. Sperre ved avvik | avventer avklaring | Svar fra IRN, rettigheter, faglig godkjenning og egen beslutning om deploy og aktivering | [Kontroller](automatic-data-status.md#januarreserve-2027) sted, markører, kilde, papir, varsel, tilbaketrekking og retur til IRN | `962e66f` |
 
 ## Sikkerhet, personvern og drift
 
@@ -70,6 +71,14 @@ Oppdater en rad ved ny beslutning, commit og produksjonskontroll. Behold ID-en. 
 | T4 · T5 | Reduser overflødige reserveoppslag og mål TV-jobbene | Middels | Kapasitet for flere fengsler | planlagt | Representative lokale data | Tell kall per kanal og dato ved normal drift og feil | — |
 | T6 | Kontroller trafikkgrenser på aktive lagruter | Middels | Stabil tjeneste bak delte adresser | planlagt | Rutekart | Prøv vanlig bruk og grenseverdier i isolasjon | — |
 | T7 · T8 | Forenkle duplisert kode og mål CSS, bilde- og skriptbruk | Middels | Mindre vedlikehold og raskere lasting | planlagt | Q2 og bruksoversikt | Sammenlign ressursstørrelser og skjermbilder før og etter | — |
+
+## Verifikasjon av F2g og F2h
+
+30. desember 2026 på docker01. Alle 73 kopierte originalfiler var identiske. Manifestet dekker 83 filer i arkivet. Ny kjøring uten nett ga identiske CSV-resultater. De tre januarfilene ga 155 av 155 eksakte treff hver. Ingen tidsdata eller markører i Git.
+
+Hele PHP-pakken i isolert Docker-kopi med SQLite i minnet besto med 853 tester og 7 237 påstander. Fengselsregister, fem Python-tester og seks nye regresjonstester besto. Med kompilert konfigurasjon og rutecache besto også kontrollen med de faktiske filene og simulerte IRN-svar. Chromium bekreftet alle 465 tider på skjerm og utskrift, én dialog, én A4-side, riktig retur og sperre ved avvik. Tekstkontroll av seks PDF-er bekreftet kilde og alle 31 datoer. Aktivering og tilbaketrekking ble prøvd i midlertidige mapper.
+
+Ingen produksjonsdeploy, filoverføring til produksjon eller aktivering. Faktiske IRN-svar ved gjenoppretting og fysisk utskrift gjenstår. Ingen senere måneder kan åpnes med denne løsningen.
 
 ## Verifikasjon av F2b
 
