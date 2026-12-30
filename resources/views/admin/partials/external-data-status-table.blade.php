@@ -12,9 +12,17 @@
                     @foreach ($item['months'] ?? [] as $month)
                         <div class="mt-2">
                             <strong>{{ $month['period'] }} · {{ $month['state'] }}</strong>
+                            <br>Valgt kilde: {{ $month['source'] ?? 'Ingen' }}
+                            @if ($month['checked'])<br>Kontrollert {{ $month['checked'] }}@endif
                             <br>{{ $month['covered'] }} av {{ $month['total'] }} komplette dager
-                            <br>Siste komplette oppdatering {{ $month['updated'] ?? 'ukjent' }}
-                            @if ($month['error'])<br>{{ $month['error'] }}@endif
+                            <br>IRN · Siste komplette oppdatering {{ $month['updated'] ?? 'ukjent' }}
+                            @if ($month['error'])<br>IRN: {{ $month['error'] }}@endif
+                            @if ($month['reserve'])<br>{{ $month['reserve'] }}@endif
+                            @if ($month['comparison'])
+                                <div @if (! $month['printable']) role="alert" class="alert alert-danger" @endif>
+                                    {{ $month['comparison'] }}
+                                </div>
+                            @endif
                         </div>
                     @endforeach
                 </td>

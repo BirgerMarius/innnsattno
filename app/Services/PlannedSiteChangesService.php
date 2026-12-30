@@ -15,6 +15,7 @@ class PlannedSiteChangesService
         private TimedVisibilityService $timedVisibility,
         private FangenyttBadgeService $fangenyttBadge,
         private SportsNextSeasonSelectionService $seasons,
+        private PrayerReserve $prayerReserve,
     ) {
     }
 
@@ -119,6 +120,7 @@ class PlannedSiteChangesService
     {
         $changes = array_merge(
             $this->calendarPlacementChanges(),
+            $this->prayerReserve->upcomingChanges(),
             $this->windowChanges($this->fangenyttBadge->startsAt(), FangenyttBadgeService::DURATION_DAYS, 'Fangenytt', 'Nyhet-merket'),
         );
 

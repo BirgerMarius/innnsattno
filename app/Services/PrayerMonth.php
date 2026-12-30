@@ -130,6 +130,22 @@ final class PrayerMonth
         return count($this->completeDates($days)) === $this->start->daysInMonth;
     }
 
+    /** Kontroll C, etter normalise() og complete(). Sekunder er ikke med på arket. */
+    public function minutesChecksum(array $days): string
+    {
+        $lines = [];
+        foreach ($days as $day) {
+            $parts = [substr($day['date'], 0, 2)];
+            foreach (self::FIELDS as $field) {
+                [$hour, $minute] = explode(':', $day[$field]);
+                $parts[] = sprintf('%02d:%s', (int) $hour, $minute);
+            }
+            $lines[] = implode('|', $parts);
+        }
+
+        return hash('sha256', implode("\n", $lines));
+    }
+
     /** Never replace an existing day with a row that drops a known time. */
     public function supplement(array $old, array $incoming): array
     {

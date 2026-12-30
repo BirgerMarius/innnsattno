@@ -1,6 +1,6 @@
 # Automatiske dataoppdateringer i admin
 
-Adminoversikten på `/adm` leser lagrede rader i `external_data_checks` og lokal månedscache for bønnetider. Den starter aldri planlagte jobber, kildehentinger eller nettverkskall. TV-programavvik er fortsatt i den eksisterende, detaljerte TV-seksjonen og gjentas ikke i tabellen.
+Adminoversikten på `/adm` leser lagrede rader i `external_data_checks` og lokal månedscache og eventuelle lokale reservefiler for bønnetider. Den starter aldri planlagte jobber, kildehentinger eller nettverkskall. TV-programavvik er fortsatt i den eksisterende, detaljerte TV-seksjonen og gjentas ikke i tabellen.
 
 «Siste kildeforsøk» er tidspunktet for den sist registrerte kontrollen. «Siste vellykkede kildehenting» oppdateres bare når den eksterne kilden svarte med et gyldig, brukbart resultat. Dette bekrefter ikke at innholdet er endret siden forrige henting.
 
@@ -26,6 +26,17 @@ Steds-ID må passe med både fengselsregisteret og `prayer_locations`. Eventuell
 `PrayerMonth::activeLocations()` sammenholder aktive funksjoner, fengselets valgte ID og godkjent stedsregister. Planlagte oppslag, admin og vurdering av kritisk hendelse, påminnelse og gjenoppretting bruker samme utvalg. Historiske 181-nøkler kan fortsatt være synlige i lagrede data. De teller ikke som aktiv mangel eller reserve. [Etterkontroll og historikk](server-changes.md#etterkontroll-av-f2b) beskriver også blandede hendelser.
 
 `prayer-times.irn.{fengsel}.{id}.{YYYY-MM}` inneholder dager, godkjenningsstatus, siste forsøk, siste komplette oppdatering og kontrollert feiltekst. Oppføringen lagres uten fast utløp som tidligere reserve. Ferskhet vurderes separat. Ved første lesing uten ny oppføring prøves de eksisterende fresh- og stale-nøklene for nøyaktig samme ID og periode. De valideres på nytt uten generell tømming. Ukjent hentetid vises som ukjent. Gamle versjoner av appen leser ikke nye nøkler ved tilbakeføring. Oppdateringer bruker en felles lås for siden og bakgrunnsjobben. En delvis liste kan supplere andre delvise lister, men aldri erstatte en godkjent måned.
+
+## Januarreserve 2027
+
+I admin er hovedstatus og tidspunkt for siste vellykkede kildehenting fortsatt IRNs datokontroller. «Data mangler» hos IRN kan derfor vises sammen med en komplett lokal reserve. Månedslinjen viser valgt kilde, antall dager tilgjengelige for visning, IRNs siste komplette oppdatering, feilmelding og status for lokal reserve. Administrasjon gjør ingen nye API-kall.
+
+- **IRN** har førsteprioritet, også en tidligere godkjent komplett IRN-måned fra samme sted. Med gyldig godkjenningsmarkør sammenlignes alle 155 klokkeslett med den låste månedssummen i [kontroll C](oppfolging-s1-f2-2026-12-30.md#kontroll-c). Timer får to sifre, sekunder utelates. «155 av 155 klokkeslett stemmer» gir ordinær IRN-visning. Ved første komplette svar eller endrede minutter logges «Januarkontroll av bønnetider.» med fengsel, ID, periode og resultat.
+- **Lokal, kontrollert reserve** velges bare uten en godkjent komplett IRN-måned, for riktig fil og to gyldige markører. De 31 dagene erstatter hele visningsgrunnlaget. Delvise IRN-rader forblir i IRN-lageret. Siden og utskriften viser Mihrab Methods 1.40.1, kontrolltid i Oslo og eventuell feil hos IRN.
+- **Sperret** betyr avvik mellom komplett IRN-måned og godkjente minutter. Administrator ser rødt varsel. Ingen av de to månedsseriene vises eller skrives ut. IRN-svaret kan være teknisk komplett og gi kildehenting med suksess selv om utdeling er sperret. Sammenligningen gjentas også på lagrede svar, etter nye kildefeil og med deaktivert visning så lenge godkjenningsmarkøren består. Se [manuell avklaring](server-changes.md#januarreserve-2027).
+- **Planlagte endringer** viser gyldige, godkjente og aktiverte reservers tidsvindu per fengsel. Januar kan forhåndsutskrives fra 1. desember 2026 og reservevisningen utløper 1. februar 2027 kl. 00.00 i Oslo. Bare fremtidige hendelser vises. En oppføring er en mulighet for reserve ved bortfall. Den overstyrer aldri komplett, samsvarende IRN.
+
+Kildevalget skjer etter lagring, datokontroller og varsling. Mihrab setter aldri IRNs suksess, dekning eller «usable». Kritisk varsel og nye forsøk for IRN fortsetter som før. Ingen ny cache, e-postmekanisme eller endring i steds-ID-er. Produksjonsaktivering avventer viderebruksavklaring og faglig godkjenning.
 
 ## Hvorfor 1 424 feil?
 

@@ -92,7 +92,7 @@ class PrayerController extends Controller
             'year' => $year,
             'month' => $month,
             'monthName' => $monthNames[$month],
-            'error' => $days === [] ? 'Bønnetider kunne ikke hentes akkurat nå. Prøv igjen senere.' : null,
+            'error' => $days === [] && ! $status['comparison'] ? 'Bønnetider kunne ikke hentes akkurat nå. Prøv igjen senere.' : null,
             'returnUrl' => $print ? $this->returnUrl($prison, $year, $month) : null,
             'prayerUrl' => fn (int $targetYear, int $targetMonth): string => $this->prayerUrl($prison, $targetYear, $targetMonth),
             'prayerPrintUrl' => fn (int $targetYear, int $targetMonth): string => $this->prayerPrintUrl($prison, $targetYear, $targetMonth),

@@ -2,11 +2,13 @@
 
 F2g · 30. desember 2026 · docker01 · Innsatt.no ved `fa65fea`
 
+**Oppfølging.** [Arkiv og tre inaktive januarark](#11-permanent-arkiv-og-januarkandidater) er klargjort på docker01. En separat, avgrenset Laravel-integrasjon er testet lokalt. Se [driftsrutinen](server-changes.md#januarreserve-2027) og [kildevalg i admin](automatic-data-status.md#januarreserve-2027). Svar fra IRN, avklaring av viderebruk og faglig godkjenning gjenstår. Ingen produksjonsaktivering.
+
 ## 1. Sammendrag og anbefaling
 
 **Januar er en aktuell kandidat for faglig kontroll.** Alle 465 klokkeslett stemte på minuttet med IRNs offentlige kommunekalendere, både med og uten korreksjonsliste. For februar–desember mangler 5 010 uavhengige referansetider. Årsdekningen mot IRN er dermed **465 av 5 475 (8,49 %)**. Vi har beregnet hele året, men kan ikke si hvor godt resten av året stemmer med IRN.
 
-Behold IRN som primærkilde. Prioriter et godkjent månedsark direkte fra IRN ved akutt behov. Hvis det trengs en lokal reserve, anbefales separat Python-generering og forhåndskontroll av faste månedsfiler. Ingen automatisk overgang til beregnede tider. Selv januar krever avklarte rettigheter, faglig godkjenning og en egen beslutning før bruk. Mihrab er uavhengig av IRN.
+Behold IRN som primærkilde. Prioriter et godkjent månedsark direkte fra IRN ved akutt behov. Hvis det trengs en lokal reserve, anbefales separat Python-generering og forhåndskontroll av faste månedsfiler. Krev eksplisitt godkjenning og aktivering før automatisk reservebruk. Selv januar krever avklarte rettigheter, faglig godkjenning og en egen beslutning før bruk. Mihrab er uavhengig av IRN.
 
 ## 2. Bibliotek og beregningsmetode
 
@@ -184,7 +186,7 @@ For **hver av NO3305, NO3413 og NO3401** mangler alle fem bønner hver dag **1. 
 3. Ved separat bestilling av pilot, bruk en egen forhåndsvisning og isolert lagring med fengselsslugg, kommunekode, API-ID, år/måned, metodeversjon og kontrollsum. Tilpass `dhuhr` til `duhr` og datoformat til `dd-mm-yyyy` før eksisterende månedsvalidering. Bevar faktisk dato ved Isha etter midnatt. Avvis feil sted, delvis måned, avvik og manglende godkjenning. Ingen blanding av flere kilder i ett ark.
 4. Bruk samme godkjente grunnlag på skjerm og utskrift. Merk beregnet reserve tydelig med Mihrab Methods, sted, periode, versjon og kontrolltid. Test bortfall, rettet IRN-svar, tilbaketrekking og utløp i isolasjon. Registrer eventuelle nye tidsstyrte synlige endringer under Automatikk etter [prosjektregelen](planned-site-changes.md). Krev separat beslutning før produksjon.
 
-Denne leveransen omfatter bare undersøkelse, dokumentasjon og en frittstående prototype. Ingen import, ny kilde i applikasjonen eller deploy er utført.
+Den opprinnelige leveransen omfattet bare undersøkelse, dokumentasjon og en frittstående prototype. Ingen import, ny kilde i applikasjonen eller deploy er utført.
 
 ## 11. Permanent arkiv og januarkandidater
 

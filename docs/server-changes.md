@@ -23,6 +23,87 @@ Vanlig deploy er tilstrekkelig for kode- og konfigurasjonsendringer. Ikke kjør
 er noe annet enn datacachene for eksterne kilder. Deployen skal bevare de siste
 brukbare eksterne dataene.
 
+## Januarreserve 2027
+
+**Kun klargjort på docker01. Produksjon er ikke endret.** Vi avventer IRN. Før eventuell overføring må eier ha avklart viderebruk på nett og papir, lagring og faglig godkjenning for det aktuelle stedet. Registrer beslutning, ansvarlig, klokkeslett, filsum, periode og eventuell tidligere sluttdato i driftsloggen. Vanlig deploy av godkjent kode er en separat beslutning. Ingen Mihrab-installasjon, databaseendring, ny miljøvariabel eller tømming av cache.
+
+### Kontroller og overfør bare det godkjente arket
+
+1. På docker01, kontroller [det private arkivet](undersokelse-mihrab-methods-2026-12-30.md#11-permanent-arkiv-og-januarkandidater) med `sha256sum --quiet -c SHA256SUMS` fra `/home/aiworker/workspace/projects/innsatt-data/mihrab/2026-12-30`. Velg kun én fil fra `candidates/` per beslutning. Ingen referansefiler eller årsdata skal overføres.
+2. Kontroller med driftsansvarlig at aktiv Laravel-versjon inneholder [fil- og minuttkontrollene](../config/prayer_reserve.php), at PHP kjører som `forge` og at `storage/app/prayer-reserve` er privat, varig og utenfor webrot på alle instanser. Eksemplene under kjøres som `forge` i Bash fra aktiv prosjektrot `/home/forge/innsatt.no/innnsattno`. Bruk faktiske delte lagringsstier ved lenket storage. Gjenta per instans hvis de ikke deler lagring.
+3. Velg `slug` i første blokk. Lag privat målmappe. Bruk SFTP eller SCP med kjent vertsnøkkel og autorisert konto for å legge den ene filen på den utskrevne innkommende stien. Eksempel fra en autorisert maskin med filen og verifisert SSH-alias er `scp ilseng-2027-01.json innsatt-prod:/home/forge/innsatt.no/innnsattno/storage/app/prayer-reserve/ilseng-2027-01.json.incoming`. Kontroller faktisk bruker og sti før overføring. Ikke overskriv eksisterende filer. Bruk samme skall for resten av stegene.
+
+```bash
+set -eu
+umask 077
+cd /home/forge/innsatt.no/innnsattno
+slug=ilseng
+case "$slug" in
+  ringerike) sum=71fc1fce7aaa50d2664686ef50d091276356fd4043aa9fc7bf7c0b4511a4e0a7 ;;
+  ilseng) sum=14b723c0388b1bb26fbc136a9d1c1f789a7d98fbb18cf6736978362806a999fb ;;
+  kongsvinger) sum=83baaa4e2f25c432b08799f8ef56d1d8f0e580db3e5272dddc17f92668b0455e ;;
+  *) exit 1 ;;
+esac
+dir=storage/app/prayer-reserve
+install -d -m 0700 "$dir"
+base="$dir/$slug-2027-01"
+for ext in json json.incoming approved active; do
+  test ! -e "$base.$ext"
+  test ! -L "$base.$ext"
+done
+realpath -m "$base.json.incoming"
+```
+
+Etter overføring, kontroller filen lokalt på produksjonsserveren. Sammenhold SHA-256 med den aktuelle versjonen av `config/prayer_reserve.php`. Bruk atomisk flytting på samme filsystem.
+
+```bash
+test -f "$base.json.incoming"
+test ! -L "$base.json.incoming"
+printf '%s  %s\n' "$sum" "$base.json.incoming" | sha256sum -c -
+chmod 0600 "$base.json.incoming"
+mv -n "$base.json.incoming" "$base.json"
+test ! -e "$base.json.incoming"
+printf '%s  %s\n' "$sum" "$base.json" | sha256sum -c -
+```
+
+### Godkjenning og aktivering er to forskjellige handlinger
+
+Ved fil alene skal admin vise manglende godkjenning. JSON-feltet `approval=pending` er opprinnelig status ved klargjøring og skal aldri redigeres. Hver markør må inneholde nøyaktig filens SHA-256 som små bokstaver etterfulgt av ett LF-tegn. Kun eier skal ha tilgang. Opprett den første etter dokumentert faglig og rettslig avklaring. Den aktiverer sammenligningssperren for komplett IRN, men kan ikke vise lokale tider alene.
+
+```bash
+( set -C; printf '%s\n' "$sum" > "$base.approved" )
+```
+
+Kontroller `/adm`. Ved IRN-avvik, følg vurderingen under. Hvis IRN allerede er komplett og samsvarer, trengs ingen lokal aktivering. **Kun etter egen beslutning om aktivering** og ny kontroll av sted og fil i samme skall, opprett den andre markøren.
+
+```bash
+printf '%s  %s\n' "$sum" "$base.json" | sha256sum -c -
+printf '%s\n' "$sum" | cmp - "$base.approved"
+( set -C; printf '%s\n' "$sum" > "$base.active" )
+```
+
+Kontroller [kilde og eventuelt varsel i admin](automatic-data-status.md#januarreserve-2027), Automatikk → Planlagte endringer, `/{slug}/bonnetider?year=2027&month=1` og `/{slug}/bonnetider/utskrift?year=2027&month=1`. Sammenhold alle datoer og klokkeslett, kilde, kontrolltid og siste rad på ett fysisk prøveark. Mihrab skal bare vises ved mangel på komplett IRN-måned. Kontroller at IRN-varsler fortsatt følges. Aldri fremprovoser en feil i produksjon. Avslutt tidligere ved kortere tillatelse. Tidsvindu for forhåndsutskrift og bruk er 01.12.2026 kl. 00.00 til 01.02.2027 kl. 00.00 eksklusiv slutt, Europe/Oslo. Bare januararket kan brukes.
+
+### Retur til IRN og tilbaketrekking
+
+- Ved første komplette, samsvarende IRN-måned overtar IRN automatisk. Kontroller 155/155, siste IRN-oppdatering, kildetekst og logg. Noter tidspunkt, ID, kontrollresultat og hvem som bekreftet byttet. Deaktiver reservevisning når behovet opphører.
+- Ved avvik sperres begge månedsark. Stans utdeling og trekk tilbake usikre utskrifter. Behold godkjenningsmarkøren mens avvik utredes. Bruk [kontroll C](oppfolging-s1-f2-2026-12-30.md#kontroll-c) og få IRN til å bekrefte eventuelle rettelser. Kontroller alle 155 tider og dokumenter vurderingen. Nytt komplett samsvar opphever sperren. Ved bekreftet avvikende IRN-rettelse må ansvarlig godkjenne overgang til de nye tidene og trekke tilbake reservegodkjenningen eksplisitt. Ingen manuell retting av JSON.
+- **Deaktiver** ved å flytte `.active` ut av bruk. Det stopper lokal visning ved neste lesing uten å fjerne avvikssperren. **Trekk tilbake godkjenning** ved også å flytte `.approved`. Det gjeninnfører ordinært IRN-valg, også for en tidligere sperret komplett måned. Utfør derfor siste steg ved konflikt først etter manuell vurdering. Bevar JSON og logg beslutningen. Verifiser admin og utskrift på nytt. Ved ny innlogging, sett `base=storage/app/prayer-reserve/ilseng-2027-01` med riktig slug fra prosjektroten.
+
+```bash
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+if test -f "$base.active"; then mv "$base.active" "$base.active.off-$stamp"; fi
+```
+
+Bare ved separat tilbaketrekking av godkjenningen etter deaktivering i samme skall kan denne blokken brukes.
+
+```bash
+test ! -e "$base.active"
+mv "$base.approved" "$base.approved.withdrawn-$stamp"
+```
+
+Senere måneder krever [ny verifikasjon og egen leveranse](bonnetider-kilder-og-reserve.md#kontrollert-lokal-januarreserve). Verken en ny fil eller markør utvider perioden.
+
 ## Etterkontroll av F2b
 
 Prosjekteier bruker vanlig deploy. Ingen datamigrering, endring av leverandør eller tømming av cache er nødvendig. Ved tilbakeføring til en versjon med ID 181 må utdeling for Ilseng stanses inntil Stange igjen er bekreftet.

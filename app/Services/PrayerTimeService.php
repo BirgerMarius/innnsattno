@@ -7,6 +7,7 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use JsonException;
 use RuntimeException;
 use Throwable;
@@ -17,7 +18,7 @@ class PrayerTimeService
     private const FRESH_TTL_SECONDS = 21600;
     private const FAILURE_REUSE_SECONDS = 60;
 
-    public function __construct(private ExternalDataFailureNotifier $failureNotifier)
+    public function __construct(private ExternalDataFailureNotifier $failureNotifier, private PrayerReserve $reserve)
     {
     }
 
@@ -64,6 +65,7 @@ class PrayerTimeService
                 $failure = $e;
             }
 
+            $previous = $saved;
             if (! $failure) {
                 $saved = ['days' => $source, 'approved' => true, 'success' => now()->timestamp, 'error' => null];
             } else {
@@ -90,13 +92,22 @@ class PrayerTimeService
                 $this->failureNotifier->reportSuccess('bonnetid-no', $operation);
             }
 
-            return $this->status($period, $saved);
+            $status = $this->status($period, $saved);
+            if ($status['comparison'] && ! $failure && (! $previous['approved']
+                || $period->minutesChecksum($previous['days']) !== $period->minutesChecksum($source))) {
+                Log::info('Januarkontroll av bønnetider.', [
+                    'prison' => $period->prison, 'location_id' => $period->id,
+                    'period' => $status['period'], 'result' => $status['comparison'],
+                ]);
+            }
+
+            return $status;
         } finally {
             $lock->release();
         }
     }
 
-    /** Cache only. Never run a source check while rendering the dashboard. */
+    /** Local data only. Never run a source check while rendering the dashboard. */
     public function cachedMonth(PrayerMonth $period): array
     {
         return $this->status($period, $this->read($period));
@@ -168,13 +179,13 @@ class PrayerTimeService
             default => 'Mangler',
         };
 
-        return [
+        return $this->reserve->select($period, [
             'days' => $saved['days'], 'printable' => $saved['approved'],
             'period' => $period->start->format('m.Y'), 'state' => $state,
             'covered' => $covered, 'total' => $period->start->daysInMonth,
             'updated' => $saved['success'] ? now('Europe/Oslo')->setTimestamp($saved['success'])->format('d.m.Y H:i') : null,
             'error' => $saved['error'],
-        ];
+        ]);
     }
 
     private function recordCoverage(PrayerMonth $period, array $source, array $saved): void

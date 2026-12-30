@@ -1,8 +1,14 @@
 <p role="status">
     <strong>{{ $status['state'] }}</strong> · {{ $status['covered'] }} av {{ $status['total'] }} dager med alle fem tider.
-    Siste komplette oppdatering {{ $status['updated'] ?? 'ukjent' }}.
+    @if ($status['checked'])
+        Kilde: Mihrab Methods 1.40.1. Kontrollert mot IRNs offentlige kalender {{ $status['checked'] }}.
+    @elseif ($status['source'])
+        Kilde: IRN (Bønnetid.no). Siste komplette oppdatering {{ $status['updated'] ?? 'ukjent' }}.
+    @elseif ($status['comparison'])
+        Tidene er under manuell kontroll.
+    @endif
     @if ($status['error'])
-        {{ $status['error'] }}
+        IRN: {{ $status['error'] }}
     @endif
     @unless ($status['printable'])
         <strong>Måneden er ikke klar for utdeling.</strong>

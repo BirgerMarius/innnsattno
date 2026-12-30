@@ -78,7 +78,7 @@ th {
     @include('prayer.table')
 
 <div class="footer">
-    Kilde: Bonnetid.no • innsatt.no{{ $returnUrl }}
+    innsatt.no{{ $returnUrl }}
 </div>
 
 @include('partials.print-redirect', ['fallbackUrl' => $returnUrl, 'autoPrint' => true])
