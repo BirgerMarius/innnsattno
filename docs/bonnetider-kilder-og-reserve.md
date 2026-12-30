@@ -4,7 +4,7 @@ Undersøkelse 30. desember 2026. Se [produksjonskontrollene](oppfolging-s1-f2-20
 
 ## Beslutning før utdeling
 
-Innsatt.no manglet januardata for alle tre fengslene i den autentiserte tjenesten. Be IRN om avklaring nå. Behold leverandør og ID-er. **Avklar Ilseng særskilt før ark deles ut.** En positiv kontroll av den numeriske ID-en bekrefter at den finnes. Den bekrefter ikke hvilket geografisk område den representerer.
+**Ilseng skal bruke Stange, ID 199.** Prosjekteier bekreftet at den tidligere ID-en 181 tilhører Oslo. Etter [kontroll av ordinær oppdatering](server-changes.md#etterkontroll-av-f2b) kan verifiserte desemberark fra Stange deles ut. Ta tidligere Oslo-ark ut av bruk. Januar 2027 mangler fortsatt i siste autentiserte kontroll, også for 199. Be IRN avklare publiseringen. Leverandør og beregningsmetode er uendret.
 
 | Tjeneste | Hva er bekreftet | Hva gjenstår |
 | --- | --- | --- |
@@ -22,28 +22,19 @@ Innsatt.no manglet januardata for alle tre fengslene i den autentiserte tjeneste
 | Innsatt.no Ilseng og offentlig IRN Oslo | 06:45 | 12:17 | 13:23 | 15:15 | 17:30 |
 | Offentlig IRN Stange | 06:44 | 12:14 | 13:15 | 15:06 | 17:25 |
 
-Sammenfallet beviser ingen kobling mellom ID 181 og Oslo. Det opprinnelige kontrollskriptet sammenlignet bare navn og kommune med forventet tekst og returnerte boolske verdier. Det faktiske navnet ble dermed ikke rapportert. Avklar med IRN hva feltene skal inneholde for disse ID-ene, også ved kommunenavn som avviker fra stedsnavnet. Ikke gjett en erstatnings-ID.
+**Bekreftet av prosjekteier etter forrige deploy.** Det autentiserte oppslaget mot `/locations/` returnerte 359 steder uten neste side. Søk etter Ilseng, Stange og NO3413 ga ett entydig treff. Tabellen viser både den tidligere feilkoblingen og den godkjente erstatningen.
 
-**Avgrenset kontroll for prosjekteier.** Bruk [blokk C](oppfolging-s1-f2-2026-12-30.md#kontroll-c) med `CHECK_IRN=1`. For bare ett stedsoppslag kan følgende erstatte alt fra og med `foreach ($refs as $slug => $ref)` til rett før den avsluttende `PHP`-linjen i kopien som kjøres. Det skriver bare ut ID, offentlig stedsnavn, kommune og distriktskode. Det endrer ingen filer eller data.
+| Bruk | pk | name | kommune | district_code |
+| --- | --- | --- | --- | --- |
+| Historisk feilkobling | 181 | Oslo | Oslo | NO0301 |
+| Godkjent sted for Ilseng | 199 | Stange | Stange | NO3413 |
 
-```php
-if (!$call || (string)config('prisons.all.ilseng.prayer_location_id') !== '181') {
-    exit("Kontroller tilgang og konfigurert ID\n");
-}
-$r = $client->get($base.'/locations/181/', [
-    'headers' => ['Accept'=>'application/json', 'api-token'=>$token],
-]);
-if ($r->getStatusCode() !== 200) exit('HTTP '.$r->getStatusCode().PHP_EOL);
-$data = json_decode((string)$r->getBody(), true, 512, JSON_THROW_ON_ERROR);
-foreach (['pk','name','kommune','district_code'] as $key) {
-    $value = $data[$key] ?? null;
-    echo $key, ' ', json_encode(is_scalar($value) ? $value : null, JSON_UNESCAPED_UNICODE), PHP_EOL;
-}
-```
+- `/prayertimes/199/2026/12/` svarte HTTP 200 med 31 rader, 31 datoer og fem gyldige klokkeslett hver dag. Alle fem tidene 15. desember stemte med Stange-raden over. Det er denne datoen som er sammenlignet direkte med den offentlige tabellen.
+- `/prayertimes/199/2027/1/` svarte HTTP 200 med `[]`. Et nytt stedsvalg løser ikke dette leverandøravviket. [Kontroll C](oppfolging-s1-f2-2026-12-30.md#kontroll-c) sammenligner januar mot den allerede kontrollerte Stange-tabellen ved senere publisering.
 
 ## Sommer og vinter
 
-Nedenfor står IRNs offentlige tider på nytt kontrollert i kalenderen, i samme rekkefølge som over. Siste to kolonner viser **AlAdhan minus IRN i minutter**, med prosjektets værkoordinater og metode 3 fra desemberundersøkelsen. Isha etter midnatt er regnet på neste dag. Sammenligningen er en stikkprøve. Stange er geografisk referanse for Ilseng i denne tabellen. Godkjent referanseserie for ID 181 mangler.
+Nedenfor står IRNs offentlige tider på nytt kontrollert i kalenderen, i samme rekkefølge som over. Siste to kolonner viser **AlAdhan minus IRN i minutter**, med prosjektets værkoordinater og metode 3 fra desemberundersøkelsen. Isha etter midnatt er regnet på neste dag. Sammenligningen er en stikkprøve. Stange er referanse for Ilseng. En full autentisert årsserie for 199 er ikke kontrollert.
 
 | Kommune | IRN 15.12.2026 | IRN 15.07.2026 | Avvik desember | Avvik juli |
 | --- | --- | --- | --- | --- |
@@ -61,15 +52,15 @@ Nedenfor står IRNs offentlige tider på nytt kontrollert i kalenderen, i samme 
 
 ## Utkast til henvendelse til IRN
 
-**Emne – Januartider og steds-ID 181 i Bønnetid-API-et**
+**Emne – Manglende bønnetider for januar 2027 i API-et**
 
 Hei!
 
-Innsatt.no formidler blant annet bønnetider på papir til innsatte. Den 26. og 30. desember fikk vi HTTP 200 med tom liste for januar 2027 fra `/prayertimes/{id}/2027/1/` for 146, 181 og 153. Den offentlige kalenderen viser hele januar for Ringerike, Stange og Kongsvinger.
+Innsatt.no formidler bønnetider på papir til innsatte. Vi får HTTP 200 med tom liste fra `/prayertimes/{id}/2027/1/` for Ringerike (146), Stange (199, Ilseng fengsel) og Kongsvinger (153). Deres offentlige kalender viser hele januar for alle tre kommuner. For Stange gir desemberoppslaget alle 31 dager.
 
-Er dette fortsatt riktig API, og når publiseres neste måned og år? Finnes det en støttet integrasjon med den offentlige kalenderen? Kan dere bekrefte navn, kommune og riktig ID for Ilseng i Stange? Kommunefeltet for 181 avviker fra Stange.
+Når blir januartidene tilgjengelige via API-et? Er dette fortsatt anbefalt endepunkt, og hvor tidlig kan vi normalt hente neste måned og neste år? Hvis en annen integrasjon er nødvendig, kan dere vise oss til dokumentasjon og tilgangsvilkår?
 
-Kan dere også bekrefte vilkårene for visning, utskrift, lokal mellomlagring og eventuell manuell reserve, og om dere kan tilby godkjente januartabeller i mellomtiden?
+Kan dere i mellomtiden tilby godkjente januartabeller og bekrefte vilkårene for visning, utskrift og lokal mellomlagring?
 
 Vennlig hilsen
 

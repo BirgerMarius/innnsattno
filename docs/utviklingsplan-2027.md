@@ -12,7 +12,7 @@ Oppdater en rad ved ny beslutning, commit og produksjonskontroll. Behold ID-en. 
 | S1 | Fjern bruker-API og TokenGuard | Kritisk | Fjerner kjent bruk av berørt guard | klar for deploy | Godkjent release, sjekk T1a | [Etterkontroll](server-changes.md#kontroll-av-s1-og-f2-etter-deploy), websesjon og admin, ingen gjenværende rute eller guard | `1175897` |
 | T1a · S1/S2 | Avklar hvorfor installert Laravel 9.52.20 avviker fra låst 9.34.0 | Høy | Unngår utilsiktet nedgradering | avventer avklaring | Bygglogg, deploy-skript og pakkeopphav | Sammenlign aktiv vendor, lås og godkjent bygg i isolert kopi. Dokumenter beslutning før eventuell samkjøring | — |
 | F2a | Avklar tom januar, riktig endepunkt, lisens og publiseringshorisont | Høy | Får godkjente tider til ansatte | avventer avklaring | [Svar fra IRN](bonnetider-kilder-og-reserve.md#utkast-til-henvendelse-til-irn) | Bekreft alle datoer og fem tider på riktig sted mot godkjent tabell | — |
-| F2b | Avklar ID 181 og avvik mot Stange | Høy | Forebygger geografisk feil på papir | avventer avklaring | Stedsnavn, kommune og IRNs bekreftelse | Sammenlign stedsoppslag og månedssvar. Verifiser vinter og sommer. Krev særskilt godkjenning for endret ID | — |
+| F2b | Bruk Stange (199, NO3413) for Ilseng og utelat tidligere Oslo-ID 181 fra varsling | Høy | Riktige lokale tider og uavhengig reserve | klar for deploy | [Sted bekreftet av prosjekteier](bonnetider-kilder-og-reserve.md#korrigering-for-ilseng) | [Kontroller ordinær henting av 199](server-changes.md#etterkontroll-av-f2b), admin, desemberark, tom januar og fravær av nye kontroller for 181 | `5ffd85a` |
 | F2c · F3/F9 | Valider bønnetider, vern reserve og styr utskrift etter dekning | Høy | Hindrer utdeling av mangelfulle ark | klar for deploy | Eksisterende cache. F2a og F2b før utdeling | Kontroller begge måneder i admin og riktig A4, retur og feilmelding per sted | `bfa341f` |
 | F2d · D4 | Skill feiltyper og korriger nye forsøk ved datoskifte | Høy | Mindre unødig trafikk og bedre feilsøking | klar for deploy | F2c | Kontroller kildestatus, aktive datoer, femminuttersbehov og bedring | `8431f27` |
 | D3a · F2 | Bekreft at varsel og gjenoppretting når mottaker | Høy | Hindrer at feil forblir ubemerket | avventer avklaring | Mottaker og leveringsstatus | Avstem lagret varsling med faktisk mottak uten å dele meldingsinnhold | — |
@@ -71,7 +71,15 @@ Oppdater en rad ved ny beslutning, commit og produksjonskontroll. Behold ID-en. 
 | T6 | Kontroller trafikkgrenser på aktive lagruter | Middels | Stabil tjeneste bak delte adresser | planlagt | Rutekart | Prøv vanlig bruk og grenseverdier i isolasjon | — |
 | T7 · T8 | Forenkle duplisert kode og mål CSS, bilde- og skriptbruk | Middels | Mindre vedlikehold og raskere lasting | planlagt | Q2 og bruksoversikt | Sammenlign ressursstørrelser og skjermbilder før og etter | — |
 
-## Verifikasjon av denne leveransen
+## Verifikasjon av F2b
+
+Prosjekteier meldte at den foregående leveransen var deployet. F2b venter på separat deploy og etterkontroll. Byttet til 199 gir ingen friskmelding av F2a. Januaroppslaget mot 199 ga fortsatt en tom liste.
+
+- Lokalt besto 847 PHP-tester med 7 134 påstander. Avgrenset ny kjøring med kompilert konfigurasjon ga 45 beståtte tester. Fengselsregisteret besto kontrollen.
+- Isolert schedulerprøve viste at 199 ble hentet og vist uten ny kildehenting ved sidebesøk. Egne prøver dekker feil stedsnavn, kommune, kommunekode, ID, tidligere cachenøkler og hendelser med aktive og utgåtte steder.
+- Chromium med isolert filcache og syntetiske data ga ett A4-ark og riktig retur for komplett desember ved alle tre fengsler. Delvis måned og tom januar åpnet ingen dialog. Fysisk skriver og produksjonens ordinære oppdatering må kontrolleres etter deploy.
+
+## Verifikasjon av den opprinnelige S1- og F2-leveransen
 
 - Lokalt Docker-miljø med Laravel 9.34.0, nettverk av, SQLite i minnet, syntetiske svar og `APP_URL=http://localhost:8086`. Hele den ordinære pakken besto med 842 tester og 7 066 påstander. Fengselsregisteret besto kontrollen. I tillegg besto 26 tester for S1 og F2 med kompilert konfigurasjon og rutecache. De oppdaterte kontrollblokkene ble syntakssjekket uten bruk av produksjonsnøkkel.
 - Python besto 46 tester og Node besto begge JavaScript-testfilene. Midlertidig Chromium-prøve med isolert filcache dekket tom, delvis og full måned ved hvert fengsel. Bare komplett måned ga dialog, én A4-side og retur til riktig måned. Prøven simulerte dialogen og brukte nettleserens PDF-utskrift.

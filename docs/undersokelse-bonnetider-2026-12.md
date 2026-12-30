@@ -4,9 +4,13 @@ Undersøkt 26. desember 2026, med påfølgende resultater fra produksjonsservere
 
 ## Oppfølging 30. desember 2026
 
-[Den nye kontrollen](oppfolging-s1-f2-2026-12-30.md) fant 31 januardager med fem bønnetider per dag i IRNs offentlige kalender for Ringerike, Stange (Ilseng) og Kongsvinger. Kalenderen bruker en annen tjeneste enn applikasjonen. [Produksjonskontroll C 30. desember](oppfolging-s1-f2-2026-12-30.md#produksjonsresultater-30-desember-2026) bekreftet fortsatt tomme januarlister og manglende lesbar januarcache alle tre steder. ID 181 ble bekreftet, men kommunefeltet avvek fra Stange. Avklar faktisk navn og kommune med IRN før eventuell endring. Ingen kilde eller metode er endret.
+[Den nye kontrollen](oppfolging-s1-f2-2026-12-30.md) fant 31 januardager med fem bønnetider per dag i IRNs offentlige kalender for Ringerike, Stange (Ilseng) og Kongsvinger. Kalenderen bruker en annen tjeneste enn applikasjonen. [Produksjonskontroll C 30. desember](oppfolging-s1-f2-2026-12-30.md#produksjonsresultater-30-desember-2026) bekreftet fortsatt tomme januarlister og manglende lesbar januarcache alle tre steder. Kontrollen bekreftet at ID 181 fantes, men kommunen avvek fra Stange.
 
-[Den korrigerte sammenligningen og utkastet til IRN](bonnetider-kilder-og-reserve.md) viser avviket mellom Ilseng og Stange. [Ny validering, cache og overvåking](automatic-data-status.md) er implementert etter undersøkelsen og avventer deploy. Resten av dette dokumentet beskriver situasjonen 26. desember.
+## F2b etter produksjonsdeployen
+
+[Prosjekteiers oppslag](bonnetider-kilder-og-reserve.md#korrigering-for-ilseng) bekreftet at 181 er Oslo (NO0301) og 199 er Stange (NO3413). Historiske målinger for «Ilseng (181)» nedenfor gjelder derfor Oslo. Riktig desemberoppslag for 199 ga 31 komplette dager og samsvar med Stange på alle fem tider 15. desember. Januaroppslaget for 199 ga fortsatt HTTP 200 og tom liste. [Utkastet til IRN](bonnetider-kilder-og-reserve.md#utkast-til-henvendelse-til-irn) gjelder nå januarpublisering.
+
+[Validering, cache og overvåking](automatic-data-status.md) ble innført etter undersøkelsen. Selve byttet til 199 er klart for separat deploy. Resten av dokumentet beskriver situasjonen 26. desember.
 
 ## Konklusjon og konsekvens 26. desember
 

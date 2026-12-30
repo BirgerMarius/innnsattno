@@ -1,11 +1,11 @@
 # Oppfølging av S1 og F2 den 30. desember 2026
 
-Grunnlag er [prosjektgjennomgangen](prosjektgjennomgang-2026-12-30.md) ved `fedf400`. Den opprinnelige analysen gjelder før endring. Prosjekteier har senere utført produksjonskontrollene. S1 og F2 er implementert og testet lokalt, og venter på separat deploy. Se [utviklingsplanen](utviklingsplan-2027.md) og [kontrollene etter deploy](server-changes.md#kontroll-av-s1-og-f2-etter-deploy).
+Grunnlag er [prosjektgjennomgangen](prosjektgjennomgang-2026-12-30.md) ved `fedf400`. Den opprinnelige analysen gjelder før endring. Prosjekteier har senere utført produksjonskontrollene. Prosjekteier har meldt at den første leveransen er deployet. F2b med byttet til Stange venter på egen deploy. Se [utviklingsplanen](utviklingsplan-2027.md) og [kontrollene etter deploy](server-changes.md#kontroll-av-s1-og-f2-etter-deploy).
 
 | Prioritet | Beslutning nå | Kontroll for drift |
 | --- | --- | --- |
 | S1 · Kritisk | Kontroller aktiv release etter deploy. | [A – installasjon, ruter og skjema](#kontroll-a) og [B – trafikk](#kontroll-b). |
-| F2 · Høy, før første januarutdeling | API-et ga tom januar. [Avklar tjeneste og Ilseng med IRN](bonnetider-kilder-og-reserve.md). | [A – driftsstatus](#kontroll-a) og [C – cache, sted og måned](#kontroll-c). |
+| F2 · Høy, før første januarutdeling | API-et ga tom januar. [Avklar januarpublisering med IRN](bonnetider-kilder-og-reserve.md). | [A – driftsstatus](#kontroll-a) og [C – cache, sted og måned](#kontroll-c). |
 
 ## Produksjonsresultater 30. desember 2026
 
@@ -20,10 +20,14 @@ Prosjekteier gjennomførte A, B og C på produksjonscommit `8492e07`. Resultaten
 | Fengsel og ID | Kommune i stedskontroll | Datoer i API for januar | Mislykkede kildehendelser for januar siste sju dager |
 | --- | --- | --- | --- |
 | Ringerike 146 | Ringerike | 0 av 31 | 481 |
-| Ilseng 181 | Avvik fra Stange. Faktisk navn og kommune ukjent | 0 av 31 | 475 |
+| Ilseng 181 (historisk) | Avvik fra Stange, senere bekreftet Oslo | 0 av 31 | 475 |
 | Kongsvinger 153 | Kongsvinger | 0 av 31 | 468 |
 
 **Overvåking.** Alle 1 424 feilene var klassifisert som `invalid-payload`. De 485 vellykkede kildehendelsene i samme tidsrom gjelder alle måneder samlet. Ingen brukbare data var registrert for 1.–6. januar. Én åpen hendelse omfattet 18 nøkler, seks datoer per sted. Siste registrerte varsling var 30. desember 2026 kl. 01:40:19. Mottak av e-post er ikke bekreftet. Avklar leveransen i e-postsystemet og manglende januar med IRN før utdeling.
+
+## F2b etter første deploy
+
+[Oppslagene fra prosjekteier](bonnetider-kilder-og-reserve.md#korrigering-for-ilseng) fastslår at 181 er Oslo og 199 er Stange. For 199 svarte desember med 31 komplette dager og januar med tom liste. De 475 tidligere januarfeilene for 181 tilhører Oslo. De skal ikke tilskrives Stange. Kontrollene A og C nedenfor er oppdatert for [etterkontroll av F2b](server-changes.md#etterkontroll-av-f2b).
 
 ## Gjennomførte tiltak i repositoryet
 
@@ -69,7 +73,7 @@ Prosjekteier gjennomførte A, B og C på produksjonscommit `8492e07`. Resultaten
 | Fengsel · ID i `config/prisons.php` | Offentlig kommune | 1. januar | 15. januar | 31. januar |
 | --- | --- | --- | --- | --- |
 | Ringerike · 146 | Ringerike · NO3305 | 06:55 12:28 13:34 15:26 17:42 | 06:48 12:34 13:57 15:53 18:02 | 06:25 12:38 14:32 16:33 18:33 |
-| Ilseng · 181 | Stange · NO3413 | 06:51 12:22 13:26 15:18 17:36 | 06:43 12:28 13:49 15:45 17:56 | 06:20 12:32 14:25 16:26 18:27 |
+| Ilseng · 199 | Stange · NO3413 | 06:51 12:22 13:26 15:18 17:36 | 06:43 12:28 13:49 15:45 17:56 | 06:20 12:32 14:25 16:26 18:27 |
 | Kongsvinger · 153 | Kongsvinger · NO3401 | 06:46 12:19 13:26 15:18 17:34 | 06:39 12:25 13:49 15:45 17:54 | 06:17 12:29 14:25 16:25 18:24 |
 
 [Kriminalomsorgen plasserer Ilseng i Stange kommune](https://www.kriminalomsorgen.no/fengsel/innlandet-kriminalomsorgen-innlandet-avd-lavere-sikkerhet-ilseng). [Korrigert sammenligning](bonnetider-kilder-og-reserve.md#korrigering-for-ilseng) viser at Ringerike og Kongsvinger stemte 15. desember. De tidligere Ilseng-tidene sammenfalt med Oslo og avvek fra Stange. Alle tre offentlige januarreferanser er kontrollert på nytt. Den offentlige visningen bruker `disp-api.bonnetider.eu` og andre stedsidentifikatorer. Samme tider i desember bekrefter ikke alene navn, koordinater eller tilgang for de tre numeriske ID-ene i `api.bonnetid.no`.
@@ -90,7 +94,7 @@ Prosjekteier gjennomførte A, B og C på produksjonscommit `8492e07`. Resultaten
 3. **Beskytt sist godkjente data.** I dag vinner siste rad per dato, også ved manglende felt, og nye datoer kan havne sist. Lag ny kandidat før publisering. Behold hele tidligere verifiserte dager ved svakere svar, med kilde og alder. Skill kildesuksess fra brukbar reserve. Beregn dekning fra de validerte dataene som faktisk vises. Vis hull, siste vellykkede henting og siste sammenhengende dato per sted i admin. Avtal publiseringsfrist og tidligere forhåndskontroll med IRN.
 4. **Sikre utdeling.** Bruk samme kvalitetsstatus på skjerm og papir. Stopp automatisk utskrift ved feil eller uavklart dekning. Merk eventuelle godkjente delutskrifter med sted, periode og mangler. Utvid `PrayerTimeServiceTest`, `PrayerControllerTest` og `OtherExternalDataMonitoringTest` med årsskifte, skuddår, feil sted, manglende dag, duplikat, ugyldig tid, nullfelt, utløp, delvis svar, bedring og varsel. Sammenlign ark og skjerm for alle tre i isolert miljø.
 
-**Hvis API-et fortsatt er tomt eller avviker.** Kontakt IRN straks med steds-ID, måned, tidspunkt, HTTP-status og antall rader. Be om bekreftelse på støttet endepunkt, stedskobling, publiseringsfrist og rett til utskrift og mellomlagring. Avklar manuelt kontrollert utskrift av IRNs egen kommunetabell med ansvarlig før utdeling. Ikke importer automatisk fra nettsiden. [Desembermålingen](undersokelse-bonnetider-2026-12.md) viser eksempelvis asr 13:23 mot 12:59 for Ilseng med AlAdhan, et avvik på 24 minutter. Vurder Mihrab eller lokal beregning bare i en separat sammenligning mot godkjente IRN-data gjennom vinter, sommer og tidsskifter. Krev faglig godkjenning, avklart lisens og driftsansvar før metode- eller leverandørbytte.
+**Hvis API-et fortsatt er tomt eller avviker.** Kontakt IRN straks med steds-ID, måned, tidspunkt, HTTP-status og antall rader. Be om bekreftelse på støttet endepunkt, stedskobling, publiseringsfrist og rett til utskrift og mellomlagring. Avklar manuelt kontrollert utskrift av IRNs egen kommunetabell med ansvarlig før utdeling. Ikke importer automatisk fra nettsiden. [Desembermålingen](undersokelse-bonnetider-2026-12.md) brukte tidligere Oslo-tider for Ilseng. [Korrigert sammenligning](bonnetider-kilder-og-reserve.md#sommer-og-vinter) viser asr 13:15 for Stange mot 12:59 med AlAdhan, et avvik på 16 minutter. Vurder Mihrab eller lokal beregning bare i en separat sammenligning mot godkjente IRN-data gjennom vinter, sommer og tidsskifter. Krev faglig godkjenning, avklart lisens og driftsansvar før metode- eller leverandørbytte.
 
 ## Skrivebeskyttede produksjonskontroller
 
@@ -131,6 +135,14 @@ foreach (json_decode(file_get_contents('composer.lock'), true)['packages'] as $p
     if ($p['name'] === 'laravel/framework') echo 'Lås ', $p['version'], PHP_EOL;
 }
 echo 'Kompilert konfigurasjon ', (int)$app->configurationIsCached(), PHP_EOL;
+echo 'Stange aktiv for Ilseng ', (int)(
+    (string)config('prisons.all.ilseng.prayer_location_id') === '199'
+    && config('prisons.all.ilseng.features.prayer')
+    && config('prisons.prayer_locations.199.prison') === 'ilseng'
+    && config('prisons.prayer_locations.199.names') === ['stange']
+    && config('prisons.prayer_locations.199.district_code') === 'NO3413'
+    && config('prisons.prayer_locations.181') === null
+), PHP_EOL;
 echo 'Standard web ', (int)(config('auth.defaults.guard') === 'web'), PHP_EOL;
 foreach (config('auth.guards', []) as $name => $guard) {
     if (($guard['driver'] ?? '') === 'token') {
@@ -167,14 +179,22 @@ try {
                WHEN last_error LIKE 'Dato mangler%' THEN 'datohull'
                ELSE 'kontroller kilde' END AS feil
           FROM external_data_checks WHERE service='bonnetid-no'
-          AND coverage_key REGEXP '^(146|181|153)-2027-01-[0-9]{2}$'
+          AND coverage_key REGEXP '^(146|199|153)-(2026-12|2027-01)-[0-9]{2}$'
           ORDER BY coverage_key",
-        "SELECT last_notified_at, JSON_LENGTH(affected_keys) AS antall
-          FROM external_data_incidents WHERE service='bonnetid-no'",
+        "SELECT i.last_notified_at, JSON_LENGTH(i.affected_keys) AS antall_lagret,
+          (SELECT COUNT(*) FROM JSON_TABLE(i.affected_keys, '\$[*]'
+              COLUMNS (k VARCHAR(190) PATH '\$')) AS keys_old
+              WHERE keys_old.k LIKE '181-%') AS historiske_oslo
+          FROM external_data_incidents i WHERE i.service='bonnetid-no'",
+        "SELECT SUBSTRING_INDEX(coverage_key,'-',1) AS sted, COUNT(*) AS antall,
+          MAX(last_check_at) AS siste_forsok, MAX(last_success_at) AS siste_suksess
+          FROM external_data_checks WHERE service='bonnetid-no'
+          AND coverage_key REGEXP '^(181|199)-'
+          GROUP BY sted",
         "SELECT JSON_UNQUOTE(JSON_EXTRACT(diagnostics,'$.location_id')) AS sted,
           failure_kind, status, COUNT(*) AS antall, MAX(occurred_at) AS siste
           FROM external_data_source_events WHERE service='bonnetid-no'
-          AND JSON_UNQUOTE(JSON_EXTRACT(diagnostics,'$.location_id')) IN ('146','181','153')
+          AND JSON_UNQUOTE(JSON_EXTRACT(diagnostics,'$.location_id')) IN ('146','199','153')
           AND JSON_UNQUOTE(JSON_EXTRACT(diagnostics,'$.year'))='2027'
           AND JSON_UNQUOTE(JSON_EXTRACT(diagnostics,'$.month'))='1'
           AND occurred_at >= NOW() - INTERVAL 7 DAY
@@ -185,7 +205,7 @@ try {
           GROUP BY outcome, failure_kind, status"
     ];
     foreach ($queries as $i => $sql) {
-        echo ['Januardekning','Åpen hendelse','Januardiagnostikk siste sju dager','Kilde siste sju dager'][$i], PHP_EOL;
+        echo ['Dekning desember og januar','Lagret hendelse','Historisk Oslo og aktiv Stange','Januardiagnostikk siste sju dager','Kilde siste sju dager'][$i], PHP_EOL;
         foreach ($pdo->query($sql, PDO::FETCH_ASSOC) as $row) echo json_encode($row), PHP_EOL;
     }
 } finally {
@@ -195,7 +215,7 @@ PHP
 ```
 
 - **S1.** Sammenlign krav, lås, installert Composer-versjon og Laravel. `1` betyr ja. Teksttreff i rutecache eller kildefil er indikasjoner. Kontroller også aktiv `RouteServiceProvider`, Nginx-regler, eventuelle proxyer og bygglogg for særskilte rettelser. Fravær av treff eller null synlige kolonner må avklares mot release, tabellnavn og leserettigheter. Hvis både tokenkolonne og brukerrader finnes, prioriter avgrensning straks. Ingen brukerverdier trengs. Kjør per aktiv instans ved flere releaser.
-- **F2.** Sammenhold `last_check_at`, `last_success_at`, `failure_count`, `usable` og `active_until` per dato med gjeldende tid og serverens tidssone. Hendelsen gjelder tjenesten samlet. Januardiagnostikk krever at hendelsen faktisk inneholder sted og periode. Siste kildeoppsummering inkluderer alle måneder. Ingen rader betyr manglende belegg. Ved gamle eller uteblitte forsøk, kontroller eksisterende scheduler- og driftslogger uten å starte nye jobber.
+- **F2.** Sammenhold `last_check_at`, `last_success_at`, `failure_count`, `usable` og `active_until` per dato med gjeldende tid og serverens tidssone. Hendelsen gjelder tjenesten samlet. Januardiagnostikk krever at hendelsen faktisk inneholder sted og periode. Kontroll av historiske 181-nøkler bruker MySQL 8 og skiller lagrede nøkler fra aktive. Siste kildeoppsummering inkluderer alle måneder og historiske steder. Ingen rader betyr manglende belegg. Ved gamle eller uteblitte forsøk, kontroller eksisterende scheduler- og driftslogger uten å starte nye jobber.
 
 <a id="kontroll-b"></a>
 
@@ -267,7 +287,7 @@ if (!$app->configurationIsCached()) {
 (new Illuminate\Foundation\Bootstrap\LoadConfiguration)->bootstrap($app);
 $refs = [
     'ringerike' => [146, 'Ringerike', '6c31359ed830281d1eda37f782bfa37ae5a82910b9c3f1de3c6c114ad4446bda'],
-    'ilseng' => [181, 'Stange', '9641ba255524563fbb0a70d1421de8adf438cc8518b08eb291a5f26e23c6a4ed'],
+    'ilseng' => [199, 'Stange', '9641ba255524563fbb0a70d1421de8adf438cc8518b08eb291a5f26e23c6a4ed'],
     'kongsvinger' => [153, 'Kongsvinger', 'c5380812bd93594bc9e040cc29313993eb765a859551314ea5745a5ca3ce05cb'],
 ];
 function checkMonth($rows, $ref) {
@@ -375,7 +395,8 @@ foreach ($refs as $slug => $ref) {
             if ($type === 'sted') {
                 echo json_encode(['pk_ok'=>(string)($data['pk'] ?? '') === (string)$id,
                     'kommune_ok'=>($data['kommune'] ?? null) === $place,
-                    'navn_lik_kommune'=>($data['name'] ?? null) === $place]), PHP_EOL;
+                    'navn_lik_kommune'=>($data['name'] ?? null) === $place,
+                    'stange_kode_ok'=>$id === 199 ? ($data['district_code'] ?? null) === 'NO3413' : null]), PHP_EOL;
             } else echo checkMonth($data, $ref), PHP_EOL;
         } catch (JsonException $e) { echo "Ugyldig JSON\n"; }
         catch (Throwable $e) { echo "Kall eller kontroll feilet\n"; }
@@ -388,7 +409,7 @@ PHP
 
 | Resultat per fengsel | Beslutning |
 | --- | --- |
-| Sted svarer 200, `pk_ok` og `kommune_ok` er sanne | Kontroller mot kommunetabellen. Stedsnavn kan avvike fra kommunenavn. Ved manglende kommune, annet navn eller avvikende sted i radene, få ID, navn og geografisk tilknytning bekreftet av IRN. En tekstsammenligning alene avgjør ikke geografien. |
+| Sted svarer 200, `pk_ok` og `kommune_ok` er sanne | For Ilseng skal også `navn_lik_kommune` og `stange_kode_ok` være sanne. Kontroller mot kommunetabellen. Stedsnavn kan avvike fra kommunenavn. Ved manglende kommune, annet navn eller avvikende sted i radene, få ID, navn og geografisk tilknytning bekreftet av IRN. En tekstsammenligning alene avgjør ikke geografien. |
 | Måned svarer 200, 31 rader og dager, ingen hull, dato- eller tidsfeil, duplikater eller manglende tider | Kontroller også `sortert`, `lik_IRN_minutt` og stedsfeltene. Ved `uten_sted` eller `uten_kommunetreff` må tilknytningen avklares separat. Sammenlign API-et med den godkjente måneden i admin og cache. Bruk fresh og stale bare som historikk når ny oppføring finnes. Bekreft riktig fengsel, måned og rekkefølge på et prøveark i testmiljø før utdeling. |
 | API komplett, men avvikende eller manglende cache | Vent på ordinær kontroll og les A og C på nytt. Ved vedvarende avvik undersøk scheduler, cachetilgang, nøkkel og feilkategori. Unngå manuell tømming. En manglende fresh med gyldig reserve er forskjellig fra manglende data i begge lag. |
 | Tom liste, avvikende tider, delvis måned eller feil sted | Stans utdeling fra usikkert grunnlag for dette fengselet. Avklar med IRN. Et avvik kan også være en legitim rettelse av kalenderen etter 30. desember. |

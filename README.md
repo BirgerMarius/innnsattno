@@ -103,9 +103,9 @@ er ikke lagt til ennå, fordi de ikke har en verifisert VG-kanalidentitet.
 Utvalget er NRK1, NRK2, NRK3, TV 2 Direkte, TV 2 Zebra, TV 2 Livsstil,
 TV 2 Nyheter, TVNorge, BBC Nordic, Viasat Explore, History, Discovery Channel,
 Investigation Discovery, REX, MTV, SVT1, SVT2, Eurosport 1 og Al Jazeera English.
-Bønnetider bruker ID-ene 146 for Ringerike, 181 for Ilseng og 153 for Kongsvinger.
+Bønnetider bruker ID-ene 146 for Ringerike, 199 for Ilseng (Stange) og 153 for Kongsvinger.
 I `config/prisons.php` må `prayer_location_id` stemme med fengselet i `prayer_locations`.
-[Stedet for Ilseng må avklares med IRN](docs/bonnetider-kilder-og-reserve.md).
+[Stedet for Ilseng er bekreftet som Stange, NO3413](docs/bonnetider-kilder-og-reserve.md#korrigering-for-ilseng).
 Se [dekning og utskrift](docs/automatic-data-status.md) og [utviklingsplanen](docs/utviklingsplan-2027.md).
 
 ## Felles header
