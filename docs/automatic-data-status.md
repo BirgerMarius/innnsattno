@@ -27,16 +27,30 @@ Steds-ID må passe med både fengselsregisteret og `prayer_locations`. Eventuell
 
 `prayer-times.irn.{fengsel}.{id}.{YYYY-MM}` inneholder dager, godkjenningsstatus, siste forsøk, siste komplette oppdatering og kontrollert feiltekst. Oppføringen lagres uten fast utløp som tidligere reserve. Ferskhet vurderes separat. Ved første lesing uten ny oppføring prøves de eksisterende fresh- og stale-nøklene for nøyaktig samme ID og periode. De valideres på nytt uten generell tømming. Ukjent hentetid vises som ukjent. Gamle versjoner av appen leser ikke nye nøkler ved tilbakeføring. Oppdateringer bruker en felles lås for siden og bakgrunnsjobben. En delvis liste kan supplere andre delvise lister, men aldri erstatte en godkjent måned.
 
+## Årsreserve 2027
+
+Under `/adm` → Kildekontroller og brukbare data viser hver fengselsrad IRNs kontrolltider og tilgjengelighet. Månedene viser valgt kilde, datoer, siste komplette IRN-henting, feil og lokal status. Utvid «Mihrab Methods» for å se alle tolv måneder, versjon, revisjon, kontrollsum for korreksjoner, siste forsøk, siste samsvar og utløp. Årsprosenten teller komplette og validerte filer, også før aktivering. En mangelfull fil gir null brukbare reservedager i måneden. Aktivering og valgt kilde vises separat. Kontroll av alle filene kan gjentas med `php artisan prayer:reserve check`.
+
+- **IRN** velges ved komplett godkjent måned, også fra tidligere vellykket henting. Minuttsummen sammenlignes med godkjent reserve for samme måned. Sekunder utelates. Nytt samsvar gir automatisk retur til IRN.
+- **Lokal, kontrollert reserve** krever gyldig fil, begge markører og riktig tidsvindu. Skjerm og utskrift krediterer Mihrab og viser kontrolltid. En hel måned erstatter alle eventuelle delrader i visningen. IRN-cache og kildestatistikk beholder bare IRN-data.
+- **Sperret** betyr at en komplett IRN-måned avviker fra godkjente minutter. Begge ark holdes tilbake. Administrator ser differanser per dato og bønn når reservefilen kan leses. Den godkjente minuttsummen beskytter også ved filskade og etter deaktivering. Avvik logges ved nye eller endrede komplette svar. Teknisk vellykket IRN-henting betyr ikke at et ark er klart. [Vurdering og tilbakeføring](server-changes.md#deaktivering-og-tilbakeføring-av-årsreserven).
+- **Planlagte endringer** viser tidsvindu per sted fra samme tjeneste som styrer bruk. Velg både «Vis alle planlagte endringer» og «Vis flere planlagte endringer» for å se hendelser utenfor de første 100 dagene og ti oppføringene. Årsmarkørene åpner februar–desember fra 01.01.2027, med utløp 01.01.2028 kl. 00.00 i Oslo. Månedvelgeren tillater fortsatt forrige, inneværende og neste måned. Januar 2028 får aldri dette reservegrunnlaget.
+
+### E-post og åpne hendelser
+
+Den omtalte «Påminnelse om - bonnetid.no» har i koden emnet **innsatt.no: Påminnelse – bonnetid-no**. `ExternalDataIncidentMail` velger emne. `external-data:check-others` kontrollerer dagens dato og sju dager frem samt åpne hendelser. `external-data:evaluate` vurderer hvert femte minutt om `ExternalDataMonitor` skal sende kritisk varsel, påminnelse eller gjenoppretting. Påminnelsesintervallet er normalt 1 440 minutter. Den eldre `external-data:send-failure-digest` bruker samme vurdering. `ExternalDataFailureNotifier` logger kildeforsøk og sender ikke disse e-postene.
+
+Ved hver vurdering leses den aktuelle reservemåneden på nytt for manglende IRN-datoer. Bare datoer med full lokal dekning for riktig sted regnes som brukbare i vurderingen. Kontrollradens beskrivelse angir «Påminnelse undertrykt, komplett Mihrab-reserve». Lagret `usable`, feiltellere og `last_success_at` for IRN endres ikke av reserven. Dermed fortsetter forsøkene. Admin teller undertrykte datokontroller. Fullt dekkede hendelser gir verken nytt varsel, påminnelse eller falsk melding om gjenoppretting. Mangler i en annen måned eller ved et annet fengsel kan fortsatt utløse e-post. Filskade eller tilbaketrekking fjerner undertrykkingen ved neste vurdering.
+
+### Egne Mihrab-kontroller
+
+`prayer:reserve monitor` kjører hvert kvarter. Den bruker samme hendelsesregister, mottaker og påminnelsesmekanisme. Feil som krever vurdering blir varslingsklare ved første kontroll. `mihrab-{fengsel}` gjelder blant annet avvik, filskade, ugyldige markører og avvist API-tilgang eller ugyldig svar i en godkjent periode. `mihrab-utlop` varsler 60, 30 og 7 dager før utløp og ved utløp, med ny vurdering hvis sending feiler.
+
+`mihrab-methods` gjelder [verifikasjonen](https://github.com/MihrabHQ/mihrab-methods/blob/main/certification.json). Rå JSON hentes normalt hver sjuende dag, etter feil tidligst neste døgn, og alltid ved eksplisitt kontroll, godkjenning og aktivering. `norway` sammenlignes mot [låste felt](../config/prayer_reserve.php), inkludert metoderevisjon, status, steder, antall tider, avvik med og uten liste, perioder, antall rettelser og SHA-256. Endret kontrolldato alene er normalt. Ingen GitHub-kall ved besøk, admin eller utskrift. Feil bevarer siste gode kontrolltid, varsles og blokkerer ny godkjenning og aktivering. De endrer ingen eksisterende markører eller filer. Vurder om relevant endring krever deaktivering, ny kontroll og ny leveranse. Ingen automatisk oppgradering.
+
 ## Januarreserve 2027
 
-I admin er hovedstatus og tidspunkt for siste vellykkede kildehenting fortsatt IRNs datokontroller. «Data mangler» hos IRN kan derfor vises sammen med en komplett lokal reserve. Månedslinjen viser valgt kilde, antall dager tilgjengelige for visning, IRNs siste komplette oppdatering, feilmelding og status for lokal reserve. Administrasjon gjør ingen nye API-kall.
-
-- **IRN** har førsteprioritet, også en tidligere godkjent komplett IRN-måned fra samme sted. Med gyldig godkjenningsmarkør sammenlignes alle 155 klokkeslett med den låste månedssummen i [kontroll C](oppfolging-s1-f2-2026-12-30.md#kontroll-c). Timer får to sifre, sekunder utelates. «155 av 155 klokkeslett stemmer» gir ordinær IRN-visning. Ved første komplette svar eller endrede minutter logges «Januarkontroll av bønnetider.» med fengsel, ID, periode og resultat.
-- **Lokal, kontrollert reserve** velges bare uten en godkjent komplett IRN-måned, for riktig fil og to gyldige markører. De 31 dagene erstatter hele visningsgrunnlaget. Delvise IRN-rader forblir i IRN-lageret. Siden og utskriften viser Mihrab Methods 1.40.1, kontrolltid i Oslo og eventuell feil hos IRN.
-- **Sperret** betyr avvik mellom komplett IRN-måned og godkjente minutter. Administrator ser rødt varsel. Ingen av de to månedsseriene vises eller skrives ut. IRN-svaret kan være teknisk komplett og gi kildehenting med suksess selv om utdeling er sperret. Sammenligningen gjentas også på lagrede svar, etter nye kildefeil og med deaktivert visning så lenge godkjenningsmarkøren består. Se [manuell avklaring](server-changes.md#januarreserve-2027).
-- **Planlagte endringer** viser gyldige, godkjente og aktiverte reservers tidsvindu per fengsel. Januar kan forhåndsutskrives fra 1. desember 2026 og reservevisningen utløper 1. februar 2027 kl. 00.00 i Oslo. Bare fremtidige hendelser vises. En oppføring er en mulighet for reserve ved bortfall. Den overstyrer aldri komplett, samsvarende IRN.
-
-Kildevalget skjer etter lagring, datokontroller og varsling. Mihrab setter aldri IRNs suksess, dekning eller «usable». Kritisk varsel og nye forsøk for IRN fortsetter som før. Reserven bruker ingen egen cache eller e-postmekanisme.
+Januar beholder de opprinnelige godkjennings- og aktiveringsmarkørene og bruksperioden 01.12.2026–01.02.2027 med eksklusiv slutt. Den nye e-postvurderingen omfatter også januar. [Tidligere produksjonskontroll](#produksjonskontroll-30-desember-2026) gjelder før denne endringen.
 
 ### Produksjonskontroll 30. desember 2026
 

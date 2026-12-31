@@ -1,4 +1,4 @@
-# Bønnetider, stedsavklaring og januarreserve
+# Bønnetider, stedsavklaring og reserve for 2027
 
 Undersøkelse 30. desember 2026. Se [produksjonskontrollene](oppfolging-s1-f2-2026-12-30.md#produksjonsresultater-30-desember-2026) og [metodebeskrivelsen fra desember](undersokelse-bonnetider-2026-12.md#faktisk-sammenligning).
 
@@ -52,7 +52,21 @@ Etter deploy til `aaefc61` ble de tre kontrollerte januarfilene fra [arkivet på
 
 **IRN er fortsatt primærkilden.** Ved komplett samsvar for alle 155 klokkeslett per sted velger løsningen automatisk IRN igjen. Dette er implementert og testet lokalt med simulerte svar. Retur ved faktisk gjenoppretting av produksjons-API-et gjenstår å verifisere. Avvik sperrer publisering og utskrift i påvente av vurdering. [Admin viser kilden og eventuelle avvik](automatic-data-status.md#januarreserve-2027).
 
-**Senere måneder er sperret i kode.** Februar–desember mangler 5 010 uavhengige referansetider. Be om filer med entydig kommune og periode. Gjenta hele kontrollen med låst metode og rett punkt, noter referansekilde og SHA-256, og krev full dekning og manuell avklaring av alle avvik, inkludert eventuell ny døgnplassering. En ny periode krever egen rettighets- og fagbeslutning, egne kontrollsummer, ny kodegjennomgang og tester av både tidsgrensene og planlisten. Å gi en fil nytt navn åpner ingen perioder.
+## Årsreserve 2027
+
+31.12.2026 ble Mihrab Methods valgt som lokal reserve for hele 2027, med separat godkjenning og aktivering etter deploy. Januar fortsetter på eksisterende markører. [Driftsprosedyre](server-changes.md#årsreserve-2027) og [etterkontroll av metoden](undersokelse-mihrab-methods-2026-12-30.md#12-svar-og-etterkontroll-31-desember-2026).
+
+| Grunnlag | Hva vi vet |
+| --- | --- |
+| Innsatt.no | Sammenlignet 465 av 465 januartider med IRNs offentlige kalender. Ingen avvik. Vi mangler fortsatt uavhengig kontroll av 5 010 tider. |
+| Mihrab | Hassan El Ghamri bekreftet 31.12 at alle 6 570 klokkeslett med soloppgang for tre kommuner i 2027 stemte med deres IRN-referanser. Ifølge utvikleren kan vi vise og skrive ut beregnede tider. |
+| IRN | Vi avventer fortsatt svar om API-et og vilkårene. Verken utviklerens bekreftelse eller vår aktivering er en formell godkjenning fra IRN. |
+
+Årssettet inneholder 36 månedsfiler, 1 095 stedsdatoer og 5 475 beregnede bønnetider. De fem bønnene kommer fra Mihrab Methods 1.40.1 med norsk revisjon 1, kommuneregister og korreksjoner. Soloppgang inngår ikke i utdelingen. Ingen egen Ramadan-justering eller ny omregning av lokaltid.
+
+Velg komplett IRN-måned for riktig sted, også når den er bevart fra en tidligere vellykket henting. Ved manglende komplett IRN-måned brukes ett helt godkjent reserveark. Ingen skjøting mot IRN. Ved gjenoppretting sammenlignes alle trykte minutter, også fra cache. Samsvar velger IRN automatisk. Avvik sperrer begge ark, registreres per dato og bønn og krever oppfølging. Ved manglende gyldig ark vises feilen og automatisk utskrift sperres. Bekreft avvik med IRN, stans utdeling og informer Hassan. Informer ham også hvis IRN forklarer API-mangelen.
+
+Årsreserven er begrenset til 2027 og utløper ved inngangen til 2028 i Oslo. En utvidet verifikasjon hos Mihrab åpner ingen nye perioder automatisk.
 
 ## Mulig manuell reserve
 

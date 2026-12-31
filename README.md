@@ -106,6 +106,8 @@ Investigation Discovery, REX, MTV, SVT1, SVT2, Eurosport 1 og Al Jazeera English
 Bønnetider bruker ID-ene 146 for Ringerike, 199 for Ilseng (Stange) og 153 for Kongsvinger.
 I `config/prisons.php` må `prayer_location_id` stemme med fengselet i `prayer_locations`.
 [Stedet for Ilseng er bekreftet som Stange, NO3413](docs/bonnetider-kilder-og-reserve.md#korrigering-for-ilseng).
+IRN er primærkilde. [Mihrab-reserven for 2027](docs/server-changes.md#årsreserve-2027) krever private filer og eksplisitte markører.
+Scheduler kjører `prayer:reserve monitor` hvert kvarter. GitHub kontrolleres normalt ukentlig.
 Se [dekning og utskrift](docs/automatic-data-status.md) og [utviklingsplanen](docs/utviklingsplan-2027.md).
 
 ## Felles header

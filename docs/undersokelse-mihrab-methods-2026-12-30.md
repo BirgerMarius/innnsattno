@@ -2,7 +2,9 @@
 
 F2g · 30. desember 2026 · docker01 · Innsatt.no ved `fa65fea`
 
-**Status etter undersøkelsen.** Resultatene er [permanent lagret på docker01](#11-permanent-arkiv-og-januarkandidater). Etter deploy til `aaefc61` ble de tre januarfilene [lokalt godkjent og aktivert i produksjon](server-changes.md#produksjon-2026-12-30). Prosjekteier besluttet midlertidig bruk mens svar fra IRN avventes. Viderebruk og særskilt faglig godkjenning er fortsatt uavklart. Se [kildevalg i admin](automatic-data-status.md#januarreserve-2027).
+**Oppdatert 31.12.2026.** Se [svaret fra Hassan, kontroll av revisjon og årsfilene](#12-svar-og-etterkontroll-31-desember-2026).
+
+**Status 30.12.2026.** Resultatene er [permanent lagret på docker01](#11-permanent-arkiv-og-januarkandidater). Etter deploy til `aaefc61` ble de tre januarfilene [lokalt godkjent og aktivert i produksjon](server-changes.md#produksjon-2026-12-30). Prosjekteier besluttet midlertidig bruk mens svar fra IRN avventes. Viderebruk og særskilt faglig godkjenning er fortsatt uavklart. Se [kildevalg i admin](automatic-data-status.md#januarreserve-2027).
 
 Del 1–10 beskriver undersøkelsen og anbefalingene før denne beslutningen.
 
@@ -229,3 +231,30 @@ for f in raw.csv adjusted.csv summary.csv comparison.csv; do cmp "verified/$f" "
 ```
 
 **Sikkerhetskopi.** Arkivet ligger på docker01s varige disk. Ingen bekreftet separat sikkerhetskopi eller gjenoppretting av mappen foreligger. Ingen lokal timer eller oppføring i `/etc/cron.d` bekreftet dekning. Avklar om vertens VM-kopi omfatter disken, om viderebruk og oppbevaring tillater kopien og hvem som kan lese den. Inkluder mappen i tilgangsbegrenset, kryptert sikkerhetskopi etter avklaring, og prøv gjenoppretting i egen privat mappe med manifestkontroll. Ingen sikkerhetskopijobb er endret.
+
+## 12. Svar og etterkontroll 31. desember 2026
+
+Hassan El Ghamri, utvikleren av Mihrab Methods, bekreftet at han kontrollerte alle 365 dager i 2027 for Ringerike, Stange og Kongsvinger mot deres IRN-referanser. Alle 6 570 klokkeslett, inkludert soloppgang, stemte på minuttet. Dette omfatter de 5 010 bønnetidene vi mangler egne referanser til. Referansetabellene tilhører IRN og kan ikke deles av Mihrab. Tallene i del 5–7 beskriver fortsatt **vår egen** kontroll.
+
+Utvikleren anbefaler lokal reserve med IRN som primærkilde. Han bekreftet MPL-2.0 for biblioteket og at beregnede klokkeslett kan publiseres og skrives ut. De er ikke offisielle IRN-tider. Bruk kommunepunktene i del 4 og korreksjonslisten selv om disse tre punktene ikke har korreksjoner i 2026 eller 2027. Norsk lokaltid, sommernetter og Asr ved klokkeomstilling er allerede håndtert. Ramadan har ingen særregel. Innhent eventuelle Ramadan-datoer separat fra IRN.
+
+### Samsvar med utgivelsen
+
+Vi verifiserte hele arkivmanifestet og installerte arkivert Python-hjul 1.40.1 i et isolert miljø uten nedlasting. Ny beregning med `release/` fra taggen og korreksjonslisten i pakken ga identiske `raw.csv`, `adjusted.csv`, `comparison.csv` og `summary.csv` mot `verified/`. Registerets SHA-256 er `64875430fde4eb51e84a790790277234acabb58e3228c07bb56889f074dcc560`. Alle tre kommunepunktene og begge klokkeomstillingene 28. mars og 31. oktober stemte. 2 220 tider hadde UTC+1 og 3 255 UTC+2. Ingen skiftet lokal dato. Vi kontrollerte også 1 845 tider i mai–august.
+
+Den norske delen av [certification.json](https://github.com/MihrabHQ/mihrab-methods/blob/main/certification.json) fra taggen, arkivets `upstream/` og ny henting fra main 31.12 har samme verifikasjonsgrunnlag. `checkedAt` var 26.12 i taggen og 30.12 i begge andre kopier. `revision=1`, `certified=true`, 358 steder og én kontroll i `checks` med 1 568 040 tider, 0 avvik med liste og 67 uten. Kontroll og korreksjoner dekker 01.01.2026–31.12.2027. Listen har 67 oppføringer, SHA-256 `ed10d616e19e0841bed4b03135350d3b6c14fd1e690643eb24e1da39ecf716ae`. Dette er aggregerte norske tall. Bekreftelsen for de tre konkrete stedene kommer fra Hassan. Se også [metodebeskrivelsen](https://mihrabhq.github.io/mihrab-methods/norway-prayer-times/).
+
+### Årsfiler
+
+Fra prosjektroten kan klargjøringen gjentas med en **ny** privat målkatalog uten nettverk.
+
+```bash
+umask 077
+a=/home/aiworker/workspace/projects/innsatt-data/mihrab
+work=$(mktemp -d)
+python3 -B tools/mihrab/prepare_january.py --annual "$a/2026-12-30" "$work/candidates"
+```
+
+Levert sett er `/home/aiworker/workspace/projects/innsatt-data/mihrab/2026-12-31/candidates/`. De tre opprinnelige januarfilene ble sammenlignet med beregnet innhold og gjenbrukt byte for byte. For øvrige måneder viser `compared=0` og `exact=0` at vi ikke har egne sammenligningspar. `reference` viser til utviklerens bekreftelse. Ny klargjøring gir nytt kontrolltidspunkt og ny filsum for disse 33 filene. Bruk det leverte settet med [tilhørende manifest](../config/prayer-reserve-2027.json). Dette inneholder kun fil- og minuttsummer. Ingen markører, bibliotek eller IRN-tabeller følger med.
+
+Søskenmappen inneholder også en kopi av offentlig verifikasjon og et SHA-256-manifest. [Driftsveiledningen](server-changes.md#årsreserve-2027) angir kontrollsummer og prosedyre. Utvid avklaring om separat sikkerhetskopi til begge mapper. Vi har takket Hassan og følger opp avvik eller en forklaring på manglende API-data fra IRN. Vi avventer fortsatt IRN.

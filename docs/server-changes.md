@@ -23,6 +23,123 @@ Vanlig deploy er tilstrekkelig for kode- og konfigurasjonsendringer. Ikke kjør
 er noe annet enn datacachene for eksterne kilder. Deployen skal bevare de siste
 brukbare eksterne dataene.
 
+## Årsreserve 2027
+
+**Klargjort på docker01 31.12.2026. Produksjonsdeploy, lokal godkjenning og aktivering gjenstår.** Prosjekteier utfører disse stegene separat. [Kildegrunnlag](bonnetider-kilder-og-reserve.md#årsreserve-2027) og [overvåking](automatic-data-status.md#årsreserve-2027). Bruk de eksisterende januarfilene og deres seks markører uendret. Årsmarkørene styrer februar–desember samlet. Det trengs ingen installasjon av Mihrab eller Python i produksjon, migrering, ny cron-jobb, konfigurasjonsendring på serveren eller tømming av cache.
+
+### Før deploy
+
+1. Noter aktiv commit, PHP/Laravel-versjon, scheduler, siste IRN-status, åpne hendelser og januarstatus i admin. Bekreft at siste gode release kan gjenopprettes, at `storage/app/prayer-reserve` er varig og privat og at web og scheduler kjører som `forge`. Stopp ved avvik i januarfiler eller markører. Avklar e-postmottaker og utgående HTTPS til `raw.githubusercontent.com`.
+2. Kjør følgende på docker01 fra den kontrollerte versjonen av `innsatt-test`. Kontroller at Git-versjonen er den som skal deployes, og at kontrollene avsluttes uten feil.
+
+```bash
+set -eu
+a=/home/aiworker/workspace/projects/innsatt-data/mihrab
+git rev-parse HEAD origin/main
+(cd "$a/2026-12-30" && sha256sum --quiet -c SHA256SUMS)
+(
+  cd "$a/2026-12-31"
+  printf '%s  SHA256SUMS\n' 1de8f581b89c84c227054b684cc5dbaaab61fc578193ed4458018bdffd0aa1fb | sha256sum -c -
+  sha256sum --quiet -c SHA256SUMS
+  for p in ringerike ilseng kongsvinger; do
+    cmp "candidates/$p-2027-01.json" "../2026-12-30/candidates/$p-2027-01.json"
+  done
+)
+cmp config/prayer-reserve-2027.json "$a/2026-12-31/candidates/manifest.json"
+```
+
+3. Utfør [vanlig deploy](#vanlig-deploy) fra administratør-PC-en med menyvalg **3**. Kontroller aktiv commit, inngangssidene og at januar fortsatt virker før videre arbeid. Koden aktiverer ingen nye ark. Bruk `ssh innsatt-prod` som `forge` i Bash. Kjør følgende fra aktiv prosjektrot. Ved delt lager brukes samme virkelige katalog for alle instanser. Kontroller hver instans hvis de har separat lager.
+
+```bash
+set -eu
+umask 077
+cd /home/forge/innsatt.no/innnsattno
+git rev-parse HEAD
+php artisan prisons:validate
+php artisan schedule:list | grep -E 'prayer:reserve|external-data:(check-others|evaluate)'
+dir=storage/app/prayer-reserve
+test "$(stat -c '%U:%a' "$dir")" = forge:700
+for p in ringerike ilseng kongsvinger; do
+  base="$dir/$p-2027-01"
+  sha256sum "$base.json"
+  for ext in approved active; do
+    test ! -L "$base.$ext"
+    sha256sum "$base.json" | cut -d' ' -f1 | cmp - "$base.$ext"
+  done
+done
+for ext in approved active; do
+  test ! -e "$dir/mihrab-2027.$ext" && test ! -L "$dir/mihrab-2027.$ext" || exit 1
+done
+mkdir -m 0700 "$dir/incoming-2027"
+```
+
+Sammenhold januarsummene med [driftsloggen](#produksjon-2026-12-30). Et eksisterende innkommende område eller en eksisterende årsmarkør krever kontroll før fortsettelse.
+
+### Overfør kun de 33 nye beregnede filene
+
+Fra administratør-PC med verifiserte SSH-aliaser, bruk PowerShell og SCP via PC-en. Ingen IRN-uttrekk, pakker, januarark eller markører skal overføres.
+
+```powershell
+$src = '/home/aiworker/workspace/projects/innsatt-data/mihrab/2026-12-31/candidates'
+$dst = '/home/forge/innsatt.no/innnsattno/storage/app/prayer-reserve/incoming-2027'
+foreach ($slug in 'ringerike','ilseng','kongsvinger') {
+    foreach ($month in 2..12) {
+        $file = '{0}-2027-{1:D2}.json' -f $slug,$month
+        scp -3 "docker01:$src/$file" "innsatt-prod:$dst/$file"
+        if ($LASTEXITCODE -ne 0) { throw "Overføring stoppet ved $file" }
+    }
+}
+```
+
+Fortsett som `forge` i samme Bash-skall. Sjekk alle filene mot deployet manifest før flytting. Avbryt ved avvik. Ved avbrutt overføring, sammenhold filene på begge steder med manifestet før ny flytting. Ikke overskriv.
+
+```bash
+printf '%s  config/prayer-reserve-2027.json\n' a09bd97a56d1713d47862c9c90d8b5b2a2abf409ccf82f08dc628ed0ed28a617 | sha256sum -c -
+php -r '
+$dir = "storage/app/prayer-reserve";
+foreach (json_decode(file_get_contents("config/prayer-reserve-2027.json"), true, 4, JSON_THROW_ON_ERROR) as $name => $hashes) {
+    $jan = str_ends_with($name, "-01.json");
+    $target = "$dir/$name";
+    $path = $jan ? $target : "$dir/incoming-2027/$name";
+    if ((!$jan && (file_exists($target) || is_link($target))) || is_link($path) || !is_file($path)
+        || hash_file("sha256", $path) !== $hashes["file"]) { fwrite(STDERR, "$name feilet\n"); exit(1); }
+}'
+for p in ringerike ilseng kongsvinger; do
+  for m in {02..12}; do
+    f="$p-2027-$m.json"
+    chmod 0600 "$dir/incoming-2027/$f"
+    mv -n "$dir/incoming-2027/$f" "$dir/$f"
+    test ! -e "$dir/incoming-2027/$f"
+  done
+done
+rmdir "$dir/incoming-2027"
+php artisan prayer:reserve check
+```
+
+### Godkjenn og aktiver årsreserven
+
+1. Forvent 365 dager for hvert fengsel, 36 gyldige filer, 5 475 tider og manifestets SHA-256 `a09bd97a56d1713d47862c9c90d8b5b2a2abf409ccf82f08dc628ed0ed28a617`. Kontroller `/adm` for alle tre. Før godkjenning er februar–desember inaktive. Dokumenter lokal beslutning, ansvarlig, tidspunkt og sum.
+2. Etter eksplisitt godkjenning, kjør `php artisan prayer:reserve approve`. Dette oppretter kun `mihrab-2027.approved` med summen og LF. Kontroller at admin viser godkjent, deaktivert reserve og ingen avvik. Avvik sperrer utdeling selv før aktivering.
+3. Ved beslutning om aktivering, kjør `php artisan prayer:reserve activate`. Dette oppretter `mihrab-2027.active`. Begge kommandoene kontrollerer alle filer, komplette lagrede IRN-måneder og fersk GitHub-verifikasjon på nytt. Ved feil skal årsmarkører aldri lages for hånd. Avklar årsak og gjenta bare det manglende steget.
+4. Bekreft status i [hele planlisten](https://innsatt.no/adm?planned_changes=all&planned_changes_display=all) på nettstedet. Januar har eget utløp 01.02.2027. Årsreserven åpner 01.01.2027 for forhåndsutskrift av februar og utløper 01.01.2028 kl. 00.00 norsk tid. Bare kommende hendelser vises. Sjekk alle tre fengslene.
+5. Etter ordinær scheduler, kontroller tidspunkt for kildeforsøk, undertrykte datoer, IRN-feil og valgt kilde per måned i `/adm`. Sjekk `/{slug}/bonnetider` og `/{slug}/bonnetider/utskrift` for inneværende og neste måned med `?year=2027&month=1` eller riktig måned. Prøvetrykk ett fysisk A4-ark per sted. Kontroller datoer, siste rad, kilde og retur. Bekreft mottak ved reelle varsel og automatisk retur når IRN leverer. Ikke fremprovoser feil i produksjon.
+
+### Deaktivering og tilbakeføring av årsreserven
+
+Stans utdeling ved tvil. I prosjektroten som `forge`, flytt bare aktiveringsmarkøren. Alle nye reserveark slutter å vises ved neste lesing. IRN-kontroll og avvikssperre fortsetter. Januar påvirkes ikke.
+
+```bash
+set -eu
+base=storage/app/prayer-reserve/mihrab-2027
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+mv -n "$base.active" "$base.active.off-$stamp"
+test ! -e "$base.active"
+```
+
+Kontroller admin, planliste, skjerm og utskrift. Ved ny aktivering, bruk `check` og `activate` etter ny beslutning. Bare ved særskilt tilbaketrekking av godkjenningen etter manuell vurdering av samtlige avvik, kjør i samme skall `mv -n "$base.approved" "$base.approved.withdrawn-$stamp"` og kontroller fravær av markøren. Dette opphever også sperren for tidligere avvikende IRN-måneder. Bevar filer og loggfør beslutningen. Følg [egen januarprosedyre](#retur-til-irn-og-tilbaketrekking) ved behov.
+
+Ved kodefeil, følg [tilbakeføringsrutinen](#ved-mislykket-deploy-eller-tilbakeføring) til kontrollert januarversjon etter deaktivering. Gammel kode mangler avvikssperre for februar–desember og kan gjenoppta IRN-påminnelser. Hold utdeling av berørte ark stanset ved uløste avvik. Ingen datacacher skal tømmes.
+
 ## Januarreserve 2027
 
 **Aktiv for Ringerike, Ilseng og Kongsvinger fra 30. desember 2026.** Se [driftsloggen for deploy og aktivering](#produksjon-2026-12-30). Prosjekteier godkjente midlertidig bruk lokalt mens svar fra IRN avventes. Særskilt faglig godkjenning og vilkår for viderebruk er fortsatt uavklart.
@@ -104,7 +221,7 @@ test ! -e "$base.active"
 mv "$base.approved" "$base.approved.withdrawn-$stamp"
 ```
 
-Senere måneder krever [ny verifikasjon og egen leveranse](bonnetider-kilder-og-reserve.md#kontrollert-lokal-januarreserve). Verken en ny fil eller markør utvider perioden.
+For februar–desember gjelder [egen årsprosedyre](#årsreserve-2027).
 
 ## Etterkontroll av F2b
 
