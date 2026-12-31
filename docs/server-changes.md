@@ -25,9 +25,19 @@ brukbare eksterne dataene.
 
 ## Årsreserve 2027
 
-**Klargjort på docker01 31.12.2026. Produksjonsdeploy, lokal godkjenning og aktivering gjenstår.** Prosjekteier utfører disse stegene separat. [Kildegrunnlag](bonnetider-kilder-og-reserve.md#årsreserve-2027) og [overvåking](automatic-data-status.md#årsreserve-2027). Bruk de eksisterende januarfilene og deres seks markører uendret. Årsmarkørene styrer februar–desember samlet. Det trengs ingen installasjon av Mihrab eller Python i produksjon, migrering, ny cron-jobb, konfigurasjonsendring på serveren eller tømming av cache.
+**[Aktivert og teknisk verifisert i produksjon 31.12.2026](#produksjon-2026-12-31).** For månedsvelger og samleutskrift brukes bare [vanlig deploy](#vanlig-deploy). Behold alle filer og markører. Ikke gjenta overføring, godkjenning eller aktivering.
 
-### Før deploy
+[Kildegrunnlag](bonnetider-kilder-og-reserve.md#årsreserve-2027) og [overvåking](automatic-data-status.md#årsreserve-2027). Bruk de eksisterende januarfilene og deres seks markører uendret. Årsmarkørene styrer februar–desember samlet. Det trengs ingen installasjon av Mihrab eller Python i produksjon, migrering, ny cron-jobb, konfigurasjonsendring på serveren eller tømming av cache.
+
+### Etterkontroll av månedsvelger og samleutskrift
+
+1. Bekreft aktiv commit og åpne `/{fengsel}/bonnetider` for Ringerike, Ilseng og Kongsvinger. Kontroller inneværende måned, årsbytte, februar og desember 2027 og begge enkeltutskriftene.
+2. Velg januar–mars og deretter hele 2027. Med full dekning skal forhåndsvisningen ha henholdsvis 3 og 12 A4-sider i rekkefølge, én dialog, riktig fengsel, datoer og kilde på hvert ark. Avbryt og sjekk retur til utgangspunktet. Ved mangler skal brukeren se berørte måneder før eventuell ny utskrift. Ikke fremprovoser feil ved å endre produksjonsfiler.
+3. Kontroller kildevalg og overvåking i `/adm` og kommende utløp i Automatikk for alle tre fengsler. Samleutskrift skal ikke endre tidspunkt for siste IRN-henting. Ved feil i den nye funksjonen kan forrige versjon `b565afc` gjenopprettes med ordinær tilbakeføring. Behold aktiv reserve.
+
+### Førstegangsoppsett av årsreserven
+
+Følgende prosedyre dokumenterer det separate førstegangsoppsettet for 2027.
 
 1. Noter aktiv commit, PHP/Laravel-versjon, scheduler, siste IRN-status, åpne hendelser og januarstatus i admin. Bekreft at siste gode release kan gjenopprettes, at `storage/app/prayer-reserve` er varig og privat og at web og scheduler kjører som `forge`. Stopp ved avvik i januarfiler eller markører. Avklar e-postmottaker og utgående HTTPS til `raw.githubusercontent.com`.
 2. Kjør følgende på docker01 fra den kontrollerte versjonen av `innsatt-test`. Kontroller at Git-versjonen er den som skal deployes, og at kontrollene avsluttes uten feil.
@@ -121,7 +131,7 @@ php artisan prayer:reserve check
 1. Forvent 365 dager for hvert fengsel, 36 gyldige filer, 5 475 tider og manifestets SHA-256 `a09bd97a56d1713d47862c9c90d8b5b2a2abf409ccf82f08dc628ed0ed28a617`. Kontroller `/adm` for alle tre. Før godkjenning er februar–desember inaktive. Dokumenter lokal beslutning, ansvarlig, tidspunkt og sum.
 2. Etter eksplisitt godkjenning, kjør `php artisan prayer:reserve approve`. Dette oppretter kun `mihrab-2027.approved` med summen og LF. Kontroller at admin viser godkjent, deaktivert reserve og ingen avvik. Avvik sperrer utdeling selv før aktivering.
 3. Ved beslutning om aktivering, kjør `php artisan prayer:reserve activate`. Dette oppretter `mihrab-2027.active`. Begge kommandoene kontrollerer alle filer, komplette lagrede IRN-måneder og fersk GitHub-verifikasjon på nytt. Ved feil skal årsmarkører aldri lages for hånd. Avklar årsak og gjenta bare det manglende steget.
-4. Bekreft status i [hele planlisten](https://innsatt.no/adm?planned_changes=all&planned_changes_display=all) på nettstedet. Januar har eget utløp 01.02.2027. Årsreserven åpner 01.01.2027 for forhåndsutskrift av februar og utløper 01.01.2028 kl. 00.00 norsk tid. Bare kommende hendelser vises. Sjekk alle tre fengslene.
+4. Bekreft status i [hele planlisten](https://innsatt.no/adm?planned_changes=all&planned_changes_display=all) på nettstedet. Januar har eget utløp 01.02.2027. Med månedsvelgeren åpner årsreserven for februar–desember fra 31.12.2026 kl. 00.00, forutsatt godkjenning og aktivering. Den utløper 01.01.2028 kl. 00.00 norsk tid. Bare kommende hendelser vises. Sjekk alle tre fengslene.
 5. Etter ordinær scheduler, kontroller tidspunkt for kildeforsøk, undertrykte datoer, IRN-feil og valgt kilde per måned i `/adm`. Sjekk `/{slug}/bonnetider` og `/{slug}/bonnetider/utskrift` for inneværende og neste måned med `?year=2027&month=1` eller riktig måned. Prøvetrykk ett fysisk A4-ark per sted. Kontroller datoer, siste rad, kilde og retur. Bekreft mottak ved reelle varsel og automatisk retur når IRN leverer. Ikke fremprovoser feil i produksjon.
 
 ### Deaktivering og tilbakeføring av årsreserven
@@ -328,6 +338,16 @@ egne sidekopier.
 - Resten av denne filen: bekreftet historikk for manuelle serverendringer.
 
 ## Historikk – manuelle produksjonsendringer
+
+<a id="produksjon-2026-12-31"></a>
+
+## 2026-12-31 – Deploy og aktivering av årsreserven
+
+Prosjekteier bekreftet deploy til `b565afc` og aktivering av årsreserven for 2027 **31. desember 2026 kl. 11.07.06 CET**. Dette tidspunktet gjelder aktiveringen i produksjon. Den nye månedsvelgeren og samleutskriften inngikk ikke i denne deployen.
+
+- Ringerike, Ilseng og Kongsvinger hadde til sammen 36 validerte reservefiler, 1 095 kalenderdager fordelt på tre steder og 5 475 bønnetider.
+- Produksjonskontrollene av administrasjon, Automatikk, nettsidevisning og utskrifter besto. Overvåkingsjobbene var registrert. Administrasjonen viste at unødvendige IRN-påminnelser ble undertrykt.
+- Faktisk e-postlevering og automatisk tilbakegang til IRN ved komplett samsvar gjenstår å bekrefte i ordinær drift. Se [utviklingsplanen](utviklingsplan-2027.md#åpne-avklaringer-og-driftsoppfølging-for-f2gf2i).
 
 <a id="produksjon-2026-12-30"></a>
 

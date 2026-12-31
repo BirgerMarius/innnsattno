@@ -54,7 +54,7 @@ Etter deploy til `aaefc61` ble de tre kontrollerte januarfilene fra [arkivet på
 
 ## Årsreserve 2027
 
-31.12.2026 ble Mihrab Methods valgt som lokal reserve for hele 2027, med separat godkjenning og aktivering etter deploy. Januar fortsetter på eksisterende markører. [Driftsprosedyre](server-changes.md#årsreserve-2027) og [etterkontroll av metoden](undersokelse-mihrab-methods-2026-12-30.md#12-svar-og-etterkontroll-31-desember-2026).
+Mihrab Methods ble [aktivert som lokal reserve for 2027](server-changes.md#produksjon-2026-12-31) etter deploy til `b565afc` 31.12.2026. Januar fortsetter på eksisterende markører. [Driftsprosedyre](server-changes.md#årsreserve-2027) og [etterkontroll av metoden](undersokelse-mihrab-methods-2026-12-30.md#12-svar-og-etterkontroll-31-desember-2026).
 
 | Grunnlag | Hva vi vet |
 | --- | --- |
@@ -64,9 +64,18 @@ Etter deploy til `aaefc61` ble de tre kontrollerte januarfilene fra [arkivet på
 
 Årssettet inneholder 36 månedsfiler, 1 095 stedsdatoer og 5 475 beregnede bønnetider. De fem bønnene kommer fra Mihrab Methods 1.40.1 med norsk revisjon 1, kommuneregister og korreksjoner. Soloppgang inngår ikke i utdelingen. Ingen egen Ramadan-justering eller ny omregning av lokaltid.
 
-Velg komplett IRN-måned for riktig sted, også når den er bevart fra en tidligere vellykket henting. Ved manglende komplett IRN-måned brukes ett helt godkjent reserveark. Ingen skjøting mot IRN. Ved gjenoppretting sammenlignes alle trykte minutter, også fra cache. Samsvar velger IRN automatisk. Avvik sperrer begge ark, registreres per dato og bønn og krever oppfølging. Ved manglende gyldig ark vises feilen og automatisk utskrift sperres. Bekreft avvik med IRN, stans utdeling og informer Hassan. Informer ham også hvis IRN forklarer API-mangelen.
+Velg komplett IRN-måned for riktig sted, også når den er bevart fra en tidligere vellykket henting. Ved manglende komplett IRN-måned brukes ett helt godkjent reserveark. Ingen skjøting mot IRN. Ved gjenoppretting sammenlignes alle trykte minutter, også fra cache. Samsvar velger IRN automatisk. Avvik sperrer begge ark, registreres per dato og bønn og krever oppfølging. Ved manglende gyldig ark vises feilen og automatisk utskrift sperres. Bekreft avvik med IRN, stans utdeling og informer Hassan. Informer ham også når IRN gir tilbakemelding.
 
 Årsreserven er begrenset til 2027 og utløper ved inngangen til 2028 i Oslo. En utvidet verifikasjon hos Mihrab åpner ingen nye perioder automatisk.
+
+## Månedsvalg og samlet utskrift
+
+Åpne `/{fengsel}/bonnetider`. Inneværende måned i Oslo er standard. Bruk forrige og neste måned eller velg måned og år og trykk «Vis måned». Under «Skriv ut flere måneder eller hele året» velges utskriftsår uavhengig av måneden som vises. Bare måneder med komplett, godkjent innhold kan krysses av.
+
+- Velgeren ser etter lokale måneder i vist og inneværende år, tilgrensende år, reserveåret og år registrert ved vellykkede IRN-hentinger for fengselet og steds-ID-en. En direkte månedslenke kan også vise eldre godkjente cachedata. Hver måned valideres på nytt. Bare enkeltvisning og enkeltutskrift i det opprinnelige tremånedersvinduet kan utløse IRN-kall.
+- `/{fengsel}/bonnetider/utskrift?year=2027&scope=selected&months[]=1&months[]=3` gir januar og mars. `?year=2027&scope=year` krever alle tolv måneder. Hver måned får ett A4-ark med egen kilde. Nye år med komplette IRN-data krever ingen ny reserve.
+- Mangler eller avvik stopper hele utskriften før dialogen åpnes. Brukeren får en liste over berørte måneder og kan selv velge å skrive ut de gjenværende, som da kontrolleres på nytt. Ved utskrift eller avbrudd går nettleseren tilbake til samme fengsel og opprinnelig måned.
+- Februar–desember 2027 kan forhåndsvises fra 31.12.2026 med aktive, godkjente årsmarkører. Januar beholder egne markører. Etter 01.02.2027 kl. 00.00 krever en komplett årsutskrift en godkjent IRN-måned for januar. Etter 01.01.2028 kl. 00.00 kan heller ikke årsreserven brukes. Begge grenser gjelder norsk tid.
 
 ## Mulig manuell reserve
 

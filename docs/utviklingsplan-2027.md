@@ -20,17 +20,18 @@ Oppdater en rad ved ny beslutning, commit og produksjonskontroll. Behold ID-en. 
 | F2f | Vurder tidlig kontroll av neste måned | Middels | Mer tid til å skaffe ark | avventer avklaring | F2a, måling av feil og kvote | Simuler månedsskifte og bekreft at antall kall og varsler er forsvarlig | — |
 | F2g | [Undersøk Mihrab Methods og bevar resultatene](undersokelse-mihrab-methods-2026-12-30.md#11-permanent-arkiv-og-januarkandidater) | Middels | 465 av 465 januartider stemte | ferdig/verifisert | Permanent arkiv på docker01 | Arkiv og beregning uten nett verifisert. Korreksjonslisten endret ingen av 5 475 tider. Full referansekontroll for februar–desember og separat sikkerhetskopi følges opp nedenfor | `cc4fe66`, `b893429` |
 | F2h | [Aktiver januarreserve for alle tre fengsler](server-changes.md#produksjon-2026-12-30) | Høy | Komplette januarark ved kildefeil | ferdig/verifisert | Deploy `aaefc61` og prosjekteiers lokale godkjenning | Aktivert og teknisk verifisert i produksjon. [15 av 15 på skjerm og i utskriftsvisning](oppfolging-s1-f2-2026-12-30.md#etter-aktivering) og [5 av 5 i admin og Automatikk](automatic-data-status.md#produksjonskontroll-30-desember-2026) | `962e66f` |
-| F2i | [Klargjør Mihrab-reserve for hele 2027](server-changes.md#årsreserve-2027) | Høy | 36 komplette månedsark ved bortfall av IRN | klar for deploy | Prosjekteiers deploy, godkjenning og aktivering | Kontroller årsdekning, kilde, utskrift, varsling og utløp i drift | `7fa9316` |
+| F2i | [Aktiver Mihrab-reserve for hele 2027](server-changes.md#produksjon-2026-12-31) | Høy | 36 komplette månedsark ved bortfall av IRN | ferdig/verifisert | Deploy `b565afc` | Aktivert 31.12.2026 kl. 11.07.06 CET og teknisk verifisert i produksjon. Faktisk e-postlevering og automatisk retur til IRN følges opp i drift | `7fa9316` |
+| F2j | [Fri månedsnavigasjon og samlet utskrift](bonnetider-kilder-og-reserve.md#månedsvalg-og-samlet-utskrift) | Høy | Ett ark per måned i én utskriftsdialog | klar for deploy | Ordinær deploy med eksisterende filer og markører | [Kontroller](server-changes.md#etterkontroll-av-månedsvelger-og-samleutskrift) månedsvalg, årsskifte, 12 A4-sider, kilde, retur og Automatikk for alle tre fengsler | `ee93d43` |
 
 ### Åpne avklaringer og driftsoppfølging for F2g–F2i
 
-[Hassan El Ghamri bekreftet 31.12.2026](undersokelse-mihrab-methods-2026-12-30.md#12-svar-og-etterkontroll-31-desember-2026) samsvar for alle tre kommuner i hele 2027, inkludert soloppgang. Han opplyste at beregnede tider kan publiseres og skrives ut. IRN er primærkilden. Bare januar er hittil aktivert i produksjon.
+[Hassan El Ghamri bekreftet 31.12.2026](undersokelse-mihrab-methods-2026-12-30.md#12-svar-og-etterkontroll-31-desember-2026) samsvar for alle tre kommuner i hele 2027, inkludert soloppgang. Han opplyste at beregnede tider kan publiseres og skrives ut. IRN er primærkilden. Årsreserven er aktivert i produksjon. Januar har fortsatt egne markører og eget utløp.
 
 - [ ] Avvent svar fra IRN om manglende data, viderebruk, lagring, rettelser og sletting. Avklar særskilt faglig godkjenning. Det foreligger ingen formell IRN-godkjenning.
-- [ ] Informer Hassan ved avvik. Informer ham også hvis IRN forklarer hvorfor API-et mangler data.
+- [ ] Informer Hassan ved avvik eller tilbakemelding fra IRN, også om årsaken til manglende API-data.
 - [ ] Fortsett uavhengig sammenligning mot IRN når data blir tilgjengelige. [5 010 bønnetider for februar–desember](undersokelse-mihrab-methods-2026-12-30.md#nøyaktig-gjenstående-omfang) gjenstår. Kontroller automatisk retur ved fullstendig samsvar for hver måned og hvert sted.
 - [ ] Avklar separat sikkerhetskopiering av begge private mapper på docker01 og prøv gjenoppretting med manifestkontroll.
-- [ ] Følg [driftsprosedyren](server-changes.md#årsreserve-2027) og dokumenter beslutningen. Sjekk aktive markører, undertrykking av IRN-påminnelser, faktisk e-postmottak ved reelle feil og lesbarhet på et fysisk A4-ark per fengsel.
+- [ ] Følg med på markører og undertrykking av IRN-påminnelser i ordinær drift. Bekreft faktisk e-postmottak ved reelle feil og gjenoppretting (D3a). Kontroller lesbarhet på et fysisk A4-ark per fengsel.
 - [ ] Kontroller at begge utløp slår gjennom på skjerm, i utskrift og i planlisten. Klargjør 2028 først når Mihrab har utvidet verifikasjonsperioden. Gjenta metode-, liste-, steds- og filkontroll og krev ny beslutning.
 
 ## Sikkerhet, personvern og drift
@@ -88,11 +89,21 @@ Oppdater en rad ved ny beslutning, commit og produksjonskontroll. Behold ID-en. 
 
 Se [driftsloggen](server-changes.md#produksjon-2026-12-30) for de tre deployene og [etterkontrollen](oppfolging-s1-f2-2026-12-30.md#etter-deploy) for prosjekteiers produksjonsresultater.
 
+### Lokal verifikasjon av F2j
+
+31. desember 2026 på docker01. Den ordinære PHP-pakken besto med 867 tester og 7 865 påstander. Med kompilert konfigurasjon og rutecache besto 89 bønnetidstester og [filtesten med de 36 arkivfilene](../tools/mihrab/ReserveFilesTest.php) med henholdsvis 1 219 og 562 påstander. Fengselsregisteret, 46 Python-tester, fem Mihrab-tester, begge JavaScript-testfilene og den isolerte vedlikeholdstesten besto.
+
+- Alle tre fengslene ble kontrollert med tilgang til januar–desember 2027 allerede 31.12.2026. Testene dekker også Automatikk ved åpning og utløp, manglende eller skadde måneder, nytt valg av tilgjengelige ark, avvik på ett minutt og skuddåret 2028 med simulerte IRN-data. Ingen reserve ble tillatt for 2028. Samleutskriften brukte bare lokale data.
+- Chromium ga 84 kontrollerte PDF-er med 186 A4-sider. Enkeltark, januar–mars, februar–desember og hele 2027 ga henholdsvis 1, 3, 11 og 12 sider. Årsutskriftene med Mihrab alene og med simulert samsvarende IRN for januar hadde riktig kilde på hvert ark. Alle datoer og fem klokkeslett ble kontrollert mot månedsfilene. Nettlesertesten kontrollerte ett utskriftskall og retur til riktig fengsel og måned, også ved årsskifte og simulert avbrudd.
+- Produksjonskontroll av den nye funksjonen og fysisk prøveutskrift gjenstår.
+
 ### Verifikasjon av F2i
 
 31. desember 2026 på docker01. Full PHP-pakke med SQLite i minnet besto med 860 tester og 7 355 påstander. Fengselsregisteret, 46 Python-tester, fem Mihrab-tester, to JavaScript-testfiler og den isolerte vedlikeholdstesten besto. [Privat filtest](../tools/mihrab/ReserveFilesTest.php) ga 366 påstander, også med kompilert konfigurasjon og rutecache. Filkontroll, flytting, godkjenning, aktivering og deaktivering ble prøvd i isolert lager.
 
-Alle 5 475 tider ble kontrollert mot beregningen. Chromium viste riktige rader i alle 36 måneder. Forhåndsutskrift, avvikssperre og retur ble prøvd. Alle 72 PDF-er med lokal reserve eller simulert samsvarende IRN hadde én A4-side, alle datoer og riktig kilde. E-post ble simulert med åpne hendelser, filskade, avvik, endret verifikasjon og utløp. Produksjonskontroll gjenstår.
+Alle 5 475 tider ble kontrollert mot beregningen. Chromium viste riktige rader i alle 36 måneder. Forhåndsutskrift, avvikssperre og retur ble prøvd. Alle 72 PDF-er med lokal reserve eller simulert samsvarende IRN hadde én A4-side, alle datoer og riktig kilde. E-post ble simulert med åpne hendelser, filskade, avvik, endret verifikasjon og utløp.
+
+[Produksjonskontroll 31. desember 2026](server-changes.md#produksjon-2026-12-31). Prosjekteier bekreftet 36 validerte filer, 1 095 kalenderdager og 5 475 bønnetider. Administrasjon, Automatikk, nettsidevisning og utskrifter besto. Overvåkingsjobbene var registrert og administrasjonen viste undertrykte IRN-påminnelser.
 
 ### Verifikasjon av F2g og F2h
 
