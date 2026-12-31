@@ -25,7 +25,7 @@ brukbare eksterne dataene.
 
 ## Årsreserve 2027
 
-**[Aktivert og teknisk verifisert i produksjon 31.12.2026](#produksjon-2026-12-31).** For månedsvelger og samleutskrift brukes bare [vanlig deploy](#vanlig-deploy). Behold alle filer og markører. Ikke gjenta overføring, godkjenning eller aktivering.
+**[Aktivert og teknisk verifisert i produksjon 31.12.2026](#produksjon-2026-12-31).** Månedsvelger og samleutskrift er [verifisert i produksjon](#produksjon-f2j-2026-12-31). Behold alle filer og markører. Ikke gjenta overføring, godkjenning eller aktivering.
 
 [Kildegrunnlag](bonnetider-kilder-og-reserve.md#årsreserve-2027) og [overvåking](automatic-data-status.md#årsreserve-2027). Bruk de eksisterende januarfilene og deres seks markører uendret. Årsmarkørene styrer februar–desember samlet. Det trengs ingen installasjon av Mihrab eller Python i produksjon, migrering, ny cron-jobb, konfigurasjonsendring på serveren eller tømming av cache.
 
@@ -338,6 +338,14 @@ egne sidekopier.
 - Resten av denne filen: bekreftet historikk for manuelle serverendringer.
 
 ## Historikk – manuelle produksjonsendringer
+
+<a id="produksjon-f2j-2026-12-31"></a>
+
+## 2026-12-31 – Deploy av månedsnavigasjon og samleutskrift
+
+Prosjekteier bekreftet vellykket produksjonsdeploy til `02870a6` og beståtte produksjonskontroller for Ringerike, Ilseng og Kongsvinger. Kontrollene omfattet fri månedsnavigasjon, tilgang til alle måneder i 2027, måneds- og årsvelger, ordinære månedsutskrifter og utskrift av valgte måneder. Årsutskriften hadde 12 A4-sider, med riktige fengselsnavn, datoer og kildeinformasjon. Administrasjon og reservestatus fungerte.
+
+Januarreserven utløper fortsatt 1. februar 2027 kl. 00.00 norsk tid. [F2k i utviklingsplanen](utviklingsplan-2027.md) registrerer en fremtidig vurdering av om januar skal inngå i årsreservens ordinære gyldighetsperiode når IRN-data mangler.
 
 <a id="produksjon-2026-12-31"></a>
 

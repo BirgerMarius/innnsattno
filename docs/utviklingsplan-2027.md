@@ -21,7 +21,8 @@ Oppdater en rad ved ny beslutning, commit og produksjonskontroll. Behold ID-en. 
 | F2g | [Undersøk Mihrab Methods og bevar resultatene](undersokelse-mihrab-methods-2026-12-30.md#11-permanent-arkiv-og-januarkandidater) | Middels | 465 av 465 januartider stemte | ferdig/verifisert | Permanent arkiv på docker01 | Arkiv og beregning uten nett verifisert. Korreksjonslisten endret ingen av 5 475 tider. Full referansekontroll for februar–desember og separat sikkerhetskopi følges opp nedenfor | `cc4fe66`, `b893429` |
 | F2h | [Aktiver januarreserve for alle tre fengsler](server-changes.md#produksjon-2026-12-30) | Høy | Komplette januarark ved kildefeil | ferdig/verifisert | Deploy `aaefc61` og prosjekteiers lokale godkjenning | Aktivert og teknisk verifisert i produksjon. [15 av 15 på skjerm og i utskriftsvisning](oppfolging-s1-f2-2026-12-30.md#etter-aktivering) og [5 av 5 i admin og Automatikk](automatic-data-status.md#produksjonskontroll-30-desember-2026) | `962e66f` |
 | F2i | [Aktiver Mihrab-reserve for hele 2027](server-changes.md#produksjon-2026-12-31) | Høy | 36 komplette månedsark ved bortfall av IRN | ferdig/verifisert | Deploy `b565afc` | Aktivert 31.12.2026 kl. 11.07.06 CET og teknisk verifisert i produksjon. Faktisk e-postlevering og automatisk retur til IRN følges opp i drift | `7fa9316` |
-| F2j | [Fri månedsnavigasjon og samlet utskrift](bonnetider-kilder-og-reserve.md#månedsvalg-og-samlet-utskrift) | Høy | Ett ark per måned i én utskriftsdialog | klar for deploy | Ordinær deploy med eksisterende filer og markører | [Kontroller](server-changes.md#etterkontroll-av-månedsvelger-og-samleutskrift) månedsvalg, årsskifte, 12 A4-sider, kilde, retur og Automatikk for alle tre fengsler | `ee93d43` |
+| F2j | [Fri månedsnavigasjon og samlet utskrift](bonnetider-kilder-og-reserve.md#månedsvalg-og-samlet-utskrift) | Høy | Ett ark per måned i én utskriftsdialog | Ferdig og verifisert i produksjon | Deploy `02870a6` | [Produksjonskontroller bestått](server-changes.md#produksjon-f2j-2026-12-31) for alle tre fengsler, inkludert årsutskrift på 12 A4-sider | `ee93d43` |
+| F2k | Vurder januar i årsreservens ordinære gyldighetsperiode | Middels | Mulig komplett årsutskrift etter 1. februar ved manglende IRN-data | planlagt | Faglig vurdering og beslutning om godkjenning | Vurder gyldighet, kildegrunnlag, markører, overvåking og utløp før eventuell endring | — |
 
 ### Åpne avklaringer og driftsoppfølging for F2g–F2i
 
@@ -95,7 +96,7 @@ Se [driftsloggen](server-changes.md#produksjon-2026-12-30) for de tre deployene 
 
 - Alle tre fengslene ble kontrollert med tilgang til januar–desember 2027 allerede 31.12.2026. Testene dekker også Automatikk ved åpning og utløp, manglende eller skadde måneder, nytt valg av tilgjengelige ark, avvik på ett minutt og skuddåret 2028 med simulerte IRN-data. Ingen reserve ble tillatt for 2028. Samleutskriften brukte bare lokale data.
 - Chromium ga 84 kontrollerte PDF-er med 186 A4-sider. Enkeltark, januar–mars, februar–desember og hele 2027 ga henholdsvis 1, 3, 11 og 12 sider. Årsutskriftene med Mihrab alene og med simulert samsvarende IRN for januar hadde riktig kilde på hvert ark. Alle datoer og fem klokkeslett ble kontrollert mot månedsfilene. Nettlesertesten kontrollerte ett utskriftskall og retur til riktig fengsel og måned, også ved årsskifte og simulert avbrudd.
-- Produksjonskontroll av den nye funksjonen og fysisk prøveutskrift gjenstår.
+- [Produksjonskontrollene besto 31. desember 2026](server-changes.md#produksjon-f2j-2026-12-31). Fysisk prøveutskrift følges fortsatt opp separat.
 
 ### Verifikasjon av F2i
 
