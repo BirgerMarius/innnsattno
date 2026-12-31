@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\ExternalDataIncidentMail;
 use App\Services\ExternalDataMonitor;
+use App\Services\MihrabCertification;
 use App\Services\PlannedSiteChangesService;
 use App\Services\PrayerMonth;
 use App\Services\PrayerTimeService;
@@ -11,6 +12,7 @@ use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -46,7 +48,6 @@ class PrayerReserveTest extends TestCase
         $checksum = hash('sha256', implode("\n", $lines));
         config([
             'prayer_reserve.directory' => $this->directory,
-            'prayer_reserve.ilseng.minutes' => $checksum,
             'services.prayer_times.api_token' => 'synthetic',
             'feedback.notification_email' => 'monitor@example.test',
         ]);
@@ -73,13 +74,15 @@ class PrayerReserveTest extends TestCase
     {
         $raw = json_encode($candidate, JSON_THROW_ON_ERROR);
         $hash = hash('sha256', $raw);
-        config(['prayer_reserve.ilseng.file' => $hash]);
+        $months = config('prayer_reserve.months');
+        $months['ilseng-2027-01.json'] = ['file' => $hash, 'minutes' => $this->period->minutesChecksum($this->candidate['days'])];
+        config(['prayer_reserve.months' => $months]);
         file_put_contents($this->base.'.json', $raw);
         file_put_contents($this->base.'.approved', $hash."\n");
         file_put_contents($this->base.'.active', $hash."\n");
     }
 
-    public function test_empty_primary_shows_only_local_month_and_still_alerts_for_irn(): void
+    public function test_empty_primary_shows_only_local_month_and_keeps_irn_failures_without_mail(): void
     {
         Http::fake(['*' => Http::response([])]);
         for ($i = 0; $i < 3; $i++) {
@@ -87,7 +90,7 @@ class PrayerReserveTest extends TestCase
             app(ExternalDataMonitor::class)->evaluate();
             Carbon::setTestNow(now()->addMinutes(5));
         }
-        Mail::assertSent(ExternalDataIncidentMail::class, fn ($mail) => $mail->state === 'critical' && $mail->service === 'bonnetid-no');
+        Mail::assertNothingSent();
         $this->assertDatabaseHas('external_data_checks', [
             'coverage_key' => '199-2027-01-01', 'usable' => false, 'failure_count' => 3, 'last_success_at' => null,
         ]);
@@ -105,7 +108,7 @@ class PrayerReserveTest extends TestCase
                 $response->assertSee('window.print();', false);
             }
         }
-        $this->withSession(['admin_authenticated' => true])->get('/adm?planned_changes_display=all')
+        $this->withSession(['admin_authenticated' => true])->get('/adm?planned_changes=all&planned_changes_display=all')
             ->assertOk()->assertSee('Valgt kilde: Mihrab Methods')->assertSee('Januarreserve utløper for Ilseng fengsel');
         Http::assertSentCount(4);
     }
@@ -138,7 +141,11 @@ class PrayerReserveTest extends TestCase
         $this->get('/ilseng/bonnetider')->assertOk()->assertSee('Sperret')->assertDontSee('17:06')->assertDontSee('17:05');
         $this->get('/ilseng/bonnetider/utskrift')->assertOk()->assertDontSee('window.print');
         $this->withSession(['admin_authenticated' => true])->get('/adm')->assertOk()
-            ->assertSee('Avvik mellom IRN og januarreserven')->assertSee('Manuell vurdering');
+            ->assertSee('Avvik mellom IRN og januarreserven')->assertSee('Manuell vurdering')
+            ->assertSee('31-01-2027 isha · IRN 17:06 · Mihrab 17:05');
+        app(ExternalDataMonitor::class)->evaluate();
+        Mail::assertSent(ExternalDataIncidentMail::class, fn ($mail) => $mail->service === 'mihrab-ilseng'
+            && str_contains($mail->coverages[0]->description, '31-01-2027 isha'));
         Http::assertSentCount(2);
         unlink($this->base.'.active');
         $this->assertFalse($this->service->month($this->period, true)['printable']);
@@ -200,5 +207,218 @@ class PrayerReserveTest extends TestCase
         Carbon::setTestNow(Carbon::parse($start, 'Europe/Oslo'));
         unlink($this->base.'.approved');
         $this->assertSame([], $events());
+    }
+
+    private function yearFiles(): void
+    {
+        $months = [];
+        foreach (config('prayer_reserve.places') as $slug => $place) {
+            foreach (range(1, 12) as $number) {
+                $period = new PrayerMonth($place['id'], 2027, $number);
+                $days = [];
+                foreach (range(1, $period->start->daysInMonth) as $day) {
+                    $days[] = [
+                        'date' => sprintf('%02d-%02d-2027', $day, $number), 'location_id' => $place['id'],
+                        'kommune' => $place['name'], 'district_code' => $place['code'],
+                    ] + $this->candidate['days'][0];
+                }
+                $minutes = $period->minutesChecksum($days);
+                $payload = [
+                    'prison' => $slug, 'municipality' => $place['name'], 'district_code' => $place['code'],
+                    'location_id' => $place['id'], 'month' => $number, 'minutes_sha256' => $minutes, 'days' => $days,
+                ] + ($number === 1 ? ['reference' => 'https://bonnetid.no/loc/'.$place['code']] : [
+                    'reference' => 'Mihrab Methods 2026-12-31', 'compared' => 0, 'exact' => 0,
+                    'coordinates' => $place['coordinates'],
+                    'corrections_sha256' => config('prayer_reserve.norway.corrections.sha256'),
+                ]) + $this->candidate;
+                $base = $slug.'-'.$period->start->format('Y-m');
+                $raw = json_encode($payload, JSON_THROW_ON_ERROR);
+                $file = hash('sha256', $raw);
+                $months[$base.'.json'] = compact('file', 'minutes');
+                file_put_contents($this->directory.'/'.$base.'.json', $raw);
+                if ($number === 1) {
+                    foreach (['approved', 'active'] as $marker) {
+                        file_put_contents($this->directory.'/'.$base.'.'.$marker, $file."\n");
+                    }
+                }
+            }
+        }
+        config(['prayer_reserve.months' => $months, 'prayer_reserve.manifest' => hash('sha256', json_encode($months))]);
+    }
+
+    private function certificate(): array
+    {
+        return ['norway' => ['checkedAt' => '2026-12-30'] + config('prayer_reserve.norway')];
+    }
+
+    private function activateYear(): void
+    {
+        $this->yearFiles();
+        foreach (['approved', 'active'] as $marker) {
+            file_put_contents($this->directory.'/mihrab-2027.'.$marker, config('prayer_reserve.manifest')."\n");
+        }
+    }
+
+    public function test_approval_requires_live_certification_and_all_files_and_activation_is_separate(): void
+    {
+        $this->yearFiles();
+        $bad = $this->certificate();
+        $bad['norway']['revision']++;
+        $ok = $this->certificate();
+        Http::fakeSequence()->push($bad)->push($ok)->push($ok)->push($ok)->push($ok)->push($ok);
+        $february = new PrayerMonth(199, 2027, 2);
+        $this->artisan('prayer:reserve approve')->assertFailed();
+        $this->assertFileDoesNotExist($this->directory.'/mihrab-2027.approved');
+        $this->artisan('prayer:reserve activate')->assertFailed();
+        $this->artisan('prayer:reserve approve')->assertSuccessful();
+        $this->assertFalse($this->service->cachedMonth($february)['printable']);
+        $path = $this->directory.'/kongsvinger-2027-12.json';
+        $original = file_get_contents($path);
+        file_put_contents($path, 'broken');
+        $this->artisan('prayer:reserve activate')->assertFailed();
+        file_put_contents($path, $original);
+        $this->artisan('prayer:reserve activate')->assertSuccessful();
+        $this->artisan('prayer:reserve activate')->assertFailed();
+        $this->assertTrue($this->service->cachedMonth($february)['printable']);
+        $this->withSession(['admin_authenticated' => true])->get('/adm?planned_changes=all&planned_changes_display=all')
+            ->assertOk()->assertSee('365 av 365 dager')->assertSee('metoderevisjon 1')
+            ->assertSee('Årsreserve for bønnetider utløper for Ilseng fengsel')
+            ->assertSee('01.01.2028 00:00')->assertSee(config('prayer_reserve.norway.corrections.sha256'));
+        Http::assertSentCount(6);
+        unlink($this->directory.'/mihrab-2027.active');
+        $this->assertFalse($this->service->cachedMonth($february)['printable']);
+        $this->assertTrue($this->service->cachedMonth($this->period)['printable']);
+    }
+
+    public function test_annual_window_month_boundaries_and_no_advance_print_into_2028(): void
+    {
+        $this->activateYear();
+        Http::fake(['*' => Http::response([])]);
+        $events = fn () => collect(app(PlannedSiteChangesService::class)->upcoming(now()))
+            ->filter(fn ($e) => str_starts_with($e['title'], 'Årsreserve'))
+            ->map(fn ($e) => $e['date']->format('Y-m-d H:i'))->values()->all();
+        Carbon::setTestNow(Carbon::parse('2026-12-31 23:59', 'Europe/Oslo'));
+        $this->assertCount(6, $events());
+        $this->assertFalse($this->service->cachedMonth(new PrayerMonth(199, 2027, 2))['printable']);
+        foreach (range(1, 12) as $month) {
+            $start = Carbon::createMidnightDate(2027, $month, 1, 'Europe/Oslo');
+            Carbon::setTestNow($start->copy()->subMinute());
+            $this->get('/ilseng/bonnetider/utskrift?year=2027&month='.$month)
+                ->assertOk()->assertSee($start->endOfMonth()->format('d-m-Y'))->assertSee('window.print();', false);
+        }
+        Carbon::setTestNow(Carbon::parse('2027-12-31 23:59', 'Europe/Oslo'));
+        $this->assertSame(array_fill(0, 3, '2028-01-01 00:00'), $events());
+        $this->get('/ilseng/bonnetider/utskrift?year=2028&month=1')->assertDontSee('window.print')->assertDontSee('Mihrab');
+        $this->get('/ilseng/bonnetider/utskrift')->assertSee('Mihrab');
+        Carbon::setTestNow(now()->addMinute());
+        $this->assertSame([], $events());
+        $this->get('/ilseng/bonnetider/utskrift?year=2027&month=12')->assertDontSee('window.print')->assertDontSee('Mihrab');
+    }
+
+    public function test_due_open_reminders_recheck_each_date_and_prison_before_sending(): void
+    {
+        $this->activateYear();
+        Carbon::setTestNow(Carbon::parse('2027-01-31 10:00', 'Europe/Oslo'));
+        Http::fake(['*' => Http::response([])]);
+        foreach (range(0, 4) as $n) {
+            foreach ([146, 199, 153] as $id) {
+                foreach ([1, 2] as $month) {
+                    $this->service->refreshMonth($id, 2027, $month);
+                }
+            }
+            Carbon::setTestNow(now()->addMinutes(15));
+        }
+        $keys = ['199-2027-01-31', '199-2027-02-01', '153-2027-02-02'];
+        DB::table('external_data_incidents')->insert([
+            'service' => 'bonnetid-no', 'affected_keys' => json_encode($keys), 'last_notified_at' => now()->subDays(2),
+        ]);
+        $this->artisan('external-data:evaluate')->assertSuccessful();
+        $this->artisan('external-data:send-failure-digest')->assertSuccessful();
+        Mail::assertNothingSent();
+        $this->assertDatabaseHas('external_data_checks', [
+            'coverage_key' => $keys[1], 'last_success_at' => null, 'failure_count' => 5,
+            'description' => 'Bønnetider 199 – 2027-02-01 · Påminnelse undertrykt, komplett Mihrab-reserve.',
+        ]);
+        $this->withSession(['admin_authenticated' => true])->get('/adm')->assertSee('IRN-påminnelser undertrykt for 8');
+        file_put_contents($this->directory.'/kongsvinger-2027-02.json', 'bad');
+        app(ExternalDataMonitor::class)->evaluate();
+        Mail::assertSent(ExternalDataIncidentMail::class, function ($mail) {
+            $this->assertSame('innsatt.no: Påminnelse – bonnetid-no', $mail->build()->subject);
+            return $mail->state === 'reminder' && count($mail->coverages) === 7
+                && collect($mail->coverages)->every(fn ($row) => str_starts_with($row->coverage_key, '153-2027-02-'));
+        });
+        Http::assertSentCount(30);
+    }
+
+    public function test_scheduled_checks_warn_for_changed_norway_and_corruption_and_keep_working_files_on_timeout(): void
+    {
+        $this->activateYear();
+        $cert = $this->certificate();
+        $bad = $cert;
+        $bad['norway']['checks'][0]['off'] = 1;
+        $bad['norway']['corrections']['sha256'] = str_repeat('0', 64);
+        Http::fakeSequence()->push($cert)->push('', 503)->push($bad);
+        $this->artisan('prayer:reserve monitor')->assertSuccessful();
+        $this->artisan('prayer:reserve monitor')->assertSuccessful();
+        Http::assertSentCount(1);
+        $success = now()->timestamp;
+        Carbon::setTestNow(now()->addWeek());
+        $this->artisan('prayer:reserve monitor')->assertSuccessful();
+        $this->assertSame($success, app(MihrabCertification::class)->status()['success']);
+        $this->assertTrue($this->service->cachedMonth($this->period)['printable']);
+        Carbon::setTestNow(now()->addDay());
+        unlink($this->directory.'/ringerike-2027-11.json');
+        $this->artisan('prayer:reserve monitor')->assertSuccessful();
+        app(ExternalDataMonitor::class)->evaluate();
+        Mail::assertSent(ExternalDataIncidentMail::class, fn ($mail) => $mail->service === 'mihrab-ringerike');
+        Mail::assertSent(ExternalDataIncidentMail::class, fn ($mail) => $mail->service === 'mihrab-methods'
+            && str_contains($mail->coverages[0]->description, 'checks.0.off')
+            && str_contains($mail->coverages[0]->description, 'corrections.sha256'));
+        Http::assertSentCount(3);
+    }
+
+    public function test_expiry_warnings_do_not_repeat_daily(): void
+    {
+        Http::fake(['*' => Http::response($this->certificate())]);
+        $expiry = Carbon::parse('2028-01-01 00:00', 'Europe/Oslo');
+        foreach ([61 => 0, 60 => 1, 59 => 1, 30 => 2, 7 => 3, 1 => 3, 0 => 4] as $days => $count) {
+            Carbon::setTestNow($expiry->copy()->subDays($days));
+            $this->artisan('prayer:reserve monitor')->assertSuccessful();
+            app(ExternalDataMonitor::class)->evaluate();
+            Mail::assertSent(ExternalDataIncidentMail::class, $count);
+        }
+    }
+
+    public function test_operational_errors_and_bad_markers_are_reported_even_with_no_missing_dates(): void
+    {
+        $this->activateYear();
+        Http::fakeSequence()->push([], 403)->push($this->certificate());
+        $this->service->refreshMonth(199, 2027, 1);
+        file_put_contents($this->directory.'/mihrab-2027.active', 'wrong');
+        $this->assertFalse($this->service->cachedMonth(new PrayerMonth(199, 2027, 2))['printable']);
+        $this->assertTrue($this->service->cachedMonth($this->period)['printable']);
+        $this->artisan('prayer:reserve monitor')->assertSuccessful();
+        app(ExternalDataMonitor::class)->evaluate();
+        Mail::assertSent(ExternalDataIncidentMail::class, function ($mail) {
+            return $mail->service === 'mihrab-ilseng'
+                && collect($mail->coverages)->contains(fn ($row) => str_contains($row->description, 'avvist'))
+                && collect($mail->coverages)->contains(fn ($row) => str_contains($row->description, 'godkjenning'));
+        });
+        Mail::assertNotSent(ExternalDataIncidentMail::class, fn ($mail) => $mail->service === 'bonnetid-no');
+    }
+
+    public function test_norway_schema_and_period_changes_block_approval(): void
+    {
+        $sequence = Http::fakeSequence()->push('invalid')->push(['sweden' => []]);
+        foreach (['places', 'checks.0.times', 'checks.0.from', 'checks.0.to', 'corrections.from', 'corrections.to'] as $path) {
+            $changed = $this->certificate();
+            data_set($changed, 'norway.'.$path, 1);
+            $sequence->push($changed);
+        }
+        $service = app(MihrabCertification::class);
+        foreach (range(1, 8) as $attempt) {
+            $this->assertNotNull($service->check(true)['error']);
+            $this->assertNull($service->status()['success']);
+        }
     }
 }

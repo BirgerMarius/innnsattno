@@ -74,6 +74,7 @@ class PrayerTimeService
                     $saved['days'] = $period->supplement($saved['days'], $source);
                 }
                 $saved['error'] = $this->summary($failure);
+                $saved['failureKind'] = $this->failureKind($failure);
             }
             $saved['attempt'] = now()->timestamp;
             Cache::forever($key, $saved);
@@ -84,7 +85,7 @@ class PrayerTimeService
             if ($failure) {
                 $this->failureNotifier->report('bonnetid-no', $saved['error'], [
                     'operation' => $operation,
-                    'failure_kind' => $this->failureKind($failure),
+                    'failure_kind' => $saved['failureKind'],
                     'status' => $failure instanceof RequestException ? $failure->response?->status() : null,
                     'location_id' => $period->id, 'year' => $period->start->year, 'month' => $period->start->month,
                 ] + ($failure instanceof PrayerTimePayloadException ? $failure->diagnostics() : []));
@@ -93,11 +94,17 @@ class PrayerTimeService
             }
 
             $status = $this->status($period, $saved);
+            if ($status['conflict']) {
+                app(ExternalDataMonitor::class)->reserveCheck('mihrab-'.$period->prison,
+                    $period->prison.'-'.$period->start->format('Y-m'),
+                    $this->reserve->issue($status));
+            }
             if ($status['comparison'] && ! $failure && (! $previous['approved']
                 || $period->minutesChecksum($previous['days']) !== $period->minutesChecksum($source))) {
-                Log::info('Januarkontroll av bønnetider.', [
+                Log::info('Kontroll av bønnetider mot Mihrab.', [
                     'prison' => $period->prison, 'location_id' => $period->id,
                     'period' => $status['period'], 'result' => $status['comparison'],
+                    'differences' => $status['differences'],
                 ]);
             }
 
@@ -108,9 +115,36 @@ class PrayerTimeService
     }
 
     /** Local data only. Never run a source check while rendering the dashboard. */
-    public function cachedMonth(PrayerMonth $period): array
+    public function cachedMonth(PrayerMonth $period, bool $preview = false): array
     {
-        return $this->status($period, $this->read($period));
+        return $this->status($period, $this->read($period), $preview);
+    }
+
+    /** Recheck files immediately before evaluation, including incidents opened before activation.
+     * Keep the stored usable flag specific to IRN so the scheduler continues retrying.
+     */
+    public function applyReserveCoverage(iterable $rows, bool $record = false): void
+    {
+        $months = [];
+        foreach ($rows as $row) {
+            if (! $row->failure_count || $row->usable
+                || ! preg_match('/^(\d+)-(\d{4})-(\d{2})-(\d{2})$/D', $row->coverage_key, $parts)
+                || (int) $parts[2] !== PrayerReserve::YEAR || ! checkdate($parts[3], $parts[4], $parts[2])
+                || ($row->active_until && now()->gt($row->active_until))) {
+                continue;
+            }
+            $key = substr($row->coverage_key, 0, -3);
+            $months[$key] ??= $this->cachedMonth(new PrayerMonth($parts[1], $parts[2], $parts[3]));
+            $row->suppressed = $months[$key]['source'] === 'Mihrab Methods';
+            $row->usable = $row->suppressed;
+            $description = 'Bønnetider '.$parts[1].' – '.substr($row->coverage_key, -10)
+                .($row->suppressed ? ' · Påminnelse undertrykt, komplett Mihrab-reserve.' : '');
+            if ($record && $description !== $row->description) {
+                DB::table('external_data_checks')->where('id', $row->id)
+                    ->where('last_check_at', $row->last_check_at)->update(['description' => $description]);
+                $row->description = $description;
+            }
+        }
     }
 
     private function key(PrayerMonth $period): string
@@ -169,7 +203,7 @@ class PrayerTimeService
             || $saved['success'] > now()->timestamp - self::FRESH_TTL_SECONDS);
     }
 
-    private function status(PrayerMonth $period, array $saved): array
+    private function status(PrayerMonth $period, array $saved, bool $preview = false): array
     {
         $covered = count($period->completeDates($saved['days']));
         $state = match (true) {
@@ -184,8 +218,8 @@ class PrayerTimeService
             'period' => $period->start->format('m.Y'), 'state' => $state,
             'covered' => $covered, 'total' => $period->start->daysInMonth,
             'updated' => $saved['success'] ? now('Europe/Oslo')->setTimestamp($saved['success'])->format('d.m.Y H:i') : null,
-            'error' => $saved['error'],
-        ]);
+            'error' => $saved['error'], 'failureKind' => $saved['failureKind'] ?? null,
+        ], $preview);
     }
 
     private function recordCoverage(PrayerMonth $period, array $source, array $saved): void

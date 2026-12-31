@@ -50,6 +50,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('fangenytt:check')->dailyAt('05:30')->timezone('Europe/Oslo')->withoutOverlapping();
         // RSS feeds are not time-critical enough to justify polling every 15/30 minutes.
         $schedule->command('external-data:check-others')->everyFiveMinutes()->withoutOverlapping();
+        $schedule->command('prayer:reserve monitor')->everyFifteenMinutes()->withoutOverlapping();
         $schedule->command('news:prune')->hourly()->withoutOverlapping();
         $schedule->command('external-data:refresh tv')->everyFiveMinutes()->withoutOverlapping();
         $schedule->command('external-data:refresh football')->everyFiveMinutes()->withoutOverlapping();

@@ -9,6 +9,9 @@
                 <td>{{ $item['last_success_at'] ? $item['last_success_at']->format('d.m.Y H:i') : 'Ikke registrert' }}</td>
                 <td><small>{{ $item['cadence'] }}</small></td>
                 <td><strong>{{ $item['status'] }}</strong><br><small>{{ $item['detail'] }}</small>
+                    @if (isset($item['reserveYear']))
+                        @include('admin.partials.prayer-reserve', ['year' => $item['reserveYear']])
+                    @endif
                     @foreach ($item['months'] ?? [] as $month)
                         <div class="mt-2">
                             <strong>{{ $month['period'] }} · {{ $month['state'] }}</strong>

@@ -47,6 +47,13 @@ class ExternalDataMonitor
         }
     }
 
+    /** Deterministic integrity and verification failures require action on the first check. */
+    public function reserveCheck(string $service, string $key, ?string $issue): void
+    {
+        $description = mb_substr($key.' · '.($issue ?? 'Kontrollert'), 0, 250);
+        $this->checked($service, $key, 'prayer-reserve', $description, true, ! $issue, ! $issue, $issue);
+    }
+
     /** Called by the scheduler, under withoutOverlapping; mail failures remain retryable. */
     public function evaluate(): void
     {
@@ -72,12 +79,17 @@ class ExternalDataMonitor
             $incident = DB::table('external_data_incidents')->where('service', $service)->first();
             $keys = $incident ? json_decode($incident->affected_keys, true) : [];
             $keys = is_array($keys) ? $keys : [];
+            $hasSuppressedKeys = false;
             if ($service === 'bonnetid-no') {
                 // A retired location must neither page nor block recovery for active locations.
                 $locations = PrayerMonth::activeLocations();
                 $active = static fn ($key) => is_string($key) && isset($locations[explode('-', $key, 2)[0]]);
                 $rows = $rows->filter(fn ($row) => $active($row->coverage_key));
+                app(PrayerTimeService::class)->applyReserveCoverage($rows, true);
+                // Covered dates should neither generate a false IRN recovery nor delay a different prison.
                 $keys = array_values(array_filter($keys, $active));
+                $hasSuppressedKeys = collect($keys)->contains(fn ($key) => $rows[$key]->suppressed ?? false);
+                $keys = array_values(array_filter($keys, fn ($key) => ! ($rows[$key]->suppressed ?? false)));
                 if ($keys === []) {
                     // Preserve history, but do not inherit a retired incident's reminder cooldown.
                     $incident = null;
@@ -88,7 +100,7 @@ class ExternalDataMonitor
                 // A recovery is about the availability that triggered the email.
                 // The primary source may still be failing while a validated reserve
                 // or local cache has restored every affected coverage.
-                $recovered = collect($keys)->isNotEmpty()
+                $recovered = ! $hasSuppressedKeys && collect($keys)->isNotEmpty()
                     && collect($keys)->every(fn ($key) => isset($rows[$key]) && (bool) $rows[$key]->usable);
                 if ($recovered && $this->send($service, 'recovered', $rows->only($keys)->values()->all())) {
                     DB::table('external_data_incidents')->where('id', $incident->id)->delete();
@@ -100,6 +112,12 @@ class ExternalDataMonitor
             }
             $allKeys = array_values(array_unique(array_merge($keys, $critical->keys()->all())));
             $due = ! $incident || ! $incident->last_notified_at || Carbon::parse($incident->last_notified_at)->lte(now()->subMinutes((int) config('external_data.reminder_minutes', 1440)));
+            if ($service === 'mihrab-utlop' && $incident && $incident->last_notified_at) {
+                $expiry = app(PrayerReserve::class)->expires();
+                $last = Carbon::parse($incident->last_notified_at);
+                $due = collect([30, 7, 0])->contains(fn ($days) =>
+                    $last->lt($expiry->subDays($days)) && now()->gte($expiry->subDays($days)));
+            }
             if ($due && $this->send($service, $incident ? 'reminder' : 'critical', $critical->values()->all())) {
                 DB::table('external_data_incidents')->updateOrInsert(['service' => $service], [
                     'affected_keys' => json_encode($allKeys), 'last_notified_at' => now(), 'updated_at' => now(), 'created_at' => $incident->created_at ?? now(),
@@ -124,6 +142,9 @@ class ExternalDataMonitor
         // page for a source failure while the data remains available.
         if ((bool) $row->usable) {
             return false;
+        }
+        if ($row->datatype === 'prayer-reserve') {
+            return true;
         }
         // The selection-wide VG row is operational diagnostics only. TV
         // availability is evaluated by the date|channel rows so one working

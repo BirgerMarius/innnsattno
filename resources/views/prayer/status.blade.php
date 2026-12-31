@@ -1,7 +1,8 @@
 <p role="status">
     <strong>{{ $status['state'] }}</strong> · {{ $status['covered'] }} av {{ $status['total'] }} dager med alle fem tider.
     @if ($status['checked'])
-        Kilde: Mihrab Methods 1.40.1. Kontrollert mot IRNs offentlige kalender {{ $status['checked'] }}.
+        Beregnet med Mihrab Methods {{ config('prayer_reserve.version') }} – lokal reserve basert på IRNs beregningsmetode.
+        Kontrollert {{ $status['checked'] }}.
     @elseif ($status['source'])
         Kilde: IRN (Bønnetid.no). Siste komplette oppdatering {{ $status['updated'] ?? 'ukjent' }}.
     @elseif ($status['comparison'])

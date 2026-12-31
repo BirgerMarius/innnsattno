@@ -1,22 +1,29 @@
 <?php
 
-// SHA-256 for de tre kontrollerte januarfilene og minuttene fra kontroll C.
-// Godkjenning og aktivering ligger utenfor konfigurasjonen og Git.
+// Bare kontrollsummer i Git. Ingen klokkeslett eller godkjenningsmarkører.
+$manifest = file_get_contents(__DIR__.'/prayer-reserve-2027.json');
+
 return [
     'directory' => storage_path('app/prayer-reserve'),
-    'ringerike' => [
-        'id' => 146, 'code' => 'NO3305', 'name' => 'Ringerike',
-        'file' => '71fc1fce7aaa50d2664686ef50d091276356fd4043aa9fc7bf7c0b4511a4e0a7',
-        'minutes' => '6c31359ed830281d1eda37f782bfa37ae5a82910b9c3f1de3c6c114ad4446bda',
+    'manifest' => hash('sha256', $manifest),
+    'months' => json_decode($manifest, true, 4, JSON_THROW_ON_ERROR),
+    'version' => '1.40.1',
+    'places' => [
+        'ringerike' => ['id' => 146, 'code' => 'NO3305', 'name' => 'Ringerike', 'coordinates' => [60.327406, 10.021763]],
+        'ilseng' => ['id' => 199, 'code' => 'NO3413', 'name' => 'Stange', 'coordinates' => [60.625323, 11.382748]],
+        'kongsvinger' => ['id' => 153, 'code' => 'NO3401', 'name' => 'Kongsvinger', 'coordinates' => [60.18991, 12.216036]],
     ],
-    'ilseng' => [
-        'id' => 199, 'code' => 'NO3413', 'name' => 'Stange',
-        'file' => '14b723c0388b1bb26fbc136a9d1c1f789a7d98fbb18cf6736978362806a999fb',
-        'minutes' => '9641ba255524563fbb0a70d1421de8adf438cc8518b08eb291a5f26e23c6a4ed',
-    ],
-    'kongsvinger' => [
-        'id' => 153, 'code' => 'NO3401', 'name' => 'Kongsvinger',
-        'file' => '83baaa4e2f25c432b08799f8ef56d1d8f0e580db3e5272dddc17f92668b0455e',
-        'minutes' => 'c5380812bd93594bc9e040cc29313993eb765a859551314ea5745a5ca3ce05cb',
+    // Norway i certification.json for v1.40.1 og main 30.12.2026. checkedAt varierer.
+    'norway' => [
+        'certified' => true, 'revision' => 1, 'places' => 358,
+        'checks' => [[
+            'tables' => 'Norway — Islamsk Råd Norge’s times',
+            'places' => 358, 'times' => 1568040, 'off' => 0, 'offWithoutCorrections' => 67,
+            'from' => '2026-01-01', 'to' => '2027-12-31',
+        ]],
+        'corrections' => [
+            'from' => '2026-01-01', 'to' => '2027-12-31', 'entries' => 67,
+            'sha256' => 'ed10d616e19e0841bed4b03135350d3b6c14fd1e690643eb24e1da39ecf716ae',
+        ],
     ],
 ];

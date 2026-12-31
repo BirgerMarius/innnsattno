@@ -92,7 +92,8 @@ final class PrayerMonth
             throw new PrayerTimePayloadException('Feil steds-ID i bønnetidene.');
         }
         if (isset($this->location['district_code'], $row['district_code'])
-            && $row['district_code'] !== $this->location['district_code']) {
+            && $row['district_code'] !== $this->location['district_code']
+            && $row['district_code'] !== ($this->location['legacy_district_code'] ?? null)) {
             throw new PrayerTimePayloadException('Feil kommunekode i bønnetidene.');
         }
         foreach (['location', 'kommune'] as $field) {
@@ -130,16 +131,37 @@ final class PrayerMonth
         return count($this->completeDates($days)) === $this->start->daysInMonth;
     }
 
+    private function minutes(array $day): array
+    {
+        $values = [];
+        foreach (self::FIELDS as $field) {
+            [$hour, $minute] = explode(':', $day[$field]);
+            $values[$field] = sprintf('%02d:%s', (int) $hour, $minute);
+        }
+
+        return $values;
+    }
+
+    /** Both inputs are complete, normalised months in calendar order. */
+    public function differences(array $irn, array $local): array
+    {
+        $differences = [];
+        foreach ($irn as $index => $day) {
+            $expected = $this->minutes($local[$index]);
+            foreach (array_diff_assoc($this->minutes($day), $expected) as $field => $value) {
+                $differences[] = "{$day['date']} $field · IRN $value · Mihrab {$expected[$field]}";
+            }
+        }
+
+        return $differences;
+    }
+
     /** Kontroll C, etter normalise() og complete(). Sekunder er ikke med på arket. */
     public function minutesChecksum(array $days): string
     {
         $lines = [];
         foreach ($days as $day) {
-            $parts = [substr($day['date'], 0, 2)];
-            foreach (self::FIELDS as $field) {
-                [$hour, $minute] = explode(':', $day[$field]);
-                $parts[] = sprintf('%02d:%s', (int) $hour, $minute);
-            }
+            $parts = array_merge([substr($day['date'], 0, 2)], $this->minutes($day));
             $lines[] = implode('|', $parts);
         }
 

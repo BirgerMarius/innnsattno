@@ -10,7 +10,11 @@ use Illuminate\Support\Facades\Schema;
 /** Source checks and cached prayer coverage. Never fetch external data here. */
 class AdminExternalDataStatusService
 {
-    public function __construct(private PrayerTimeService $prayerTimes)
+    public function __construct(
+        private PrayerTimeService $prayerTimes,
+        private PrayerReserve $reserve,
+        private MihrabCertification $certification,
+    )
     {
     }
 
@@ -33,8 +37,11 @@ class AdminExternalDataStatusService
                 ($prayerLocations[$location] ?? null) === $slug
                 && str_starts_with($check->coverage_key, $location.'-')
                 && (! $check->active_until || Carbon::parse($check->active_until)->gte(now())));
+            $this->prayerTimes->applyReserveCoverage($active);
             $row = $this->row('Bønnetider', $name, $enabled, $active);
             if ($enabled) {
+                $row['suppressed'] = $active->filter(fn ($check) => $check->suppressed ?? false)->count();
+                $row['reserveYear'] = $this->year($slug);
                 $current = now('Europe/Oslo')->startOfMonth();
                 foreach ([$current, $current->copy()->addMonth()] as $date) {
                     $period = PrayerMonth::forPrison($slug, $date->year, $date->month);
@@ -50,6 +57,24 @@ class AdminExternalDataStatusService
         $rows[] = $this->row('Kriminalomsorgsnyheter', null, true, $checks->filter(fn ($check) => str_starts_with($check->service, 'correctional-news-')));
 
         return $rows;
+    }
+
+    private function year(string $slug): array
+    {
+        $months = [];
+        $days = 0;
+        foreach (range(1, 12) as $number) {
+            $period = PrayerMonth::forPrison($slug, PrayerReserve::YEAR, $number);
+            $status = $this->prayerTimes->cachedMonth($period);
+            $days += $status['valid'] ? $status['total'] : 0;
+            unset($status['days']);
+            $months[] = $status;
+        }
+
+        return [
+            'months' => $months, 'days' => $days, 'cert' => $this->certification->status(),
+            'expires' => $this->reserve->expires(), 'january' => $this->reserve->expires(true),
+        ];
     }
 
     private function row(string $service, ?string $prison, bool $enabled, $checks): array

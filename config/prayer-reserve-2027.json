@@ -1,0 +1,146 @@
+{
+  "ringerike-2027-01.json": {
+    "file": "71fc1fce7aaa50d2664686ef50d091276356fd4043aa9fc7bf7c0b4511a4e0a7",
+    "minutes": "6c31359ed830281d1eda37f782bfa37ae5a82910b9c3f1de3c6c114ad4446bda"
+  },
+  "ringerike-2027-02.json": {
+    "file": "ee11ffda86d218f6afc96229ba4cbbe4130473b4a2789e82b8ac105037dece08",
+    "minutes": "747ae248a2bcc88ba3f6e5814dc3c9dbdcc9adc30af6969b2a91095f9262876d"
+  },
+  "ringerike-2027-03.json": {
+    "file": "e0d034c21c8fe8a645eccf55b5e54a7e128725106eaeff0f31f1d9acdb34764f",
+    "minutes": "327b43cbb1b01d5b6c4385570d363188b741f96682b6f6605d507d36980fd56f"
+  },
+  "ringerike-2027-04.json": {
+    "file": "46306e91d10031e9bdc331ae3a57e0bc786139f9049751293abb30a479109f08",
+    "minutes": "85fe95e8ad823ec430ab3439498770f13e01b29e882c0321ea7df2526cb7a30e"
+  },
+  "ringerike-2027-05.json": {
+    "file": "758737115fbdbeb6f86c4e00f36e84ea377f92b43b7806e4a5d478d8f0128085",
+    "minutes": "787113a1fe7abfd970142a5daafe74f75ab223016a81c72bf658a8155066ba3c"
+  },
+  "ringerike-2027-06.json": {
+    "file": "98e449a931d7fa1105ae41e867f45f725213000fc430e1d8f6356392c22a7cfc",
+    "minutes": "9be8289bbe0931ae3b439123d05a713d92551543ea229d99c6b4838d4dcb4e8a"
+  },
+  "ringerike-2027-07.json": {
+    "file": "f9c0789a0469fa9c4dd7ea1041517ac663bce790de0d9fede52aa7703c817c51",
+    "minutes": "a3884ba75ad749ac29de7a8ffb3a2d94d9bd9b74b8b3679eac6df6f423f41166"
+  },
+  "ringerike-2027-08.json": {
+    "file": "d30d1fe7ddc7d2caab48790e4bd29a0ba2ae455e5e25c0a9e68adc9bfb85267f",
+    "minutes": "eabc2da23f44bd161052ba9f912fe7dcd92a05f88401ffdb58d713753407be42"
+  },
+  "ringerike-2027-09.json": {
+    "file": "0c131b4e8040f4bd0228500ff27f8aa9322b10b33d11758784477c7e3c598ed4",
+    "minutes": "02f5062301617e7c57c9da4c12e3d0eaf51818cdb25fc63922ae955d4a573ad1"
+  },
+  "ringerike-2027-10.json": {
+    "file": "537e5aebe0ff028d3d0ce2fa428580cba445d77c23a2550a06addab1e546ed62",
+    "minutes": "9126674f41f0cf5660884dae3b03d7dd56d99eb85d08d609b12de7f8a2551439"
+  },
+  "ringerike-2027-11.json": {
+    "file": "93760bd611fc9ef78afde899ffb9aabeab1d1620a371a535f31dcc081d2ea634",
+    "minutes": "0c43e054711b944886d4a9f5762d0d96ac95026161e8a44db55a58218bc1dd11"
+  },
+  "ringerike-2027-12.json": {
+    "file": "5ccb83074af0b733646cd66d361d489203fcef11e6bf763cc09f116b25f739e0",
+    "minutes": "af3ae39e9bdb3ea1712bc49762af3b665fa3b3594eaa056aaf80e51efb6119d3"
+  },
+  "ilseng-2027-01.json": {
+    "file": "14b723c0388b1bb26fbc136a9d1c1f789a7d98fbb18cf6736978362806a999fb",
+    "minutes": "9641ba255524563fbb0a70d1421de8adf438cc8518b08eb291a5f26e23c6a4ed"
+  },
+  "ilseng-2027-02.json": {
+    "file": "c4898c2e0bba41499d77b3d7536b2fe4761c20f89d734aa502cd723be6579ed5",
+    "minutes": "b64f326ba416c2ae4b23bcc9cd32c2c27bf2bdb01219c15eb8467432c6eeeaeb"
+  },
+  "ilseng-2027-03.json": {
+    "file": "b41615aa055b75bed74583a37813e2eef385e843e55c8a31baaa063a3d39a14e",
+    "minutes": "a2cb3826ba64dff6d5782eb52e64d429d17e5cb4aafcd80dd51ffcb119a07cb2"
+  },
+  "ilseng-2027-04.json": {
+    "file": "bf25af80b0ac8084e10fc6f97afaf67c367b4e2206f17185dab0dae84792970c",
+    "minutes": "a6015d9b6653a12d5d66afea62a0e54193caf31c2ce8220d0f7b9d226096afb0"
+  },
+  "ilseng-2027-05.json": {
+    "file": "9a83333a6f4d61d89390a54846fd919c6233436f084875075f77dd1b68ae1f43",
+    "minutes": "f138400aa1f959c024d070586612e62fa8e676bc66560862cbd7c023e7a9d571"
+  },
+  "ilseng-2027-06.json": {
+    "file": "3505ab269e6d62bc68833f6a76b51b61c77049b2428243df643b99d460f1d311",
+    "minutes": "dad0c5bc9ce7d0451831381d67495c9e60b9b0160e81865043a52fbd9fef4941"
+  },
+  "ilseng-2027-07.json": {
+    "file": "69743e23493887be4c96009b51d80f3dfeef97d32b3af9ce47f5697c707ffa53",
+    "minutes": "444e56103d00517181647f2a319162512b3057c2d7d9020c78f82fffc4b54519"
+  },
+  "ilseng-2027-08.json": {
+    "file": "d2462ece3f7daa9030f3e406b4dbc53492f51ecba4032edea5742c91f3964a12",
+    "minutes": "d47686a5e0f0d9188ab515e0f86f281acd90780226f9350cbd3952135abe55ea"
+  },
+  "ilseng-2027-09.json": {
+    "file": "bbbebc087bc1e5571c6d6f58fc67457a9d5067a4274f0fb0e5a3db3d7010d709",
+    "minutes": "b19608966c11bee2555224808dfc3af9650e6123b463200a8e82cd680b9fbbdd"
+  },
+  "ilseng-2027-10.json": {
+    "file": "76b8a329cc4ae043d5389f2cec273125c4a8e6ddcd3727fb66f38f134e0a3ae1",
+    "minutes": "d2ec89e36c9f00f407b91c4e7bea14f9969af4fd27b4f52e4e791aa7a641962c"
+  },
+  "ilseng-2027-11.json": {
+    "file": "7cd847433d223e2c0619e0caa36813e1ec90abd915906e8082b4bb3d5e272c2c",
+    "minutes": "ac200e602e736331dc96a687a47eaf287a5c51481172616f8fa3fc7a3d3bdd15"
+  },
+  "ilseng-2027-12.json": {
+    "file": "84b9a6606c1b4979a865c169534485377ad294c61986a1a52c874a07b924c219",
+    "minutes": "d0c62266be49048ceedb9189317d20add08726ad5cb7fbb3852cca716a2c77e0"
+  },
+  "kongsvinger-2027-01.json": {
+    "file": "83baaa4e2f25c432b08799f8ef56d1d8f0e580db3e5272dddc17f92668b0455e",
+    "minutes": "c5380812bd93594bc9e040cc29313993eb765a859551314ea5745a5ca3ce05cb"
+  },
+  "kongsvinger-2027-02.json": {
+    "file": "d0d4744ad50eefef5911334455616d84f07da03fd43c95bfc9c4a813a0a8d18c",
+    "minutes": "8b1537135013899d3c80811d967d3531ac2a7f2532e8eccbb04e5ea5abbc90d0"
+  },
+  "kongsvinger-2027-03.json": {
+    "file": "d9724b8a0f474c332fb6681c4d921581414b589de0cc4a373d614837eff3973a",
+    "minutes": "ca1ea7567bc05241a9caf80d02f2b9b3d40ac5dda1ea81774bf5310f2417d73d"
+  },
+  "kongsvinger-2027-04.json": {
+    "file": "e5a819b55ab6a850ee236a6dbd882305b76e1b157374b64b084cae11ac9d456f",
+    "minutes": "7fced3de444f1c60a4a34c1353f2ff5c057630ae95e413e78bc2d6d8ff9f4edc"
+  },
+  "kongsvinger-2027-05.json": {
+    "file": "e2a288acab6f0da73d209b183b23b8a66f7639b8dff20ec66be0f2d00e4b7f7c",
+    "minutes": "93be891b6095bd1ce876d3ef926c92ba044684e71dbfd4c30dc5061f6e17231d"
+  },
+  "kongsvinger-2027-06.json": {
+    "file": "9e375fada5626a39a4945b4557b123346e8b6f4816fa66424c2dcd7d24f5dea0",
+    "minutes": "806ff4490b426edb63e82b88d929edf3ec8bed378a3f586403de9d415da3394d"
+  },
+  "kongsvinger-2027-07.json": {
+    "file": "b0ed8e502d9da6c05f163ee6a8cf0575876747776f783bc4fdeafcd5e3929647",
+    "minutes": "3a6664f286fed0dab316d5a74e3e058141453639684ca4544958e3ba7bfedb6d"
+  },
+  "kongsvinger-2027-08.json": {
+    "file": "7c337924377d667a9f473b764d20a599fec4fea64db8d7abdf6d4066013fdbb7",
+    "minutes": "f94609b4a58f378cb3aff77a9a49faaedb029e84cd4816a8f8ab234a2334cecc"
+  },
+  "kongsvinger-2027-09.json": {
+    "file": "7ac22da82de7114064e05f86616636fa10f7f0d415344477eae8ec3afb954e0d",
+    "minutes": "95b2bd35ffb54225e11f10c6b9c4493196f91da5ff29a8e6c8b1815b29af446f"
+  },
+  "kongsvinger-2027-10.json": {
+    "file": "a53851559fbc47df7a5ee185e28fc5fb63a355432c4ad0490862386367a58fe5",
+    "minutes": "18b3fda278c0bea5e4c7de43ea54266833abf505245563ff6c03261a2940651d"
+  },
+  "kongsvinger-2027-11.json": {
+    "file": "fc24e868ae343635e09fe33a0a4e6132b07595df11b1e63ded156c8e7150b32e",
+    "minutes": "ea822551e6ba5281110c904cd019a905a2ebfae457e6be434597ba05e81be728"
+  },
+  "kongsvinger-2027-12.json": {
+    "file": "d1a7e6110b8aca663e7ab3852662b86534b47f84d864f6839a550c9a9b5b9ae5",
+    "minutes": "430e3caf8716181a86a89c4bb0904151ff11f86e664c601a75f10ad7d2b50c36"
+  }
+}

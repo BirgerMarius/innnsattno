@@ -8,9 +8,9 @@ return [
     'default' => 'ringerike',
     // Provider IDs and expected place names, independent of prison display names.
     'prayer_locations' => [
-        146 => ['prison' => 'ringerike', 'names' => ['ringerike']],
+        146 => ['prison' => 'ringerike', 'names' => ['ringerike'], 'district_code' => 'NO3305', 'legacy_district_code' => '30'],
         199 => ['prison' => 'ilseng', 'names' => ['stange'], 'require_name' => true, 'district_code' => 'NO3413'],
-        153 => ['prison' => 'kongsvinger', 'names' => ['kongsvinger']],
+        153 => ['prison' => 'kongsvinger', 'names' => ['kongsvinger'], 'district_code' => 'NO3401'],
     ],
     /*
      * Copy config/prisons.example.php when preparing a new prison.  A prison
