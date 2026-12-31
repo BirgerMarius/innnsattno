@@ -297,9 +297,15 @@ class PrayerReserveTest extends TestCase
         $events = fn () => collect(app(PlannedSiteChangesService::class)->upcoming(now()))
             ->filter(fn ($e) => str_starts_with($e['title'], 'Årsreserve'))
             ->map(fn ($e) => $e['date']->format('Y-m-d H:i'))->values()->all();
-        Carbon::setTestNow(Carbon::parse('2026-12-31 23:59', 'Europe/Oslo'));
-        $this->assertCount(6, $events());
+        Carbon::setTestNow(Carbon::parse('2026-12-30 23:59:59', 'Europe/Oslo'));
+        $this->assertSame(array_merge(array_fill(0, 3, '2026-12-31 00:00'), array_fill(0, 3, '2028-01-01 00:00')), $events());
         $this->assertFalse($this->service->cachedMonth(new PrayerMonth(199, 2027, 2))['printable']);
+        Carbon::setTestNow(now()->addSecond());
+        $this->assertTrue($this->service->cachedMonth(new PrayerMonth(199, 2027, 2))['printable']);
+        $this->assertSame(array_fill(0, 3, '2028-01-01 00:00'), $events());
+        $this->withSession(['admin_authenticated' => true])->get('/adm?planned_changes=all&planned_changes_display=all')
+            ->assertOk()->assertDontSee('Årsreserve for bønnetider åpner')
+            ->assertSee('Årsreserve for bønnetider utløper for Ilseng fengsel')->assertSee('01.01.2028 00:00');
         foreach (range(1, 12) as $month) {
             $start = Carbon::createMidnightDate(2027, $month, 1, 'Europe/Oslo');
             Carbon::setTestNow($start->copy()->subMinute());
@@ -313,6 +319,97 @@ class PrayerReserveTest extends TestCase
         Carbon::setTestNow(now()->addMinute());
         $this->assertSame([], $events());
         $this->get('/ilseng/bonnetider/utskrift?year=2027&month=12')->assertDontSee('window.print')->assertDontSee('Mihrab');
+    }
+
+    public function test_advance_navigation_and_print_sets_for_all_prisons_use_only_local_data(): void
+    {
+        $this->activateYear();
+        Carbon::setTestNow(Carbon::parse('2026-12-31 11:07:06', 'Europe/Oslo'));
+        Http::fake(['*' => Http::response([])]);
+        foreach (PrayerMonth::activeLocations() as $id => $slug) {
+            $url = "/$slug/bonnetider";
+            $print = "$url/utskrift?year=2027";
+            $name = config("prisons.all.$slug.name");
+            $this->get($url)->assertOk()->assertSee('Desember 2026')
+                ->assertSee('Skriv ut neste måned')->assertSee('Skriv ut valgte måneder')->assertSee('Skriv ut hele året');
+            foreach (range(1, 12) as $month) {
+                $page = $this->get("$url?year=2027&month=$month")->assertOk()
+                    ->assertSee($name)->assertSee('Mihrab Methods')->assertSee('Skriv ut denne måneden')
+                    ->assertSee('Måned og år')->assertSee('År for utskrift');
+                $this->assertSame(range(1, 12), $page->viewData('available')[2027]);
+                $this->assertSame($month === 1 ? 12 : $month - 1, $page->viewData('previous')->month);
+                $this->assertSame($month === 12 ? null : $month + 1, $page->viewData('next')?->month);
+                $this->assertNull(Cache::get(sprintf('prayer-times.irn.%s.%d.2027-%02d', $slug, $id, $month))['success'] ?? null);
+            }
+            $return = "$url?year=2027&month=2";
+            $this->get("$print&month=3&return_to=".rawurlencode($return))
+                ->assertSee('31-03-2027')->assertSee('const returnUrl = "'.$return.'";', false);
+            $selection = $this->get("$print&scope=selected&months[]=3&months[]=1&months[]=3&return_to=".rawurlencode($return))
+                ->assertOk()->assertSeeInOrder(['31-01-2027', '31-03-2027'])->assertDontSee('01-02-2027')
+                ->assertSee('const returnUrl = "'.$return.'";', false);
+            $this->assertSame([1, 3], array_keys($selection->viewData('statuses')));
+            $annual = $this->get("$print&scope=year&return_to=".rawurlencode($return))->assertOk()
+                ->assertSee('const returnUrl = "'.$return.'";', false)->assertSee('break-before: page', false);
+            $html = $annual->getContent();
+            $this->assertSame(12, substr_count($html, '<section class="prayer-sheet">'));
+            $this->assertSame(12, substr_count($html, 'Bønnetider – '.$name));
+            $this->assertSame(12, substr_count($html, 'Mihrab Methods 1.40.1'));
+            $this->assertSame(365, preg_match_all('/<td>\d{2}-\d{2}-2027<\/td>/', $html));
+            $this->assertSame(1, substr_count($html, 'window.print();'));
+            $this->assertSame(1, substr_count($html, "addEventListener('afterprint'"));
+            $this->get("$url/utskrift?year=2028&scope=year")->assertOk()
+                ->assertSee('Januar 2028')->assertSee('Desember 2028')->assertDontSee('Mihrab')->assertDontSee('window.print');
+        }
+        // Only the individual December and January views are in the IRN refresh window.
+        Http::assertSentCount(6);
+        Mail::assertNothingSent();
+    }
+
+    public function test_incomplete_set_requires_explicit_retry_and_revalidates_every_month(): void
+    {
+        $this->activateYear();
+        Http::fake();
+        $url = '/ilseng/bonnetider/utskrift?year=2027&scope=year&return_to='.rawurlencode('/ilseng/bonnetider?year=2027&month=7');
+        unlink($this->directory.'/ilseng-2027-02.json');
+        file_put_contents($this->directory.'/ilseng-2027-09.json', 'bad');
+        $response = $this->get($url)->assertOk()->assertSeeInOrder(['Februar 2027', 'September 2027'])
+            ->assertSee('Skriv ut bare tilgjengelige måneder (10)')->assertDontSee('<table', false)
+            ->assertDontSee('window.print')->assertDontSee('afterprint');
+        $retry = $response->viewData('retryUrl');
+        $this->get($retry)->assertOk()->assertSee('window.print();', false)
+            ->assertSee('const returnUrl = "/ilseng/bonnetider?year=2027&month=7";', false)
+            ->assertDontSee('Februar 2027')->assertDontSee('September 2027');
+        unlink($this->directory.'/ilseng-2027-01.active');
+        $this->get($retry)->assertSee('Januar 2027')->assertDontSee('window.print');
+        Http::assertNothingSent();
+    }
+
+    public function test_print_set_chooses_one_source_per_sheet_and_blocks_a_single_minute_conflict(): void
+    {
+        $this->activateYear();
+        $rows = $this->candidate['days'];
+        $bad = $rows;
+        $bad[30]['isha'] = '17:06';
+        Http::fakeSequence()->push($rows)->push($bad);
+        $url = '/ilseng/bonnetider/utskrift?year=2027&months[]=2&months[]=1&return_to=%2Fringerike%2Fbonnetider';
+        $this->service->refreshMonth(199, 2027, 1);
+        $this->get($url)->assertOk()->assertSeeInOrder(['Januar 2027', 'Kilde: IRN', '31-01-2027',
+            'Februar 2027', 'Mihrab Methods', '28-02-2027'])
+            ->assertSee('const returnUrl = "/ilseng/bonnetider?year=2027&month=1";', false);
+        $this->service->refreshMonth(199, 2027, 1);
+        $this->get($url)->assertOk()->assertSee('Januar 2027')->assertSee('Sperret')
+            ->assertSee('manuell kontroll')->assertDontSee('window.print')->assertDontSee('<table', false);
+        Http::assertSentCount(2);
+    }
+
+    public function test_january_remains_independent_of_active_annual_markers(): void
+    {
+        $this->activateYear();
+        Carbon::setTestNow(Carbon::parse('2027-02-01 00:00', 'Europe/Oslo'));
+        Http::fake();
+        $this->get('/ilseng/bonnetider/utskrift?year=2027&scope=year')->assertSee('Januar 2027')
+            ->assertSee('Skriv ut bare tilgjengelige måneder (11)')->assertDontSee('window.print');
+        Http::assertNothingSent();
     }
 
     public function test_due_open_reminders_recheck_each_date_and_prison_before_sending(): void

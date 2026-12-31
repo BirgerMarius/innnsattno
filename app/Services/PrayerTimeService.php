@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
@@ -78,6 +79,15 @@ class PrayerTimeService
             }
             $saved['attempt'] = now()->timestamp;
             Cache::forever($key, $saved);
+            if (! $failure) {
+                // Discovery only. The selector revalidates every month, even for indexed years.
+                $index = $this->yearsKey($period);
+                $years = Cache::get($index, []);
+                if (! in_array($period->start->year, $years, true)) {
+                    $years[] = $period->start->year;
+                    Cache::forever($index, $years);
+                }
+            }
 
             if ($check) {
                 $this->recordCoverage($period, $source, $saved);
@@ -114,7 +124,44 @@ class PrayerTimeService
         }
     }
 
-    /** Local data only. Never run a source check while rendering the dashboard. */
+    /** A single page may refresh IRN only in the original three-month window. */
+    public function canRefresh(CarbonImmutable $month): bool
+    {
+        $current = now('Europe/Oslo')->toImmutable()->startOfMonth();
+
+        return $month->betweenIncluded($current->subMonth(), $current->addMonth());
+    }
+
+    /** Discover printable months from local sources only, including adjacent calendar years. */
+    public function availableMonths(PrayerMonth $selected, array $status): array
+    {
+        $year = $selected->start->year;
+        $current = now('Europe/Oslo')->year;
+        // Adjacent years also cover legacy caches written before the year index existed.
+        $years = array_unique([
+            $current - 1, $current, $current + 1, PrayerReserve::YEAR, $year - 1, $year, $year + 1,
+            ...Cache::get($this->yearsKey($selected), []),
+        ]);
+        sort($years);
+        $months = [];
+        foreach ($years as $candidate) {
+            if ($candidate < 1000 || $candidate > 9999) {
+                continue;
+            }
+            foreach (range(1, 12) as $month) {
+                $result = $candidate === $year && $month === $selected->start->month
+                    ? $status
+                    : $this->cachedMonth(new PrayerMonth($selected->id, $candidate, $month));
+                if ($result['printable']) {
+                    $months[$candidate][] = $month;
+                }
+            }
+        }
+
+        return $months;
+    }
+
+    /** Local data only. Never run a source check while rendering the dashboard or collecting a print set. */
     public function cachedMonth(PrayerMonth $period, bool $preview = false): array
     {
         return $this->status($period, $this->read($period), $preview);
@@ -145,6 +192,11 @@ class PrayerTimeService
                 $row->description = $description;
             }
         }
+    }
+
+    private function yearsKey(PrayerMonth $period): string
+    {
+        return "prayer-times.irn.{$period->prison}.{$period->id}.years";
     }
 
     private function key(PrayerMonth $period): string

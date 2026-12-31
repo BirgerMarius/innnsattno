@@ -15,3 +15,6 @@
         <strong>Måneden er ikke klar for utdeling.</strong>
     @endunless
 </p>
+@if (! $status['days'] && ! $status['comparison'])
+    <p>Bønnetider kunne ikke hentes akkurat nå. Prøv igjen senere.</p>
+@endif

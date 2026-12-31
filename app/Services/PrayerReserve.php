@@ -205,11 +205,11 @@ final class PrayerReserve
         return null;
     }
 
-    /** January retains its original advance printing and expiry. February opens in January. */
+    /** January retains its original advance printing and expiry. The annual markers allow advance printing from New Year’s Eve. */
     private function window(bool $january): array
     {
         $year = CarbonImmutable::createMidnightDate(self::YEAR, 1, 1, 'Europe/Oslo');
-        $start = $january ? $year->subMonth() : $year;
+        $start = $january ? $year->subMonth() : $year->subDay();
         $end = $january ? $year->addMonth() : $year->addYear();
 
         return [$start->toDateString(), $start->diffInDays($end)];

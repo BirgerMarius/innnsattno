@@ -53,36 +53,48 @@ th {
     font-size: 9px;
     color: #666;
 }
+
+.prayer-sheet + .prayer-sheet {
+    break-before: page;
+}
     </style>
 </head>
 <body>
 
-<div style="text-align:center; margin-bottom:8px;">
-    <img src="{{ asset('img/innsatt-logo-v2.png') }}"
-         alt="Innsatt.no"
-         style="height:60px;">
-</div>
-
-<h2>
-    Bønnetider – {{ $prison['name'] }}<br>
-    {{ $monthName }} {{ $year }}
-</h2>
-
-@include('prayer.status')
-@if (! $status['printable'])
-    @if ($error)
-        <p style="text-align:center;">{{ $error }}</p>
+@if (! $statuses || $missing)
+    <h1>Bønnetider – {{ $prison['name'] }}</h1>
+    @if (! $statuses)
+        <p>Velg minst én måned for utskrift.</p>
+    @else
+        <h2>Disse månedene kan ikke skrives ut</h2>
+        @foreach ($missing as $month => $status)
+            <h3>{{ $monthNames[$month] }} {{ $year }}</h3>
+            @include('prayer.status')
+        @endforeach
+        @if ($retryUrl)
+            <p><a href="{{ $retryUrl }}">Skriv ut bare tilgjengelige måneder ({{ count($statuses) - count($missing) }})</a></p>
+        @endif
     @endif
     <a href="{{ $returnUrl }}">Tilbake til bønnetidene</a>
 @else
-    @include('prayer.table')
+    @foreach ($statuses as $month => $status)
+        <section class="prayer-sheet">
+            <div style="text-align:center; margin-bottom:8px;">
+                <img src="{{ asset('img/innsatt-logo-v2.png') }}" alt="Innsatt.no" style="height:60px;">
+            </div>
+            <h2>
+                Bønnetider – {{ $prison['name'] }}<br>
+                {{ $monthNames[$month] }} {{ $year }}
+            </h2>
+            @include('prayer.status')
+            @include('prayer.table', ['days' => $status['days']])
+            <div class="footer">
+                innsatt.no{{ $prayerUrl($year, $month) }}
+            </div>
+        </section>
+    @endforeach
 
-<div class="footer">
-    innsatt.no{{ $returnUrl }}
-</div>
-
-@include('partials.print-redirect', ['fallbackUrl' => $returnUrl, 'autoPrint' => true])
-
+    @include('partials.print-redirect', ['fixedPrintReturnUrl' => $returnUrl, 'autoPrint' => true])
 @endif
 </body>
 </html>

@@ -2,13 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use Carbon\Carbon;
-use Illuminate\Http\Request;
 use App\Services\PrayerMonth;
 use App\Services\PrayerTimeService;
+use App\Services\PrintReturnUrl;
+use Illuminate\Http\Request;
 
 class PrayerController extends Controller
 {
+    private const MONTHS = [
+        1 => 'Januar', 'Februar', 'Mars', 'April', 'Mai', 'Juni',
+        'Juli', 'August', 'September', 'Oktober', 'November', 'Desember',
+    ];
+
     public function __construct(private PrayerTimeService $prayerTimes)
     {
     }
@@ -30,6 +35,7 @@ class PrayerController extends Controller
     {
         return $this->showMonth('ilseng', $request);
     }
+
     public function printRingerike(Request $request)
     {
         return $this->showMonth('ringerike', $request, true);
@@ -52,51 +58,118 @@ class PrayerController extends Controller
 
     private function showMonth(string $prison, Request $request, bool $print = false)
     {
-        $currentMonth = now('Europe/Oslo')->startOfMonth();
-        $year = $this->integerQueryValue($request->query('year', $currentMonth->year), 1000, 9999);
-        $month = $this->integerQueryValue($request->query('month', $currentMonth->month), 1, 12);
-
-        if ($year === null || $month === null || ! $this->isAllowedMonth($year, $month, $currentMonth)) {
-            return redirect()->to($this->currentMonthUrl($prison, $currentMonth));
-        }
-
-        $monthNames = [
-            1 => 'Januar',
-            2 => 'Februar',
-            3 => 'Mars',
-            4 => 'April',
-            5 => 'Mai',
-            6 => 'Juni',
-            7 => 'Juli',
-            8 => 'August',
-            9 => 'September',
-            10 => 'Oktober',
-            11 => 'November',
-            12 => 'Desember',
-        ];
-
         $location = $this->prisons()[$prison];
         abort_unless($location['available'], 404);
+        $today = now('Europe/Oslo');
+        $currentUrl = $this->prayerUrl($prison, $today->year, $today->month);
+        $year = $this->integerQueryValue($request->query('year', $today->year), 1000, 9999);
+        $month = $this->integerQueryValue($request->query('month', $today->month), 1, 12);
+        if ($year === null || $month === null) {
+            return redirect()->to($currentUrl);
+        }
+
+        if ($print && ($request->has('scope') || $request->has('months'))) {
+            $months = $this->printMonths($request);
+            if ($months === null || ! $request->has('year')) {
+                return redirect()->to($currentUrl);
+            }
+            $statuses = [];
+            foreach ($months as $number) {
+                $statuses[$number] = $this->prayerTimes->cachedMonth(PrayerMonth::forPrison($prison, $year, $number));
+            }
+
+            return $this->printView($request, $location, $year, $statuses, $currentUrl);
+        }
+
         $period = PrayerMonth::forPrison($prison, $year, $month);
-        $status = $this->prayerTimes->month($period);
-        $days = $status['days'];
+        if ($this->prayerTimes->canRefresh($period->start)) {
+            $status = $this->prayerTimes->month($period);
+        } else {
+            $status = $this->prayerTimes->cachedMonth($period);
+            if (! $status['printable'] && ! $status['conflict']) {
+                return redirect()->to($currentUrl);
+            }
+        }
 
-        $view = $print ? 'prayer.print' : 'prayer.index';
+        if ($print) {
+            return $this->printView($request, $location, $year, [$month => $status], $currentUrl);
+        }
 
-        return view($view, [
-            'days' => $days,
-            'status' => $status,
-            'canAdvance' => $period->start->lte($currentMonth),
-            'canGoBack' => $period->start->gte($currentMonth),
-            'prison' => $location,
-            'year' => $year,
-            'month' => $month,
-            'monthName' => $monthNames[$month],
-            'error' => $days === [] && ! $status['comparison'] ? 'Bønnetider kunne ikke hentes akkurat nå. Prøv igjen senere.' : null,
-            'returnUrl' => $print ? $this->returnUrl($prison, $year, $month) : null,
-            'prayerUrl' => fn (int $targetYear, int $targetMonth): string => $this->prayerUrl($prison, $targetYear, $targetMonth),
-            'prayerPrintUrl' => fn (int $targetYear, int $targetMonth): string => $this->prayerPrintUrl($prison, $targetYear, $targetMonth),
+        $available = $this->prayerTimes->availableMonths($period, $status);
+        $canVisit = fn ($date) => in_array($date->month, $available[$date->year] ?? [], true)
+            || $this->prayerTimes->canRefresh($date);
+        $previous = $period->start->subMonth();
+        $next = $period->start->addMonth();
+
+        return view('prayer.index', [
+            'days' => $status['days'], 'status' => $status, 'prison' => $location,
+            'year' => $year, 'month' => $month, 'monthNames' => self::MONTHS,
+            'available' => $available,
+            'previous' => $canVisit($previous) ? $previous : null,
+            'next' => $canVisit($next) ? $next : null,
+            'prayerUrl' => fn (int $year, int $month) => $this->prayerUrl($prison, $year, $month),
+            'printUrl' => route('prison.prayer.print', ['prison' => $prison], false),
         ]);
+    }
+
+    private function printMonths(Request $request): ?array
+    {
+        $scope = $request->query('scope', 'selected');
+        if ($scope === 'year') {
+            return range(1, 12);
+        }
+
+        $values = $request->query('months', []);
+        if ($scope !== 'selected' || ! is_array($values) || count($values) > 12) {
+            return null;
+        }
+        $months = [];
+        foreach ($values as $value) {
+            $month = $this->integerQueryValue($value, 1, 12);
+            if ($month === null) {
+                return null;
+            }
+            $months[$month] = $month;
+        }
+        sort($months);
+
+        return $months;
+    }
+
+    private function printView(Request $request, array $location, int $year, array $statuses, string $currentUrl)
+    {
+        $slug = $location['slug'];
+        $returnUrl = $this->returnUrl($request, $slug)
+            ?? ($statuses ? $this->prayerUrl($slug, $year, array_key_first($statuses)) : $currentUrl);
+
+        $missing = array_filter($statuses, fn ($status) => ! $status['printable']);
+        $ready = array_diff_key($statuses, $missing);
+
+        return view('prayer.print', [
+            'prison' => $location, 'year' => $year, 'monthNames' => self::MONTHS,
+            'statuses' => $statuses, 'missing' => $missing, 'returnUrl' => $returnUrl,
+            'retryUrl' => $missing && $ready ? route('prison.prayer.print', [
+                'prison' => $slug, 'year' => $year, 'scope' => 'selected',
+                'months' => array_keys($ready), 'return_to' => $returnUrl,
+            ], false) : null,
+            'prayerUrl' => fn (int $year, int $month) => $this->prayerUrl($slug, $year, $month),
+        ]);
+    }
+
+    private function returnUrl(Request $request, string $slug): ?string
+    {
+        $source = app(PrintReturnUrl::class)->fromRequest($request);
+        $path = route('prison.prayer', ['prison' => $slug], false);
+        if (! $source || parse_url($source, PHP_URL_PATH) !== $path) {
+            return null;
+        }
+
+        parse_str((string) parse_url($source, PHP_URL_QUERY), $params);
+        $today = now('Europe/Oslo');
+        $year = $this->integerQueryValue($params['year'] ?? $today->year, 1000, 9999);
+        $month = $this->integerQueryValue($params['month'] ?? $today->month, 1, 12);
+
+        return $year && $month ? $this->prayerUrl($slug, $year, $month) : null;
     }
 
     private function integerQueryValue(mixed $value, int $minimum, int $maximum): ?int
@@ -110,42 +183,9 @@ class PrayerController extends Controller
         return $integer >= $minimum && $integer <= $maximum ? $integer : null;
     }
 
-    private function isAllowedMonth(int $year, int $month, Carbon $currentMonth): bool
-    {
-        $requestedMonth = Carbon::create($year, $month, 1, 0, 0, 0, 'Europe/Oslo')->startOfMonth();
-
-        return $requestedMonth->betweenIncluded(
-            $currentMonth->copy()->subMonth(),
-            // The page only offers navigation and printing for the following
-            // month. Bønnetid.no does not publish dependable data a year in
-            // advance, so accepting longer ranges merely lets crawlers cause
-            // unnecessary API calls and false operational alerts.
-            $currentMonth->copy()->addMonth(),
-        );
-    }
-
-    private function currentMonthUrl(string $prison, Carbon $currentMonth): string
-    {
-        return $this->prayerUrl($prison, $currentMonth->year, $currentMonth->month);
-    }
-
-    private function returnUrl(string $prison, int $year, int $month): string
-    {
-        return $this->prayerUrl($prison, $year, $month);
-    }
-
     private function prayerUrl(string $prison, int $year, int $month): string
     {
         return route('prison.prayer', [
-            'prison' => $prison,
-            'year' => $year,
-            'month' => $month,
-        ], false);
-    }
-
-    private function prayerPrintUrl(string $prison, int $year, int $month): string
-    {
-        return route('prison.prayer.print', [
             'prison' => $prison,
             'year' => $year,
             'month' => $month,

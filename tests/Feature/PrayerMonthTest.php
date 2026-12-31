@@ -122,6 +122,51 @@ class PrayerMonthTest extends TestCase
         $this->assertTrue($service->month($leap, true)['printable']);
     }
 
+    public function test_a_later_leap_year_can_be_selected_and_printed_from_irn_cache(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2027-12-01 13:00', 'Europe/Oslo'));
+        Http::fake();
+        foreach (range(1, 12) as $month) {
+            $period = new PrayerMonth(146, 2028, $month);
+            Cache::forever('prayer-times.stale.'.$period->start->format('Y-m').'.location-146',
+                $this->rows('Ringerike', $period->start->format('m-Y'), $period->start->daysInMonth));
+        }
+
+        $page = $this->get('/ringerike/bonnetider?year=2028&month=2')->assertOk()->assertSee('29-02-2028');
+        $this->assertSame(range(1, 12), $page->viewData('available')[2028]);
+        $response = $this->get('/ringerike/bonnetider/utskrift?year=2028&scope=year')->assertOk()
+            ->assertSeeInOrder(['31-01-2028', '29-02-2028', '30-04-2028', '31-12-2028'])
+            ->assertSee('window.print();', false)->assertDontSee('Mihrab');
+        $this->assertSame(366, array_sum(array_column($response->viewData('statuses'), 'covered')));
+        $this->assertSame(12, substr_count($response->getContent(), 'Kilde: IRN'));
+        Http::assertNothingSent();
+    }
+
+    public function test_year_selector_discovers_distant_successful_irn_months_and_rechecks_the_cache(): void
+    {
+        Http::fakeSequence()->push($this->rows('Stange', '03-2030'))->push([])->push([]);
+        $service = app(PrayerTimeService::class);
+        $service->refreshMonth(199, 2030, 3);
+        $page = $this->get('/ilseng/bonnetider')->assertOk()->assertSee('Mars 2030');
+        $this->assertSame([3], $page->viewData('available')[2030]);
+        $this->get('/ringerike/bonnetider')->assertDontSee('Mars 2030');
+        Cache::forget('prayer-times.irn.ilseng.199.2030-03');
+        $this->get('/ilseng/bonnetider')->assertDontSee('Mars 2030');
+        Http::assertSentCount(3);
+    }
+
+    public function test_invalid_or_empty_print_selections_never_start_a_single_print(): void
+    {
+        Http::fake();
+        $url = '/ringerike/bonnetider/utskrift?year=2026&scope=selected';
+        $this->get($url)->assertOk()->assertSee('Velg minst én måned')->assertDontSee('window.print');
+        foreach (['months=1', 'months[]=2&months[]=13', 'months[]=0', 'months[][]=1', 'months[]=1.5',
+            'scope=unknown', 'year[]=2026', str_repeat('months[]=1&', 13)] as $invalid) {
+            $this->get("$url&$invalid")->assertRedirect('/ringerike/bonnetider?year=2026&month=12');
+        }
+        Http::assertNothingSent();
+    }
+
     public function test_existing_cache_is_revalidated_in_place_without_crossing_location_or_month(): void
     {
         $rows = $this->rows();
