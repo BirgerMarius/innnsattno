@@ -339,6 +339,42 @@ egne sidekopier.
 
 ## Historikk – manuelle produksjonsendringer
 
+## 2027-01-01 – Produksjonsvedlikehold
+
+Alle 37 tilgjengelige pakkeoppdateringer ble installert uten nye eller fjernede
+pakker. PHP ble oppdatert til 8.3.38, Nginx til 1.31.11 og Node.js til 22.24.0.
+`libgd3` ble oppdatert til Ubuntu-versjon `2.3.3-9ubuntu5.1`, som retter
+CVE-2026-9672 (USN-9838-1). Eksisterende lokale `php.ini`-konfigurasjoner ble
+beholdt.
+
+Pakkelåsen på `libgd3` ble fjernet og erstattet med følgende i
+`/etc/apt/preferences.d/99libgd3`. APT-pinningen ble verifisert.
+
+```text
+Package: libgd3
+Pin: origin packages.sury.org
+Pin-Priority: -1
+```
+
+Serveren ble startet på nytt med aktiv Linux-kjerne `6.8.0-163-generic`. Ingen
+pakkeoppdateringer eller omstartskrav gjensto. Nginx, PHP-FPM, Redis og cron
+var aktive, uten feilede systemd-tjenester eller registrerte systemfeil etter
+omstart. Alle tre fengselsforsider returnerte HTTP 200. Automatiske timere og
+Laravel Scheduler ble kontrollert. Pakkestatus i admin ble verifisert etter
+manuell innsamling og import.
+
+Kontrollen avdekket at automatisk import kan vise foreldet pakkestatus:
+serveren bruker `Etc/UTC`, timeren starter kl. 04:45 UTC med inntil ti
+minutters tilfeldig forsinkelse, mens Laravel importerer kl. 05:10
+Europe/Oslo, før dagens innsamling er ferdig. Manuell kjøring av
+`innsatt-server-maintenance.service`, etterfulgt av
+`php artisan server-maintenance:process-status`, løste dette midlertidig.
+
+Åpent: samordne innsamling og import permanent for sommer- og vintertid,
+gjennomgå `.dpkg-dist`-, `.dpkg-old`- og `.ucf-dist`-filer og kontrollere
+neste automatiske pakkestatusimport. Se [driftsrutinen](server-maintenance.md)
+og D6 i [utviklingsplanen](utviklingsplan-2027.md).
+
 <a id="produksjon-f2j-2026-12-31"></a>
 
 ## 2026-12-31 – Deploy av månedsnavigasjon og samleutskrift

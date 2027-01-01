@@ -52,7 +52,7 @@ Oppdater en rad ved ny beslutning, commit og produksjonskontroll. Behold ID-en. 
 | D3 | Varsle uavhengig ved stopp i scheduler | Høy | Oppdager bortfall av kontrollene selv | planlagt | Uavhengig observasjonspunkt | Simuler forsinkelse, stans og bedring i test | — |
 | D4 | Skill kildealder, gyldighet og reserve i alle tjenester | Høy | Hindrer falsk friskmelding | planlagt | Avtalte aldersgrenser per kilde | Simuler delvis svar, gammel reserve og bedring | — |
 | S9 | Kartlegg headere og informasjonskapsler i hele leveransen | Middels | Sikrere nettleserbruk | planlagt | Proxyoversikt og ressursliste | Prøv rapporterende policy, skjema og utskrift uten brudd | — |
-| D6 | Følg opp `libgd3`, APT-pinning, tidssoner og tredjepartskilder | Middels | Mer forutsigbart vedlikehold | planlagt | [Driftsrutinen](server-maintenance.md) | Avstem pakkehistorikk, simuler oppgradering og kontroller timere | — |
+| D6 | Følg opp `libgd3`, APT-pinning, tidssoner og tredjepartskilder | Middels | Mer forutsigbart vedlikehold | pågår | [Driftsrutinen](server-maintenance.md) | [Vedlikehold 01.01.2027](server-changes.md#2027-01-01--produksjonsvedlikehold): 37 oppdateringer installert, `libgd3` oppdatert og pinning verifisert, timere og manuell pakkestatus kontrollert. Gjenstår: permanent samordning av innsamling og import for sommer- og vintertid, gjennomgang av `.dpkg-dist`-, `.dpkg-old`- og `.ucf-dist`-filer og kontroll av neste automatiske import | — |
 | D7 | Rapporter refresh og warm separat og kontroller ukesrapportens cron | Middels | Synliggjør delvis feil | planlagt | Lokalt driftsverktøy | Simuler feilet refresh, vellykket warm og timegrense | — |
 
 ## Datakvalitet og daglig bruk

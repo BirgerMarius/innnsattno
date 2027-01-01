@@ -71,7 +71,9 @@ sikkerhetskopier, tester, tjenestestatus, HTTP-kontroller og åpne punkter.
 
 Følgende oppfølginger er aktive:
 
-- Vurder `libgd3`-låsen og eventuell APT-pinning.
+- Samordne innsamling og import av pakkestatus permanent, inkludert sommer- og
+  vintertid, og kontroller neste automatiske import.
+- Gjennomgå `.dpkg-dist`-, `.dpkg-old`- og `.ucf-dist`-filer.
 - Kontroller faktisk dekning for automatiske sikkerhetsoppdateringer, inkludert
   tredjepartskilder.
 - Oppgrader Laravel 9 til en støttet versjon.
@@ -134,8 +136,14 @@ legges inn før første Laravel-kommando eller scheduler-kjøring.
    `/adm`, og aktiver deretter mail og
    `systemctl enable --now innsatt-server-maintenance.timer`.
 
-Root-jobben er planlagt 04:45 med inntil ti minutters tilfeldig forsinkelse.
-Laravel behandler filen 05:10 Europe/Oslo. Begge bruker låsing og tidsgrenser.
+Serveren bruker `Etc/UTC`. Root-jobben er planlagt 04:45 UTC med inntil ti
+minutters tilfeldig forsinkelse. Laravel behandler filen 05:10 Europe/Oslo,
+før dagens innsamling er ferdig. Dette kan gi foreldet pakkestatus i admin.
+Permanent samordning for sommer- og vintertid og kontroll av neste automatiske
+import gjenstår. Som midlertidig tiltak ble
+`innsatt-server-maintenance.service` kjørt manuelt, fulgt av
+`php artisan server-maintenance:process-status` som `forge`. Begge jobbene
+bruker låsing og tidsgrenser. Se [vedlikeholdet 01.01.2027](server-changes.md#2027-01-01--produksjonsvedlikehold).
 Pakkelisten omfatter kandidater fra alle aktive APT-kilder, også tredjepart.
 
 ### Varsling, kontroll og deaktivering
