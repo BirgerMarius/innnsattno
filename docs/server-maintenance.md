@@ -71,8 +71,8 @@ sikkerhetskopier, tester, tjenestestatus, HTTP-kontroller og åpne punkter.
 
 Følgende oppfølginger er aktive:
 
-- Samordne innsamling og import av pakkestatus permanent, inkludert sommer- og
-  vintertid, og kontroller neste automatiske import.
+- Verifiser neste automatiske pakkestatusimport i produksjon etter ordinær
+  deploy og skriptoppdatering. Se kontrollpunktene nedenfor.
 - Gjennomgå `.dpkg-dist`-, `.dpkg-old`- og `.ucf-dist`-filer.
 - Kontroller faktisk dekning for automatiske sikkerhetsoppdateringer, inkludert
   tredjepartskilder.
@@ -136,36 +136,79 @@ legges inn før første Laravel-kommando eller scheduler-kjøring.
    `/adm`, og aktiver deretter mail og
    `systemctl enable --now innsatt-server-maintenance.timer`.
 
-Serveren bruker `Etc/UTC`. Root-jobben er planlagt 04:45 UTC med inntil ti
-minutters tilfeldig forsinkelse. Laravel behandler filen 05:10 Europe/Oslo,
-før dagens innsamling er ferdig. Dette kan gi foreldet pakkestatus i admin.
-Permanent samordning for sommer- og vintertid og kontroll av neste automatiske
-import gjenstår. Som midlertidig tiltak ble
-`innsatt-server-maintenance.service` kjørt manuelt, fulgt av
-`php artisan server-maintenance:process-status` som `forge`. Begge jobbene
-bruker låsing og tidsgrenser. Se [vedlikeholdet 01.01.2027](server-changes.md#2027-01-01--produksjonsvedlikehold).
-Pakkelisten omfatter kandidater fra alle aktive APT-kilder, også tredjepart.
+### Oppdatering etter ordinær deploy
+
+Produksjonsserveren bruker `Etc/UTC`. Den daglige timeren starter kl. 04.45
+UTC med inntil ti minutters tilfeldig forsinkelse. `Persistent=true` tar igjen
+en forfalt innsamling etter nedetid. Laravel Scheduler leser statusfilene
+hvert femte minutt i UTC, uavhengig av når innsamlingen avsluttes. Når cron og
+Scheduler er aktive, importeres filen normalt ved første kjøring etter
+publisering, også etter forsinkelser og omstart. Kontrollen beholder forrige
+gyldige pakkeliste og omstartskrav ved APT-feil. En gyldig tom liste vises som
+0 tilgjengelige oppdateringer. Admin viser kontrolltidspunktene i norsk tid med
+CET eller CEST. En uendret, vellykket pakkeliste fra en ny kontroll oppdaterer
+datoen, mens gjentatt lesing av den samme filen lar statusraden stå.
+
+Etter ordinær deploy installerer serveransvarlig det gjennomgåtte skriptet fra
+den deployede revisjonen. Kjør fra produksjonsserveren med administratortilgang.
+
+```bash
+cd /home/forge/innsatt.no/innnsattno
+sudo install -o root -g root -m 0750 scripts/server-maintenance-collect.sh /usr/local/sbin/innsatt-server-maintenance-collect
+sudo cmp scripts/server-maintenance-collect.sh /usr/local/sbin/innsatt-server-maintenance-collect
+sudo stat -c '%U:%G %a %n' /usr/local/sbin/innsatt-server-maintenance-collect
+```
+
+Forvent `root:root 750`. Den aktive tjenesten og timeren bruker de samme
+systemd-enhetene som før. Oppdateringen krever verken `daemon-reload`,
+timerrestart eller ny databasemigrering.
 
 ### Varsling, kontroll og deaktivering
 
-Én samlet e-post om ventende pakker sendes per kalenderuke i Europe/Oslo.
-Første forsøk er ved den daglige kjøringen mandag 05:10. Ved kontroll- eller
-sendefeil forsøkes levering igjen ved neste vellykkede daglige kontroll samme
-uke, med den ferske pakkelisten. En tom pakkeliste gir ingen pakke-e-post.
-Pakkeendringer etter vellykket levering gir ikke ekstra e-post samme uke.
-Kontrollfeil gir fortsatt ett deduplisert feilvarsel og én friskmelding etter
-en vellykket kontroll. Leveringshistorikken beholdes, men gamle usendte
-pakkevarsler sendes ikke. `/adm` oppdateres fortsatt daglig, og timeren endres
-ikke. Etter applikasjonsdeploy kreves ingen ny migrering eller timerendring.
+Det sendes maksimalt én samlet e-post om ventende pakker per kalenderuke i
+Europe/Oslo. Første forsøk skjer når Laravel har en fersk, gyldig pakkeliste
+fra inneværende uke. Ved sendefeil kan jobben prøve igjen på en senere dag
+samme uke etter en nyere vellykket kontroll. Tomme, foreldede og tidligere
+ukers pakkelister gir ingen pakke-e-post. En sammenhengende kontrollfeil gir
+ett feilvarsel og én friskmelding etter vellykket kontroll hvis feilvarselet
+ble sendt. Det gjøres høyst ett leveringsforsøk per varsel per norsk kalenderdag.
 
-Sjekkliste for drift:
+Kontroller oppsettet etter deploy.
 
-- Kontroller neste og siste kjøring av timeren med
-  `systemctl list-timers --all innsatt-server-maintenance.timer`.
-- Se etter feil i journalen med
-  `journalctl -u innsatt-server-maintenance.service` og kontroller Laravel-loggen.
-- Sammenhold tidspunktet for siste vellykkede kontroll i `/adm` med
-  leveringshistorikken i `server_maintenance_mail_deliveries` og mottatt e-post.
+```bash
+cd /home/forge/innsatt.no/innnsattno
+sudo -u forge php artisan schedule:list
+systemctl is-active cron
+systemctl is-enabled innsatt-server-maintenance.timer
+systemctl list-timers --all innsatt-server-maintenance.timer
+systemctl cat innsatt-server-maintenance.timer
+sudo -u forge test -r /var/lib/innsatt-server-maintenance/status.json
+sudo -u forge test ! -w /var/lib/innsatt-server-maintenance
+sudo -u forge test ! -w /var/lib/innsatt-server-maintenance/status.json
+```
+
+1. Bekreft at `schedule:list` viser `*/5 * * * *` for
+   `server-maintenance:process-status`, og at den daglige timeren har
+   `Persistent=true` og `RandomizedDelaySec=10min`.
+2. La neste automatiske innsamling og import kjøre. Kommandoene under viser
+   journalen, publiseringstidspunktet og innholdet i statusfilen.
+
+   ```bash
+   sudo journalctl -u innsatt-server-maintenance.service --since today --no-pager
+   stat -c '%U:%G %a %y %n' /var/lib/innsatt-server-maintenance/status.json
+   sudo -u forge python3 -c 'import json; d=json.load(open("/var/lib/innsatt-server-maintenance/status.json")); print(d["checked_at"], len(d["packages"]), d["reboot_required"])'
+   ```
+
+3. Kontroller `/adm` etter første femminutterskjøring etter publisering.
+   «Sist vellykket» skal svare til JSON-feltet `checked_at` konvertert til
+   Europe/Oslo, normalt UTC+1 om vinteren og UTC+2 om sommeren. Sammenlign
+   også pakketallet og omstartskravet. Ved en naturlig feil, kontroller
+   at siste gyldige pakkeliste og tidspunkt fortsatt vises.
+4. Etter en ny poll av samme fil, bekreft at statusradens `updated_at` og
+   ukens `sent_at` og `attempts` er uendret. Sammenlign leveringshistorikken
+   med mottatt e-post når uken har ventende pakker. Etter neste planlagte
+   serveromstart, bekreft at både timeren og cron er aktive og at en eventuell
+   forfalt innsamling blir importert automatisk.
 
 Kontroller `/adm`, Laravel-logg og tabellene `server_maintenance_statuses` og
 `server_maintenance_mail_deliveries`. For å deaktivere root-jobben, kjør

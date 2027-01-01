@@ -109,7 +109,7 @@
             @if ($serverState === 'updates')
                 <p class="alert alert-warning">{{ count($serverMaintenanceStatus['packages']) }} oppdateringer er tilgjengelige. Ingen pakker installeres automatisk.</p>
             @elseif ($serverState === 'current')
-                <p class="alert alert-success">Ingen oppdateringer er registrert ved siste vellykkede kontroll.</p>
+                <p class="alert alert-success">0 oppdateringer er tilgjengelige ved siste vellykkede kontroll.</p>
             @elseif ($serverState === 'missing')
                 <p class="alert alert-secondary">Kontrolloppsettet mangler eller er ikke aktivert.</p>
             @elseif ($serverState === 'stale')
@@ -118,8 +118,8 @@
                 <p class="alert alert-danger">Kontrollen feilet. Dette betyr ikke at serveren er oppdatert. Siste gode pakkeliste beholdes nedenfor.</p>
             @endif
             <p class="text-muted small mb-2">
-                Sist kontrollert: {{ !empty($serverMaintenanceStatus['checked_at']) ? $serverMaintenanceStatus['checked_at']->timezone('Europe/Oslo')->format('d.m.Y H:i') : 'ikke registrert' }}
-                · Sist vellykket: {{ !empty($serverMaintenanceStatus['last_success_at']) ? $serverMaintenanceStatus['last_success_at']->timezone('Europe/Oslo')->format('d.m.Y H:i') : 'ikke registrert' }}
+                Sist kontrollert: {{ !empty($serverMaintenanceStatus['checked_at']) ? $serverMaintenanceStatus['checked_at']->timezone('Europe/Oslo')->format('d.m.Y H:i T') : 'ikke registrert' }}
+                · Sist vellykket: {{ !empty($serverMaintenanceStatus['last_success_at']) ? $serverMaintenanceStatus['last_success_at']->timezone('Europe/Oslo')->format('d.m.Y H:i T') : 'ikke registrert' }}
                 @if (!empty($serverMaintenanceStatus['reboot_required']))
                     · Omstart kreves
                 @endif

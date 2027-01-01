@@ -370,9 +370,14 @@ Europe/Oslo, før dagens innsamling er ferdig. Manuell kjøring av
 `innsatt-server-maintenance.service`, etterfulgt av
 `php artisan server-maintenance:process-status`, løste dette midlertidig.
 
-Åpent: samordne innsamling og import permanent for sommer- og vintertid,
-gjennomgå `.dpkg-dist`-, `.dpkg-old`- og `.ucf-dist`-filer og kontrollere
-neste automatiske pakkestatusimport. Se [driftsrutinen](server-maintenance.md)
+D6 følger opp funnet med import hvert femte minutt i UTC, deduplisering av
+databaseoppdateringer og varsler, og norske tidsstempler med CET eller CEST i
+admin. Innsamleren beholder siste gyldige status også ved feil i lesing av
+pakkeliste, pakkelåser og pakkeversjoner. Ukesvarselet bruker fortsatt én
+levering per Oslo-uke. Endringen er implementert i Git og avventer ordinær
+deploy, skriptoppdatering og kontroll av neste automatiske import.
+Gjennomgang av `.dpkg-dist`-, `.dpkg-old`- og `.ucf-dist`-filer står også
+åpen. Se [driftsrutinen](server-maintenance.md#oppdatering-etter-ordinær-deploy)
 og D6 i [utviklingsplanen](utviklingsplan-2027.md).
 
 <a id="produksjon-f2j-2026-12-31"></a>

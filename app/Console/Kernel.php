@@ -47,6 +47,8 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
+        // Poll the atomically published status independently of the daily APT timer.
+        $schedule->command('server-maintenance:process-status')->everyFiveMinutes()->timezone('UTC')->withoutOverlapping(5);
         $schedule->command('fangenytt:check')->dailyAt('05:30')->timezone('Europe/Oslo')->withoutOverlapping();
         // RSS feeds are not time-critical enough to justify polling every 15/30 minutes.
         $schedule->command('external-data:check-others')->everyFiveMinutes()->withoutOverlapping();
@@ -63,8 +65,6 @@ class Kernel extends ConsoleKernel
         // The reporting command refuses incomplete post-midnight JSON and retries
         // every five minutes for the rest of Monday.
         $schedule->command('statistics:weekly-report')->cron('5-59/5 * * * 1')->timezone('Europe/Oslo')->withoutOverlapping();
-        // Reads a root-published file only; this command never invokes APT.
-        $schedule->command('server-maintenance:process-status')->dailyAt('05:10')->timezone('Europe/Oslo')->withoutOverlapping();
     }
 
     /**
