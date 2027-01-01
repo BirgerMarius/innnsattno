@@ -11,8 +11,6 @@ use App\Services\LocalNewsService;
 use App\Services\CorrectionalNewsService;
 use App\Services\TimedVisibilityService;
 use App\Services\PrisonContext;
-use App\Services\SportsNextSeasonSelectionService;
-use App\Services\FootballSeasonLabelFormatter;
 use App\Services\WeatherForecastService;
 use Illuminate\Support\Carbon;
 
@@ -22,7 +20,7 @@ class FrontPageController extends Controller
     {
     }
 
-    public function index(LocalNewsService $localNews, CorrectionalNewsService $correctionalNews, FlagDayService $flagDays, NamedayService $namedays, ChangeHistoryService $changeHistory, FrontPageThemeResolver $themeResolver, PrisonContext $prisons, SportsNextSeasonSelectionService $seasons, FootballSeasonLabelFormatter $footballSeasonLabels, ?string $prison = null)
+    public function index(LocalNewsService $localNews, CorrectionalNewsService $correctionalNews, FlagDayService $flagDays, NamedayService $namedays, ChangeHistoryService $changeHistory, FrontPageThemeResolver $themeResolver, PrisonContext $prisons, ?string $prison = null)
     {
         return $this->frontPage(
             $localNews,
@@ -30,7 +28,7 @@ class FrontPageController extends Controller
             $flagDays,
             $namedays,
             $changeHistory,
-            $themeResolver->resolve(), false, $prisons->prison($prison), $seasons, $footballSeasonLabels
+            $themeResolver->resolve(), false, $prisons->prison($prison)
         );
     }
 
@@ -48,11 +46,10 @@ class FrontPageController extends Controller
         return view('design-test.index', ['themes' => config('front_page_themes.themes', [])]);
     }
 
-    private function frontPage(LocalNewsService $localNews, CorrectionalNewsService $correctionalNews, FlagDayService $flagDays, NamedayService $namedays, ChangeHistoryService $changeHistory, ?array $theme = null, bool $isThemePreview = false, ?array $prison = null, ?SportsNextSeasonSelectionService $seasons = null, ?FootballSeasonLabelFormatter $footballSeasonLabels = null)
+    private function frontPage(LocalNewsService $localNews, CorrectionalNewsService $correctionalNews, FlagDayService $flagDays, NamedayService $namedays, ChangeHistoryService $changeHistory, ?array $theme = null, bool $isThemePreview = false, ?array $prison = null)
     {
         $today = Carbon::now(FlagDayService::TIMEZONE);
         $prison ??= app(PrisonContext::class)->prison();
-        $footballSeasonLabels ??= app(FootballSeasonLabelFormatter::class);
 
         $localNewsResult = ($prison['features']['local_news'] ?? false)
             ? $localNews->latestWithStatus($prison['slug'])
@@ -71,13 +68,7 @@ class FrontPageController extends Controller
             'frontPageWeather' => ($prison['features']['weather'] ?? false)
                 ? app(WeatherForecastService::class)->frontPageForecast($prison['slug']) : null,
             'prisons' => config('prisons.all'),
-            'sportsNextSeasonLabels' => collect(config('services.schibsted_sports.competitions', []))->mapWithKeys(function ($definition, $key) use ($seasons, $footballSeasonLabels) { $id = $seasons?->effectiveSeasonId($key, (int) config('services.schibsted_sports.'.$definition['season_config'])) ?? (int) config('services.schibsted_sports.'.$definition['season_config']); return [$key => $footballSeasonLabels?->season($seasons?->label($key, $id) ?? 'Sesong-ID: '.$id)]; })->all(),
             'todayNamedays' => $namedays->forDate($today)['names'] ?? [],
-            'showNationsLeagueNewBadge' => $this->timedVisibility->isVisible(
-                config('nations_league_badge.starts_at'),
-                (int) config('nations_league_badge.duration_days', 7),
-                $today,
-            ),
             'promoteCalendar' => $this->timedVisibility->isVisible(
                 config('calendar_promotion.starts_at'),
                 (int) config('calendar_promotion.duration_days'),

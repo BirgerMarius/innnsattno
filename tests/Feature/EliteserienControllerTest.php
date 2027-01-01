@@ -79,9 +79,9 @@ class EliteserienControllerTest extends TestCase
     }
 
     /** @test */
-    public function front_page_contains_eliteserien_button(): void
+    public function sport_page_contains_eliteserien_button(): void
     {
-        $response = $this->get('/tv');
+        $response = $this->get('/ringerike/sport');
 
         $response->assertOk();
         $response->assertSee('Eliteserien Sesong-ID: 8766');

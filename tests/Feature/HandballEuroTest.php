@@ -77,11 +77,11 @@ class HandballEuroTest extends TestCase
         $this->assertTrue($service->refresh('standings'));
     }
 
-    public function test_every_prison_front_page_links_to_its_own_euro_page(): void
+    public function test_every_prison_sport_page_links_to_its_own_euro_page(): void
     {
         Http::fake();
         foreach (['ringerike', 'ilseng', 'kongsvinger'] as $prison) {
-            $this->get('/'.$prison)->assertOk()->assertSee('href="'.route('prison.handball-euro', $prison).'"', false);
+            $this->get('/'.$prison.'/sport')->assertOk()->assertSee('href="'.route('prison.handball-euro', $prison, false).'"', false);
         }
     }
 

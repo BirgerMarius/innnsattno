@@ -1,0 +1,18 @@
+# Sportssiden
+
+Forsidens sportsknapp leder til `/{fengsel}/sport`. Siden bruker eksisterende
+fengselsprefikserte ruter for konkurranser og utskrifter. «Fotball på TV» har
+fortsatt sin egen knapp og følger fengselets TV-konfigurasjon.
+
+Kategorier og knapper vedlikeholdes i `config/sport.php`. Legg til navn og
+navngitt fengselsrute i ønsket kategori. For sesongtekst kan `season` vise til
+en konkurranse i `services.schibsted_sports.competitions`. Sesongvalget leses
+fra lokal database og cache; sportssiden gjør ingen sports-API-kall. Ikon og
+beskrivelse kan også angis i konfigurasjonen.
+
+Tidsstyrte nyhetsmerker kan vise til konfigurasjonsnøkler for start og varighet,
+slik Nations League gjør. Registrer samme nøkler i `planned_timed_elements.php`
+og test visning, grenseverdier og Automatikk. Nye tidsstyrte knapper eller
+mesterskap krever tilsvarende felles visningslogikk og registrering etter
+[reglene for planlagte endringer](planned-site-changes.md). Håndball-EM er
+foreløpig alltid synlig, som før. Fotball-VM 2026 er ikke en knapp på siden.

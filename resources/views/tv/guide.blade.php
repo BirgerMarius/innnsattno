@@ -381,45 +381,9 @@ $isEvenWeek = $weekNumber % 2 === 0;
         </a>
         @endif
 
-        <a href="{{ route('prison.handball-euro', $prison['slug']) }}" class="btn btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--handball" role="button">🤾 Håndball-EM <small>Kamper, resultater og tabeller</small></a>
-
-        <a href="/{{ $prison['slug'] }}/premier-league" class="btn btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--football" role="button">
-            ⚽ Premier League {{ $sportsNextSeasonLabels['premier_league'] }}
-        </a>
-
-        <a href="/{{ $prison['slug'] }}/carabao-cup" class="btn btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--football" role="button">⚽ Carabao Cup</a>
-
-        <a href="/{{ $prison['slug'] }}/eliteserien" class="btn btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--football" role="button">
-            ⚽ Eliteserien {{ $sportsNextSeasonLabels['eliteserien'] }}
-        </a>
-
-        <a href="/{{ $prison['slug'] }}/obos-ligaen" class="btn btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--football" role="button">
-            ⚽ OBOS-ligaen {{ $sportsNextSeasonLabels['obos_ligaen'] }}
-        </a>
-
-        <a href="/{{ $prison['slug'] }}/la-liga" class="btn btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--football" role="button">
-            ⚽ La Liga {{ $sportsNextSeasonLabels['la_liga'] }}
-        </a>
-
-        <a href="/{{ $prison['slug'] }}/bundesliga" class="btn btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--football" role="button">
-            ⚽ Bundesliga {{ $sportsNextSeasonLabels['bundesliga'] }}
-        </a>
-
-        <a href="/{{ $prison['slug'] }}/champions-league" class="btn btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--football" role="button">
-            ⚽ Champions League {{ $sportsNextSeasonLabels['champions_league'] }}
-        </a>
-
-        <a href="/{{ $prison['slug'] }}/europa-league" class="btn btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--football" role="button">
-            ⚽ Europa League {{ $sportsNextSeasonLabels['europa_league'] }}
-        </a>
-
-        <a href="/{{ $prison['slug'] }}/conference-league" class="btn btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--football" role="button">
-            ⚽ Conference League {{ $sportsNextSeasonLabels['conference_league'] }}
-        </a>
-
-        <a href="/{{ $prison['slug'] }}/nations-league" class="btn btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--football" role="button">
-            ⚽ Nations League {{ $sportsNextSeasonLabels['nations_league'] }}
-            @if($showNationsLeagueNewBadge)<span class="front-page-new-badge" aria-label="Ny tjeneste">NY</span>@endif
+        <a href="{{ route('prison.sport', $prison['slug'], false) }}" class="btn btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--football" role="button">
+            <span class="front-page-btn-title">⚽ Sport – tabeller og kampprogram</span>
+            <small>Ligaer, cuper og mesterskap</small>
         </a>
 
         <div class="front-page-grid__pastimes">

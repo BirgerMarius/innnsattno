@@ -57,6 +57,7 @@ Oppdater en rad ved ny beslutning, commit og produksjonskontroll. Behold ID-en. 
 
 | ID | Oppgave | Prioritet | Nytte | Status | Avhengighet | Nødvendig verifikasjon | Commit |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| U6 | Samle sportsoversikter på egen side | Middels | Enklere forside og vedlikehold | klar for deploy | Separat produksjonsdeploy | Kontroller alle fengsler, utskrift, sesongnavn og Automatikk etter deploy | Se commit for denne endringen |
 | F1 | Bevar fengsel ved fanebytte i Dagens ord | Høy | Riktig returside og ark | planlagt | Felles URL-hjelper | Prøv tre faner og motstridende query | — |
 | F3 · U5 | Stopp tom TV-utskrift og samordne utskriftsruter og indeksering | Høy | Sparer tid og papir | planlagt | Felles returkode | Prøv tomme, delvise og fulle ark, avbrudd og robots-headere | — |
 | F4 · U1 | Knytt quiz og ordjakt til riktig fasit og gi tastaturstøtte | Høy | Brukbare oppgaver for flere | planlagt | Stabil oppgaveidentitet | Kontroller fasit etter ny åpning, tastatur og fokus | — |

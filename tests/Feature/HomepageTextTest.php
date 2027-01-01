@@ -86,7 +86,7 @@ class HomepageTextTest extends TestCase
         }
 
         foreach (config('prisons.all') as $slug => $prison) {
-            $response = $this->get('/'.$slug)->assertOk();
+            $response = $this->get('/'.$slug.'/sport')->assertOk();
 
             foreach ([
                 'Premier League 2026/2027', 'Eliteserien 2026', 'OBOS-ligaen 2026',
@@ -130,12 +130,7 @@ class HomepageTextTest extends TestCase
             ->assertSeeInOrder([
                 'Spinn hjulet',
                 'Fotball på TV',
-                'Premier League',
-                'Eliteserien',
-                'Champions League',
-                'Europa League',
-                'Conference League',
-                'Nations League',
+                'Sport – tabeller og kampprogram',
                 'Tidsfordriv',
                 'Månedskalender – For utskrift',
                 'Lag en quiz',
@@ -154,7 +149,7 @@ class HomepageTextTest extends TestCase
         $content = (string) $response->getContent();
         $this->assertSame(3, substr_count($content, 'front-page-btn--test'));
         $this->assertSame(1, substr_count($content, 'front-page-quiz-badges'));
-        $this->assertSame(11, substr_count($content, 'front-page-btn--football'));
+        $this->assertSame(2, substr_count($content, 'front-page-btn--football'));
         $this->assertSame(1, preg_match('/href="[^"]*\/ukens-fotball-pa-tv"[^>]*front-page-btn--football[^>]*>\s*<span class="front-page-btn-title">⚽ Fotball på TV.*?<\/span>\s*<small>Ukeoversikt og plakat<\/small>/s', $content));
         $this->assertSame(0, preg_match('/href="\/(?:tidsfordriv|ordjakt)"[^>]*front-page-btn--football/', $content));
         $this->assertSame(0, preg_match('/href="\/ordjakt"[^>]*front-page-btn--wide/', $content));
@@ -174,7 +169,7 @@ class HomepageTextTest extends TestCase
                     $html = $section[0];
                     $this->assertSame(1, substr_count($html, 'Månedskalender – For utskrift'));
                     $this->assertStringContainsString('href="'.route('calendar.index').'?prison='.$prison.'" class="btn btn-warning btn-lg btn-block front-page-btn front-page-btn--shared front-page-btn--wide" role="button"', $html);
-                    $labels = ['Fangenytt', 'Håndball-EM', 'Premier League', 'Carabao Cup', 'Eliteserien', 'OBOS-ligaen', 'La Liga', 'Bundesliga', 'Champions League', 'Europa League', 'Conference League', 'Nations League', 'Tidsfordriv', 'Lag en quiz', 'Lær noe nytt', 'Mat/oppskrifter'];
+                    $labels = ['Fangenytt', 'Sport – tabeller og kampprogram', 'Tidsfordriv', 'Lag en quiz', 'Lær noe nytt', 'Mat/oppskrifter'];
                     if ($prison !== 'kongsvinger') {
                         array_splice($labels, 1, 0, ['Fotball på TV']);
                     }
@@ -195,10 +190,10 @@ class HomepageTextTest extends TestCase
     public function testHomepageShowsTheNationsLeagueNewBadgeOnlyDuringLaunchWeek(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-09-24 12:00:00', 'Europe/Oslo'));
-        $this->get(route('tv'))->assertOk()->assertSee('front-page-new-badge', false)->assertSee('>NY<', false);
+        $this->get('/ringerike/sport')->assertOk()->assertSee('front-page-new-badge', false)->assertSee('>NY<', false);
 
         Carbon::setTestNow(Carbon::parse('2026-09-28 00:00:00', 'Europe/Oslo'));
-        $this->get(route('tv'))->assertOk()->assertDontSee('front-page-new-badge', false);
+        $this->get('/ringerike/sport')->assertOk()->assertDontSee('front-page-new-badge', false);
         Carbon::setTestNow();
     }
 

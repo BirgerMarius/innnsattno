@@ -84,8 +84,7 @@ class VisitationTest extends TestCase
             'Skriv ut TV-guide – Ringerike fengsel',
             'Bønnetider – Ringerike fengsel',
             'Værmelding – Ringerike fengsel',
-            'Premier League 2026/2027',
-            'Eliteserien 2026',
+            'Sport – tabeller og kampprogram',
             'Tidsfordriv',
             'Månedskalender – For utskrift',
         ] as $frontPageChoice) {
@@ -93,7 +92,7 @@ class VisitationTest extends TestCase
         }
 
         $response->assertSee('href="/ringerike/ukens-fotball-pa-tv"', false)
-            ->assertSee('href="/ringerike/premier-league"', false)
+            ->assertSee('href="/ringerike/sport"', false)
             ->assertSee('href="/tidsfordriv?prison=ringerike"', false);
     }
 

@@ -31,6 +31,7 @@ class ProfessionalResourceTest extends TestCase
 
     public function testFrontPageLinksToProfessionalResources()
     {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-02 12:00:00', 'Europe/Oslo'));
         $response = $this->get('/ringerike');
 
         $response->assertStatus(200);

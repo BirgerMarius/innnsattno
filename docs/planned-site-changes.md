@@ -21,3 +21,7 @@ henter `FangenyttBadgeService` publiseringstidspunktet for siste publiserte
 utgave og deler varigheten mellom forsiden og oversikten. En senere utgivelse
 kan dermed endre tidspunktet for når merket skjules. Kalenderknappens
 tilbakeflytting bruker vinduet i `config/calendar_promotion.php`.
+
+Nations League-merket vises på sportssiden. Oppføringen i planlisten og
+knappen bruker begge `nations_league_badge` og `TimedVisibilityService`.
+Forhåndsvisningen i admin beskriver plasseringen på sportssiden.

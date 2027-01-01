@@ -109,7 +109,7 @@ class FangenyttTest extends TestCase
             ->assertSeeInOrder([
                 'ℹ️ Ringerike fengsel',
                 'Fangenytt',
-                'Premier League',
+                'Sport – tabeller og kampprogram',
             ]);
 
         $css = file_get_contents(public_path('css/custom/app.css'));
