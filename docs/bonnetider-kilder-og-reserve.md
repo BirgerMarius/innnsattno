@@ -2,6 +2,8 @@
 
 Undersøkelse 30. desember 2026. Se [produksjonskontrollene](oppfolging-s1-f2-2026-12-30.md#produksjonsresultater-30-desember-2026) og [metodebeskrivelsen fra desember](undersokelse-bonnetider-2026-12.md#faktisk-sammenligning).
 
+**Oppfølging 1. januar 2027:** IRN har anbefalt et nytt API og bekreftet at hele året kan forhåndslagres. [Undersøkelse av v3, årsdekning og metodeforskjeller](undersokelse-bonnetid-api-v3-2027.md) dokumenterer funn og åpne avklaringer. Historiske formuleringer nedenfor om at svar avventes gjelder situasjonen da de ble skrevet. Ingen ny metode er valgt.
+
 ## Beslutning før utdeling
 
 **Ilseng bruker Stange, ID 199 (NO3413).** Prosjekteier bekreftet byttet fra Oslo (181) i aktiv produksjonskonfigurasjon etter deploy til `fa65fea`. Ta tidligere Oslo-ark ut av bruk. [Ordinær desemberhenting for 199](server-changes.md#etterkontroll-av-f2b) og kontroll av desemberarket for Ilseng gjenstår. Januar manglet i siste autentiserte API-kontroll, også for 199. Alle tre fengslene har nå en [aktiv lokal januarreserve](#kontrollert-lokal-januarreserve).
