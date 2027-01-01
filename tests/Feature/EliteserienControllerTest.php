@@ -84,7 +84,8 @@ class EliteserienControllerTest extends TestCase
         $response = $this->get('/ringerike/sport');
 
         $response->assertOk();
-        $response->assertSee('Eliteserien Sesong-ID: 8766');
+        $response->assertSee('Eliteserien');
+        $response->assertDontSee('Sesong-ID:');
         $response->assertSee('/eliteserien');
     }
 

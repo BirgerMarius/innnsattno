@@ -3,14 +3,81 @@
 namespace Tests\Feature;
 
 use App\Services\PlannedSiteChangesService;
+use App\Services\SportsNextSeasonSelectionService;
 use Illuminate\Support\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class SportPageTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_all_competition_buttons_show_the_selected_cached_season_for_every_prison(): void
+    {
+        Http::fake();
+        $labels = [
+            'eliteserien' => ['Eliteserien 2026', 'Eliteserien 2026'],
+            'obos_ligaen' => ['OBOS-ligaen 2026', 'OBOS-ligaen 2026'],
+            'premier_league' => ['Premier League 2026/27', 'Premier League 2026/27'],
+            'la_liga' => ['LaLiga 2026/2027', 'La Liga 2026/2027'],
+            'bundesliga' => ['Bundesliga 2026/2027', 'Bundesliga 2026/2027'],
+            'champions_league' => ['UEFA Champions League 2026/2027', 'Champions League 2026/2027'],
+            'europa_league' => ['UEFA Europa League 2026/2027', 'Europa League 2026/2027'],
+            'conference_league' => ['UEFA Conference League 2026/2027', 'Conference League 2026/2027'],
+            'nations_league' => ['UEFA Nations League 2026/2028', 'Nations League 2026/2028'],
+        ];
+        foreach ($labels as $key => [$source, $expected]) {
+            $definition = config('services.schibsted_sports.competitions.'.$key);
+            $default = (int) config('services.schibsted_sports.'.$definition['season_config']);
+            Cache::forever('schibsted_sports.'.$key.'.'.$default.'.last_good', ['seasonName' => $source]);
+        }
+
+        // A selected season must win over the previously configured season.
+        $selectedId = 54321;
+        app(SportsNextSeasonSelectionService::class)->upsert('premier_league', ['selected_season_id' => $selectedId]);
+        Cache::forever('schibsted_sports.premier_league.'.$selectedId.'.last_good', ['seasonName' => 'Premier League 2028/29']);
+        $labels['premier_league'][1] = 'Premier League 2028/29';
+        $selectedEliteserienId = 54322;
+        app(SportsNextSeasonSelectionService::class)->upsert('eliteserien', [
+            'selected_season_id' => $selectedEliteserienId,
+            'api_current_season_id' => $selectedEliteserienId,
+            'api_current_season_name' => 'Eliteserien 2029',
+        ]);
+        $labels['eliteserien'][1] = 'Eliteserien 2029';
+
+        foreach (array_keys(config('prisons.all')) as $prison) {
+            $page = $this->get('/'.$prison.'/sport')->assertOk()->assertDontSee('Sesong-ID');
+            foreach ($labels as [$source, $expected]) {
+                $page->assertSee($expected);
+            }
+            $page->assertDontSee('Premier League 2026/27')->assertSee('Carabao Cup')->assertSee('Håndball-EM');
+        }
+        Http::assertNothingSent();
+    }
+
+    public function test_missing_or_unusable_season_metadata_shows_only_competition_names(): void
+    {
+        Http::fake();
+        Cache::flush();
+        $definition = config('services.schibsted_sports.competitions.premier_league');
+        $id = (int) config('services.schibsted_sports.'.$definition['season_config']);
+        Cache::forever('schibsted_sports.premier_league.'.$id.'.last_good', ['seasonName' => 'Sesong-ID: '.$id]);
+        $eliteserien = config('services.schibsted_sports.competitions.eliteserien');
+        $eliteserienId = (int) config('services.schibsted_sports.'.$eliteserien['season_config']);
+        Cache::forever('schibsted_sports.eliteserien.'.$eliteserienId.'.last_good', ['seasonName' => 'Ukjent']);
+        foreach (array_keys(config('prisons.all')) as $prison) {
+            $page = $this->get('/'.$prison.'/sport')->assertOk()->assertDontSee('Sesong-ID');
+            foreach (config('sport.categories') as $items) {
+                foreach ($items as $item) {
+                    $page->assertSee($item['name']);
+                }
+            }
+            $this->assertDoesNotMatchRegularExpression('/\b(?:9186|8766)\b/', $page->getContent());
+        }
+        Http::assertNothingSent();
+    }
 
     public function test_sport_navigation_for_each_prison_uses_configured_links_without_external_requests(): void
     {

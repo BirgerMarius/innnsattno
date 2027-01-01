@@ -8,7 +8,9 @@ Kategorier og knapper vedlikeholdes i `config/sport.php`. Legg til navn og
 navngitt fengselsrute i ønsket kategori. For sesongtekst kan `season` vise til
 en konkurranse i `services.schibsted_sports.competitions`. Sesongvalget leses
 fra lokal database og cache; sportssiden gjør ingen sports-API-kall. Ikon og
-beskrivelse kan også angis i konfigurasjonen.
+beskrivelse kan også angis i konfigurasjonen. Sesongteksten formateres fra
+navnet som tilhører den valgte sesongen. Mangler et lesbart sesongår, vises
+bare konkurransenavnet; interne sesong-ID-er vises ikke på sportssiden.
 
 Tidsstyrte nyhetsmerker kan vise til konfigurasjonsnøkler for start og varighet,
 slik Nations League gjør. Registrer samme nøkler i `planned_timed_elements.php`

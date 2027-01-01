@@ -19,7 +19,12 @@ class SportController extends Controller
                     $definition = config('services.schibsted_sports.competitions.'.$key);
                     $default = (int) config('services.schibsted_sports.'.$definition['season_config']);
                     $id = $seasons->effectiveSeasonId($key, $default);
-                    $item['season_label'] = $formatter->season($seasons->label($key, $id) ?? 'Sesong-ID: '.$id);
+                    $name = $seasons->label($key, $id);
+                    $label = $name !== null && ! preg_match('/sesong[\s-]*id/i', $name)
+                        ? $formatter->season($name)
+                        : null;
+                    $item['season_label'] = $label !== null && preg_match('/^20\d{2}(?:\s*[\/–-]\s*(?:20)?\d{2})?$/u', $label)
+                        ? $label : null;
                 }
                 $item['show_badge'] = isset($item['badge']) && $visibility->isVisible(
                     config($item['badge']['start']), (int) config($item['badge']['days'])
