@@ -12,6 +12,13 @@
                     @if (isset($item['reserveYear']))
                         @include('admin.partials.prayer-reserve', ['year' => $item['reserveYear']])
                     @endif
+                    @if (isset($item['v3']))
+                        <div class="mt-2"><strong>IRN v3 · {{ $item['v3']['active'] ? 'Aktivert' : 'Kontroll før aktivering' }} · metode {{ $item['v3']['method'] }}</strong>
+                        @forelse ($item['v3']['months'] as $v3month)
+                            <div>{{ $v3month->year }}-{{ str_pad($v3month->month, 2, '0', STR_PAD_LEFT) }} · {{ $v3month->days }} dager · kontroll {{ $v3month->last_checked_at ?? 'ikke utført' }} · endret {{ $v3month->last_changed_at ?? 'ikke registrert' }} · korrigeringer {{ $v3month->corrections }}@if ($v3month->last_error) · kildefeil: {{ $v3month->last_error }}@endif</div>
+                        @empty <div>Ingen lagrede v3-måneder.</div> @endforelse
+                        </div>
+                    @endif
                     @foreach ($item['months'] ?? [] as $month)
                         <div class="mt-2">
                             <strong>{{ $month['period'] }} · {{ $month['state'] }}</strong>

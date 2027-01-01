@@ -82,13 +82,10 @@ class PrayerController extends Controller
         }
 
         $period = PrayerMonth::forPrison($prison, $year, $month);
-        if ($this->prayerTimes->canRefresh($period->start)) {
-            $status = $this->prayerTimes->month($period);
-        } else {
-            $status = $this->prayerTimes->cachedMonth($period);
-            if (! $status['printable'] && ! $status['conflict']) {
-                return redirect()->to($currentUrl);
-            }
+        $status = ! config('prayer_v3.active') && $this->prayerTimes->canRefresh($period->start)
+            ? $this->prayerTimes->month($period) : $this->prayerTimes->cachedMonth($period);
+        if (! $this->prayerTimes->canRefresh($period->start) && ! $status['printable'] && ! $status['conflict']) {
+            return redirect()->to($currentUrl);
         }
 
         if ($print) {

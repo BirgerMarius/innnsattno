@@ -31,7 +31,7 @@ class CheckOtherExternalData extends Command
         $today = now('Europe/Oslo')->startOfDay();
         $incident = DB::table('external_data_incidents')->where('service', 'bonnetid-no')->first();
         $alerted = $incident ? (json_decode($incident->affected_keys, true) ?: []) : [];
-        foreach (array_keys(PrayerMonth::activeLocations()) as $location) {
+        foreach (config('prayer_v3.active') ? [] : array_keys(PrayerMonth::activeLocations()) as $location) {
             $months = [$today->copy()->startOfMonth()];
             if ($today->copy()->startOfMonth()->addMonth()->lte($today->copy()->addDays(7))) $months[] = $today->copy()->startOfMonth()->addMonth();
             foreach ($alerted as $key) {

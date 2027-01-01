@@ -141,6 +141,7 @@ class PrayerTimeService
         $years = array_unique([
             $current - 1, $current, $current + 1, PrayerReserve::YEAR, $year - 1, $year, $year + 1,
             ...Cache::get($this->yearsKey($selected), []),
+            ...$this->v3Years($selected),
         ]);
         sort($years);
         $months = [];
@@ -161,10 +162,56 @@ class PrayerTimeService
         return $months;
     }
 
+    private function v3Years(PrayerMonth $period): array
+    {
+        if (! config('prayer_v3.active') || ! \Illuminate\Support\Facades\Schema::hasTable('prayer_v3_months') || ! $period->approvedFor($period->prison)) return [];
+        try {
+            $identity = app(PrayerV3Service::class)->identity($period);
+        } catch (RuntimeException $e) {
+            return [];
+        }
+        return DB::table('prayer_v3_months')->where('prison', $identity['prison'])->where('location_code', $identity['location_code'])
+            ->where('method', $identity['method'])->whereNotNull('last_checked_at')->distinct()->pluck('year')->map(fn ($year) => (int) $year)->all();
+    }
+
     /** Local data only. Never run a source check while rendering the dashboard or collecting a print set. */
     public function cachedMonth(PrayerMonth $period, bool $preview = false): array
     {
-        return $this->status($period, $this->read($period), $preview);
+        // Legacy IRN caches do not identify a v3 method and cannot be silently mixed.
+        $saved = config('prayer_v3.active')
+            ? ['days' => [], 'approved' => false, 'success' => null, 'error' => null]
+            : $this->read($period);
+        $v3 = null;
+        if (config('prayer_v3.active') && $period->approvedFor($period->prison)) {
+            try {
+                $v3 = app(PrayerV3Service::class)->read($period);
+            } catch (RuntimeException $e) {
+                $saved['error'] = 'Bønnetider v3 har ugyldig steds- eller metodekonfigurasjon.';
+            }
+            if ($v3) {
+                $saved = ['days' => $v3['days'], 'approved' => true,
+                    'success' => \Carbon\Carbon::parse($v3['month']->last_checked_at)->timestamp,
+                    'error' => $v3['month']->last_error];
+            }
+        }
+        $status = $this->status($period, $saved, $preview);
+        if ($v3 && $status['source'] === 'IRN') $status['source'] = 'IRN v3';
+        return $status;
+    }
+
+    /** Compare a staged v3 month to existing approved cache and Mihrab checksums without activation. */
+    public function compareV3(PrayerMonth $period, ?string $method = null): array
+    {
+        $candidate = app(PrayerV3Service::class)->read($period, $method);
+        if (! $candidate) return ['candidate' => false, 'legacy' => null, 'reserve' => null, 'reserveDifferences' => []];
+        $legacy = $this->read($period);
+        $differences = $legacy['approved'] ? $period->differences($candidate['days'], $legacy['days']) : null;
+        $status = $this->reserve->select($period, [
+            'days' => $candidate['days'], 'printable' => true, 'period' => $period->start->format('m.Y'),
+            'state' => 'Kontroll', 'covered' => count($candidate['days']), 'total' => $period->start->daysInMonth,
+            'updated' => null, 'error' => null,
+        ], true);
+        return ['candidate' => true, 'legacy' => $differences, 'reserve' => $status['comparison'], 'reserveDifferences' => $status['differences']];
     }
 
     /** Recheck files immediately before evaluation, including incidents opened before activation.

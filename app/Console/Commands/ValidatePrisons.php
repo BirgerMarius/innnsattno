@@ -59,6 +59,13 @@ class ValidatePrisons extends Command
             } elseif (($features['prayer'] ?? false) && config('prisons.prayer_locations.'.$prison['prayer_location_id'].'.prison') !== $slug) {
                 $errors[] = $prefix.'steds-ID for bønnetider er ikke godkjent for dette fengselet.';
             }
+            if (($features['prayer'] ?? false) && (config('prayer_v3.active') || config('prayer_v3.sync'))) {
+                $v3 = $prison['prayer_v3'] ?? [];
+                if (! in_array($v3['method'] ?? null, ['nord', 'sor'], true)
+                    || ($v3['code'] ?? null) !== config('prisons.prayer_locations.'.($prison['prayer_location_id'] ?? '').'.district_code')) {
+                    $errors[] = $prefix.'bønnetider v3 krever godkjent kommunekode og metode nord eller sor.';
+                }
+            }
             if (($features['local_news'] ?? false) && ! $this->validLocalNews($prison['local_news'] ?? null)) {
                 $errors[] = $prefix.'aktive lokale nyheter krever source_name, minst én HTTPS-kilde og tillatte artikkelverter.';
             }

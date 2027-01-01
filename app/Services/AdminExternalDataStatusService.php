@@ -37,11 +37,19 @@ class AdminExternalDataStatusService
                 ($prayerLocations[$location] ?? null) === $slug
                 && str_starts_with($check->coverage_key, $location.'-')
                 && (! $check->active_until || Carbon::parse($check->active_until)->gte(now())));
-            $this->prayerTimes->applyReserveCoverage($active);
+            if (config('prayer_v3.active')) {
+                $method = $prison['prayer_v3']['method'] ?? '';
+                $code = $prison['prayer_v3']['code'] ?? '';
+                $active = $checks->where('service', 'bonnetid-v3')->filter(fn ($check) =>
+                    str_starts_with($check->coverage_key, $slug.'.'.$code.'.'.$method.'.'));
+            } else {
+                $this->prayerTimes->applyReserveCoverage($active);
+            }
             $row = $this->row('Bønnetider', $name, $enabled, $active);
             if ($enabled) {
                 $row['suppressed'] = $active->filter(fn ($check) => $check->suppressed ?? false)->count();
                 $row['reserveYear'] = $this->year($slug);
+                $row['v3'] = $this->v3($slug);
                 $current = now('Europe/Oslo')->startOfMonth();
                 foreach ([$current, $current->copy()->addMonth()] as $date) {
                     $period = PrayerMonth::forPrison($slug, $date->year, $date->month);
@@ -57,6 +65,21 @@ class AdminExternalDataStatusService
         $rows[] = $this->row('Kriminalomsorgsnyheter', null, true, $checks->filter(fn ($check) => str_starts_with($check->service, 'correctional-news-')));
 
         return $rows;
+    }
+
+    private function v3(string $slug): array
+    {
+        $config = config("prisons.all.$slug.prayer_v3", []);
+        $result = ['active' => (bool) config('prayer_v3.active'), 'method' => $config['method'] ?? 'ikke konfigurert', 'months' => collect()];
+        if (! Schema::hasTable('prayer_v3_months')) return $result;
+        $result['months'] = DB::table('prayer_v3_months')->where('prison', $slug)
+            ->where('location_code', $config['code'] ?? '')->where('method', $config['method'] ?? '')
+            ->orderBy('year')->orderBy('month')->get()->map(function ($month) {
+                $month->days = DB::table('prayer_v3_days')->where('month_id', $month->id)->count();
+                $month->corrections = DB::table('prayer_v3_corrections')->where('month_id', $month->id)->count();
+                return $month;
+            });
+        return $result;
     }
 
     private function year(string $slug): array

@@ -37,6 +37,7 @@ return [
                 'nickelodeon', 'dr1', 'mtv',
             ],
             'prayer_location_id' => 146,
+            'prayer_v3' => ['code' => 'NO3305', 'method' => env('PRAYER_METHOD_RINGERIKE', 'sor')],
             'official_url' => 'https://www.kriminalomsorgen.no/ringerike-fengsel.5031519-237612.html',
             'visitation_departments' => [
                 'A' => [
@@ -91,6 +92,7 @@ return [
                 'bbc-nordic', 'disney-channel', 'history', 'tlc',
             ],
             'prayer_location_id' => 199,
+            'prayer_v3' => ['code' => 'NO3413', 'method' => env('PRAYER_METHOD_ILSENG', 'sor')],
             'official_url' => 'https://www.kriminalomsorgen.no/fengsel/innlandet-kriminalomsorgen-innlandet-avd-lavere-sikkerhet-ilseng',
             'local_news' => [
                 'source_name' => 'Hamar Arbeiderblad',
@@ -123,6 +125,7 @@ return [
                 'svt1', 'svt2', 'eurosport-1', 'eurosport-norge', 'al-jazeera-english',
             ],
             'prayer_location_id' => 153,
+            'prayer_v3' => ['code' => 'NO3401', 'method' => env('PRAYER_METHOD_KONGSVINGER', 'sor')],
             'visitation_departments' => [
                 'H' => [
                     201, 202, 203, 204, 205, 206, 207, 208, 209, 210,
